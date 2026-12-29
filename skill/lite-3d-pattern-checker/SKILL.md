@@ -1,97 +1,74 @@
 ---
 name: lite-3d-pattern-checker
 description: >-
-  Run a standalone, zero-GPU, zero-avatar, zero-CLO3D lightweight 3D local
-  pattern checker CLI (`check-garment --name {SLUG} --args {NUMBER}`), return
-  rendered 2D+3D verification PNGs for AI agents, and bake interactive offline
-  Atelier Lite Viewer HTML. Covers 5 local sweep/drape specials (flare sleeve,
-  pleated collar, local pleat, 4-tier stretch hem drape, and fail-closed 5mm
-  elastic shirring guard) plus all 14 special classic garment 3D structures
-  from 《世界经典服装设计与纸样》 (dart transfer, collar stand, collarless
-  contour, set-in sleeve cap, raglan pitch, hood draft, flared skirt, trouser
-  5cm back crotch slope, princess seam, suit lapel, coat lining jumping pleat,
-  bra/corset cup, negative-ease/45-deg bias, and qipao side slit). Make sure to
-  use this skill whenever the user asks for `check-garment`, a lite 3D pattern
-  checker, fast local 3D preview without heavy CLO3D, checking how much
-  spread/flare/pleat/slit/slope a 2D pattern piece needs, or baking a local 3D
-  pattern checker into Lite Viewer HTML.
+  Run a dual-mode standalone local 3D garment pattern checker CLI (`check-garment --name {SLUG} --args {NUMBER}`),
+  standalone Agent Skill, and offline baked HTML playground with BOTH:
+  (1) CPU Quick mode (`--mode quick`, ~15mm fast geometry, ~60ms, fail-closed elastic guard) AND
+  (2) GPU / WASM High-Precision <=5mm XPBD Physics mode (`--mode gpu-5mm`, real WebGPU WGSL compute/render +
+  compiled 7.3 KB Rust `wasm32-unknown-unknown` binary + native Apple Metal GPU compute, simulating elastic
+  shirring, stretch-tier gravity droop, and dense <=5mm folds). Covers 5 local sweep/drape specials plus all
+  14 special classic 3D garment structures from 《世界经典服装设计与纸样》. Make sure to use this skill
+  whenever the user asks for `check-garment`, a lite 3D pattern checker, CPU quick vs GPU/WASM 5mm precision
+  comparison, elastic shirring 5mm verification, or baking into Atelier Lite Viewer HTML.
 ---
 
-# Lite 3D Pattern Checker (`lite-3d-pattern-checker` / `check-garment`)
+# Lite 3D Pattern Checker (`lite-3d-pattern-checker` / `check-garment` v0.3.0)
 
-A **100% standalone**, zero-dependency (Python 3.9+ stdlib + pure inline HTML5 Canvas 3D) local 3D garment pattern verification toolkit delivered in **all 3 versions**:
-1. **CLI (`check-garment`)**: Input `--name {SLUG} --args {NUMBER}`, immediately returns a rendered **2D+3D verification PNG** (plus structured JSON verdict) that any AI Agent can read with `read_file`.
-2. **Standalone Agent Skill**: Copy this skill folder anywhere; runs directly with Python 3.9+ and zero pip installs.
-3. **Offline Baked HTML**: Zero-CDN interactive 3D playground (standalone HTML or idempotently injected into any Atelier Lite Viewer baked HTML).
+A **100% standalone**, zero-CDN, dual-precision local 3D garment pattern verification toolkit delivered in **all 3 versions** (CLI + Agent Skill + Offline Baked HTML) with **BOTH** execution tiers:
 
-## 1. Fast Agent CLI Loop (`check-garment`)
+| Precision Tier | CLI Flag | HTML Toggle | Engine Under the Hood | Best For |
+| --- | --- | --- | --- | --- |
+| **CPU Quick (~15mm)** | `--mode quick` (default) | `快速` | Pure-Python / JS geometric solver (~750 quads, `<80ms`, zero GPU) | Instant parameter sweeps (`1.5..3.0x`), rapid silhouette pruning; fail-closed blocks `elastic-cuff` |
+| **GPU / WASM 5mm XPBD** | `--mode gpu-5mm` | `5mm` | **Browser**: Real WebGPU (`WGSL` compute + depth-buffered render) → embedded **Rust `wasm32` (`cloth_xpbd_5mm.wasm`, 7.3 KB)**. **CLI**: Native **Apple Metal GPU** → **Rust WASM (`cloth_xpbd_5mm.wasm`)** → Python 5mm fallback (`<= 5.0 mm` particle spacing, `3,000–6,045` verts, `72–90` XPBD substeps) | **Elastic shirring (`elastic-cuff`)**, high-precision `<=5mm` cloth folds, strain inspection, final sign-off |
 
-When an AI agent needs to visually check a local 2D-to-3D pattern parameter without spinning up heavy CLO 3D / GPU:
+## 1. Dual-Mode Agent CLI Workflow (`check-garment`)
 
 ```bash
-# 1. Inspect a single parameter -> returns rendered 2D+3D PNG path + verdict
-check-garment --name flare-sleeve --args 2.2
-check-garment --name dart-transfer --args 18
-check-garment --name trouser-crotch --args 5.0
-check-garment --name evening-qipao --args 28
+# A. CPU Quick Mode (~60ms, fast coarse sweep)
+check-garment --name flare-sleeve --args 2.2 --mode quick
+check-garment --name flare-sleeve --args 1.5,1.8,2.2,3.0 --mode quick
+check-garment --name elastic-cuff --args 2.0 --mode quick          # -> ESCALATE_5MM_PHYSICS
 
-# 2. Sweep 4 candidate values -> returns a 2x2 side-by-side comparison PNG
-check-garment --name flare-sleeve --args 1.5,1.8,2.2,3.0
+# B. GPU / WASM <= 5.0 mm High-Precision XPBD Mode
+check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm        # -> Auto GPU (Metal) / WASM 5mm -> SIMULATED_5MM_OK
+check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm --backend metal
+check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm --backend wasm
+check-garment --name flare-sleeve --args 2.2 --mode gpu-5mm
+check-garment --name trouser-crotch --args 5.0 --mode gpu-5mm
 
-# 3. Verify fail-closed 5mm physics redline on elastic shirring
-check-garment --name elastic-cuff --args 2.0
+# C. Machine-readable JSON for AI Agents (returns image_path + verdict + physics telemetry)
+check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm --json
 
-# 4. Machine-readable JSON output for automated loops
-check-garment --name collar-stand --args 1.8 --json
-
-# 5. List all 19 canonical slugs (+ textbook aliases)
+# D. List all 19 canonical slugs (+ 35 textbook aliases) & available 5mm backends
 check-garment --list
 ```
 
-If `check-garment` is not on `PATH` yet, run the bundled zero-dependency script inside this skill directly:
+Standalone script fallback (works anywhere by copying this skill folder):
 
 ```bash
-python3 scripts/lite_pattern_checker.py --name flare-sleeve --args 2.2
+python3 scripts/lite_pattern_checker.py --name elastic-cuff --args 2.0 --mode gpu-5mm
 ```
 
-**Agent Vision Verification Rule**: Always inspect the returned `IMAGE:` PNG file with your image-reading tool (`read_file`) before recommending a numeric parameter to the user, and NEVER override a fail-closed `ESCALATE_5MM_PHYSICS` verdict (`elastic-cuff` / `--has-elastic`).
+**Agent Vision Rule**: Always inspect the returned `IMAGE:` PNG with `read_file` before reporting parameters. Use `--mode quick` for initial sweeps; automatically escalate to `--mode gpu-5mm` for `elastic-cuff`, high-stretch fabrics, or any `ESCALATE_5MM_PHYSICS` verdict.
 
-## 2. All 19 Canonical Slugs (Local Specials + Classic Pattern Book Vol.1–4)
-
-All 22 `$ask-pattern-design-book` `svgKey` names (both `kebab-case` and `snake_case`) are supported directly or via canonical alias:
-
-| Group | Slug (`--name`) | Parameter (`--args`) | Book / Physics Gate |
-| --- | --- | --- | --- |
-| Local | `flare-sleeve` | Spread ratio `1.2–3.4x` (rec `2.0–2.4`) | Arc-length conserving bell waves; rejects `>2.85x` |
-| Local | `pleated-collar` | Gather ratio `1.2–3.1x` (rec `1.7–2.25`) | Collar strip length & fold crowding guard |
-| Local | `local-pleat` | Fold intake `1.0–3.6cm` (rec `1.8–2.3`) | 4-pleat Z-fold depth & overlap rejection (`>=3.2cm`) |
-| Local | `hem-drape` | Hem ratio `1.1–2.4x` + `--stretch` | 4 stretch tiers (`无弹 / 微弹 / 中弹 / 高弹`) drop delta |
-| Local | `elastic-cuff` | Elastic ratio `1.4–2.8x` | **Fail-closed `ESCALATE_5MM_PHYSICS` (`<=5mm` required)** |
-| Vol.1–2 | `dart-transfer` | Dart angle `8–26 deg` (rec `14–20`) | Vol.1 Ch.7–8 p.140 — BP 360° cone depth & 0° conservation |
-| Vol.1–2 | `collar-stand` | Collar rise `0.0–4.0cm` (rec `1.2–2.4`) | Vol.2 Ch.1/3 p.14 — Stand rise & 1.4cm cover-seam roll |
-| Vol.1–2 | `collarless-contour` | Neck drop `4–18cm` (rec `7–12`) | Vol.2 Ch.2 p.3 — Collarless clavicle contour dart |
-| Vol.1–2 | `sleeve-setin` | Cap fullness `1.0–2.4x` (rec `1.4–1.85`) | Vol.2 Ch.4/6 p.159 — Set-in cap height & ease `AS - AH` |
-| Vol.1–2 | `sleeve-raglan` | Pitch angle `18–52 deg` (rec `28–40`) | Vol.2 Ch.7 p.216 — Raglan/kimono pitch & underarm gusset |
-| Vol.1–2 | `hood-draft` | Hood height `30–42cm` (rec `35–38.5`) | Vol.2 Ch.8–11 p.261 — Cranial dome & shoulder-drag check |
-| Vol.3–4 | `skirt-flare` | Flare ratio `1.2–3.4x` (rec `1.8–2.4`) | Vol.3 Ch.3 p.22 — Flared/tiered skirt hemline waves |
-| Vol.3–4 | `trouser-crotch` | Back slope `3.5–6.5cm` (rec `4.6–5.4`) | Vol.3 Ch.4 p.70 — 5cm CB inward slope & 1cm crotch drop |
-| Vol.3–4 | `dress-princess` | Waist intake `1.0–4.5cm` (rec `2.2–3.2`) | Vol.3 Ch.7–8 p.173 — Princess seam hourglass sculpting |
-| Vol.3–4 | `suit-lapel` | Lapel width `5.0–11.0cm` (rec `6.5–9.0`) | Vol.3 Ch.9 p.213 — Shoulder pad lift & lapel roll |
-| Vol.3–4 | `coat-outerwear` | Bust ease `10–32cm` (rec `16–26`) | Vol.4 Ch.2 p.316 — Coat layering ease & CB +2cm lining pleat |
-| Vol.3–4 | `bra-corset` | Cup diff `10–22cm` (rec `13–18`) | Vol.4 Ch.4–5 p.388 — Dual-cup projection & boning ribs |
-| Vol.3–4 | `lingerie-swim` | Ease `-20..+20%` (rec `-16..-6`) | Vol.4 Ch.6–10 p.423 — Negative ease & 45° bias drape |
-| Vol.3–4 | `evening-qipao` | Slit height `15–45cm` (rec `24–34`) | Vol.4 Ch.11–12 p.543 — Mandarin collar & walking stride slit |
-
-## 3. Bake Standalone HTML or Inject Into Atelier Lite Viewer
+## 2. Bake Offline HTML (Embedded Rust WASM + WebGPU WGSL + CPU Quick)
 
 ```bash
-# Standalone zero-CDN offline interactive 3D playground (all 19 structures)
-check-garment --bake ./lite-3d-pattern-checker-standalone.html --name flare-sleeve
+# Standalone offline interactive HTML (starts in Quick or 5mm mode; toggle live in top bar)
+check-garment --bake ./lite-3d-pattern-checker-standalone.html --name flare-sleeve --precision quick
+check-garment --bake ./lite-3d-pattern-checker-5mm.html --name elastic-cuff --precision gpu-5mm
 
-# Idempotently inject the 局部快验 plugin into an existing Atelier Lite Viewer HTML
+# Idempotently inject into any Atelier Lite Viewer baked HTML
 check-garment --bake ./atelier-lite-viewer-with-pattern-checker.html \
   --base-lite-viewer ./atelier-batch-compare-5cloths-offline.html
 ```
+
+## 3. All 19 Canonical Slugs (5 Local Specials + 14 Classic Pattern Book Vol.1–4)
+
+- **Local Specials**: `flare-sleeve`, `pleated-collar`, `local-pleat`, `hem-drape`, `elastic-cuff`
+- **Vol.1–2 Classic Specials**: `dart-transfer`, `collar-stand`, `collarless-contour`, `sleeve-setin`, `sleeve-raglan`, `hood-draft`
+- **Vol.3–4 Classic Specials**: `skirt-flare`, `trouser-crotch`, `dress-princess`, `suit-lapel`, `coat-outerwear`, `bra-corset`, `lingerie-swim`, `evening-qipao`
+- All 22 `$ask-pattern-design-book` `svgKey` names (`snake_case` & `kebab-case`) resolve automatically.
 
 ## 4. Verification Gate
 

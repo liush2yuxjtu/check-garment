@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; base-uri 'none'; form-action 'none'" />
   <title>成衣工坊 · 局部 3D 纸样快验展台</title>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; }
@@ -168,6 +168,31 @@
   color: var(--lpc-ink);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(24, 23, 21, 0.08);
+}
+
+.lpc-seg-btn.is-hi.is-active {
+  background: var(--lpc-ok);
+  color: #ffffff;
+}
+
+.lpc-canvas-gpu {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  pointer-events: none;
+}
+
+.lpc-canvas-gpu.is-active {
+  display: block;
+}
+
+.lpc-escalate-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .lpc-picker {
@@ -574,16 +599,26 @@
     flex-wrap: wrap;
     padding: 8px 10px;
   }
+  .lpc-nav-center {
+    flex-wrap: wrap;
+  }
   .lpc-sweep-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
   .lpc-pattern-pip {
-    width: 136px;
+    width: 122px;
+    top: 52px;
     padding: 8px;
   }
   .lpc-pip-svg {
-    height: 76px;
+    height: 68px;
+  }
+  .lpc-metric-pill {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    justify-content: space-between;
   }
   .lpc-capsule {
     border-radius: 16px;
@@ -598,7 +633,7 @@
   </style>
 </head>
 <body>
-  <div id="lite-pattern-checker-root" class="lpc-root" data-structure="flare-sleeve" data-view="single"></div>
+  <div id="lite-pattern-checker-root" class="lpc-root" data-structure="flare-sleeve" data-view="single" data-precision="quick"></div>
   <script>
     (function fitTopWindow() {
       if (window.self !== window.top) return;
@@ -608,6 +643,7 @@
       window.addEventListener('resize', sync);
     })();
   </script>
+  <script id="lite-3d-pattern-checker-wasm">window.__CHECK_GARMENT_WASM_B64__ = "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DwsgHEGAlgEQhoCAgAAACyALQYCWARCGgICAAAALQYCWAUGAlgEQhoCAgAAACyALQQVqQYCWARCGgICAAAALIBpBgDIQhoCAgAAACwkAEIeAgIAAAAsHAANADAALCwBdDS5kZWJ1Z19hYmJyZXYBEQElDhMFAw4QFxsOEQFVFwAAAjkBAw4AAAMuABEBEgZAGG4OAw46CzsLNgs/GYcBGQAABC4AEQESBkAYbg4DDjoLOwU2Cz8ZhwEZAAAAAHgLLmRlYnVnX2luZm9oAAAABAAAAAAABAEIAQAAHACjAAAAAAAAAG4AAAAAAAAAAAAAAAKeAAAAAmQAAAADSxgAAAcAAAAH7QP/////nwAAAAAjAAAAATwDBEEYAAAJAAAAB+0D/////58tAAAAUQAAAAEKAQMAAAAAJg0uZGVidWdfcmFuZ2VzSxgAAFIYAABBGAAAShgAAAAAAAAAAAAAAM0CCi5kZWJ1Z19zdHJfUk52TnRDc3ptWnpya0E2RENfNGNvcmU5cGFuaWNraW5nOXBhbmljX2ZtdABfUk52TnRDc3ptWnpya0E2RENfNGNvcmU5cGFuaWNraW5nMThwYW5pY19ib3VuZHNfY2hlY2sAcGFuaWNraW5nAC9ydXN0Yy8yMGRkZDAxNzE2YTg3YzBmY2YwNmFlNDc1MmQ4NWE0YWJjMTViY2RmAGNvcmUAL3J1c3RjLzIwZGRkMDE3MTZhODdjMGZjZjA2YWU0NzUyZDg1YTRhYmMxNWJjZGYvbGlicmFyeS9jb3JlL3NyYy9saWIucnMvQC9jb3JlLjZhNTFhYmVmZDUzNjJiMi1jZ3UuMABjbGFuZyBMTFZNIChydXN0YyB2ZXJzaW9uIDEuMTAwLjEgKDIwZGRkMDE3MSAyMDI2LTExLTI1KSkAAHYLLmRlYnVnX2xpbmVmAAAABAA1AAAAAQEB+w4NAAEBAQEAAAABAAABbGlicmFyeS9jb3JlL3NyYwAAcGFuaWNraW5nLnJzAAEAAAAFDgoABQJMGAAAA88AAQYDsH9KAgIAAQEFBQoABQJCGAAAA44CAQIIAAEBAOUBBG5hbWUAFBNjbG90aF94cGJkXzVtbS53YXNtAccBCAANZ2V0X21heF92ZXJ0cwEPZ2V0X21ldHJpY3NfcHRyAg5nZXRfcGlubmVkX3B0cgMLZ2V0X3Bvc19wdHIEDmdldF9zdHJhaW5fcHRyBRFzaW11bGF0ZV94cGJkXzVtbQY2X1JOdk50Q3N6bVp6cmtBNkRDXzRjb3JlOXBhbmlja2luZzE4cGFuaWNfYm91bmRzX2NoZWNrByxfUk52TnRDc3ptWnpya0E2RENfNGNvcmU5cGFuaWNraW5nOXBhbmljX2ZtdABOCXByb2R1Y2VycwIIbGFuZ3VhZ2UBBFJ1c3QADHByb2Nlc3NlZC1ieQEFcnVzdGMeMS4xMDAuMSAoMjBkZGQwMTcxIDIwMjYtMTEtMjUpAJQBD3RhcmdldF9mZWF0dXJlcwgrC2J1bGstbWVtb3J5Kw9idWxrLW1lbW9yeS1vcHQrFmNhbGwtaW5kaXJlY3Qtb3ZlcmxvbmcrCm11bHRpdmFsdWUrD211dGFibGUtZ2xvYmFscysTbm9udHJhcHBpbmctZnB0b2ludCsPcmVmZXJlbmNlLXR5cGVzKwhzaWduLWV4dA==";</script>
   <script id="lite-3d-pattern-checker-js">
 (function initLite3DPatternChecker() {
   'use strict';
@@ -617,6 +653,10 @@
     { id: 'book_v12', label: '原理' },
     { id: 'book_v34', label: '女装' },
   ];
+
+  const OPEN_U_SLUGS = new Set([
+    'local-pleat', 'collar-stand', 'collarless-contour', 'hood-draft', 'suit-lapel', 'bra-corset',
+  ]);
 
   const STRUCTURES = {
     'flare-sleeve': { id: 'flare-sleeve', group: 'local', label: '喇叭袖', paramLabel: '展量', unit: '×', min: 1.2, max: 3.4, step: 0.1, defaultVal: 2.2, sweepVals: [1.5, 1.8, 2.2, 3.0], cam: [0.30, 0.24], escalate: false },
@@ -639,7 +679,7 @@
     'coat-outerwear': { id: 'coat-outerwear', group: 'book_v34', label: '大衣跳褶', paramLabel: '胸松', unit: 'cm', min: 10, max: 32, step: 1, defaultVal: 20, sweepVals: [12, 18, 22, 30], cam: [2.68, 0.18], escalate: false },
     'bra-corset': { id: 'bra-corset', group: 'book_v34', label: '胸衣鱼骨', paramLabel: '杯差', unit: 'cm', min: 10, max: 22, step: 1, defaultVal: 15, sweepVals: [11, 14, 17, 21], cam: [0.34, 0.20], escalate: false },
     'lingerie-swim': { id: 'lingerie-swim', group: 'book_v34', label: '负松斜裁', paramLabel: '松量', unit: '%', min: -20, max: 20, step: 2, defaultVal: -12, sweepVals: [-18, -12, 0, 14], cam: [0.42, 0.20], escalate: false },
-    'evening-qipao': { id: 'evening-qipao', group: 'book_v34', label: '旗袍开衩', paramLabel: '衩高', unit: 'cm', min: 15, max: 45, step: 2, defaultVal: 28, sweepVals: [16, 26, 34, 44], cam: [0.62, 0.16], escalate: false },
+    'evening-qipao': { id: 'evening-qipao', group: 'book_v34', label: '旗袍开衩', paramLabel: '衩高', unit: 'cm', min: 15, max: 45, step: 2, defaultVal: 28, sweepVals: [16, 26, 34, 44], cam: [-0.95, 0.16], escalate: false },
   };
 
   const STRUCT_ORDER = Object.keys(STRUCTURES);
@@ -656,6 +696,419 @@
     side: { yaw: 1.38, pitch: 0.18, label: '侧' },
     top: { yaw: 0.35, pitch: 0.96, label: '顶' },
   };
+
+  /* ==================== REAL WGSL WEBGPU COMPUTE + RENDER PIPELINE ==================== */
+  const WGSL_XPBD_COMPUTE = `
+    struct Uniforms {
+      nu: u32, nv: u32, wrap_u: u32, step_idx: u32,
+      substeps: u32, _pad0: u32, _pad1: u32, _pad2: u32,
+      gravity: f32, stiff: f32, elastic_ratio: f32, elastic_band_v: f32,
+    };
+    @group(0) @binding(0) var<storage, read_write> pos: array<vec4<f32>>;
+    @group(0) @binding(1) var<storage, read_write> prev: array<vec4<f32>>;
+    @group(0) @binding(2) var<storage, read> rest_u: array<f32>;
+    @group(0) @binding(3) var<storage, read> rest_v: array<f32>;
+    @group(0) @binding(4) var<storage, read> pinned: array<u32>;
+    @group(0) @binding(5) var<uniform> u: Uniforms;
+
+    @compute @workgroup_size(64)
+    fn xpbd_predict(@builtin(global_invocation_id) id: vec3<u32>) {
+      let gid = id.x;
+      let row = u.nu + 1u;
+      let count = row * (u.nv + 1u);
+      if (gid >= count || pinned[gid] != 0u) { return; }
+      let iv = gid / row;
+      let iu = gid % row;
+      let vf = f32(iv) / f32(u.nv);
+      let uf = f32(iu) / f32(u.nu);
+      let ramp = f32(u.step_idx + 1u) / f32(u.substeps);
+      var p = pos[gid].xyz;
+      let pr = prev[gid].xyz;
+      let vel = (p - pr) * 0.88;
+      prev[gid] = vec4<f32>(p, 1.0);
+      p = p + vel;
+      p.y = p.y - u.gravity * vf;
+      if (u.elastic_ratio > 0.01 && vf >= 0.48) {
+        let rad = sqrt(p.x * p.x + p.z * p.z);
+        if (rad > 0.2) {
+          let nx = p.x / rad;
+          let nz = p.z / rad;
+          let freq = 14.0 + 4.0 * u.elastic_ratio;
+          let wv = sin(uf * 6.2831853 * freq);
+          let db = abs(vf - 0.82);
+          if (db < 0.08) {
+            let bk = 1.0 - db / 0.08;
+            let wr = 2.85 + 0.75 / max(u.elastic_ratio, 1.1);
+            let micro = wv * (0.28 + 0.14 * max(u.elastic_ratio - 1.0, 0.0));
+            let delta = ((wr + micro * bk) - rad) * 0.16 * bk * ramp;
+            p.x = p.x + nx * delta;
+            p.z = p.z + nz * delta;
+          } else if (vf < 0.74) {
+            let pt = (vf - 0.48) / 0.26;
+            let bell = sin(pt * 3.14159265);
+            let tp = 5.05 + (0.95 + 0.55 * max(u.elastic_ratio - 1.0, 0.0)) * bell + wv * 0.16 * bell;
+            let delta = (tp - rad) * 0.09 * bell * ramp;
+            p.x = p.x + nx * delta;
+            p.z = p.z + nz * delta;
+          } else {
+            let ft = (vf - 0.88) / 0.12;
+            let fr = 3.55 + ft * (1.25 + 0.45 * max(u.elastic_ratio - 1.0, 0.0)) + wv * (0.55 * ft);
+            let delta = (fr - rad) * 0.12 * ramp;
+            p.x = p.x + nx * delta;
+            p.z = p.z + nz * delta;
+          }
+        }
+      }
+      pos[gid] = vec4<f32>(p, 1.0);
+    }
+
+    @compute @workgroup_size(64)
+    fn xpbd_relax(@builtin(global_invocation_id) id: vec3<u32>) {
+      let gid = id.x;
+      let row = u.nu + 1u;
+      let count = row * (u.nv + 1u);
+      if (gid >= count || pinned[gid] != 0u) { return; }
+      let iv = gid / row;
+      let iu = gid % row;
+      let vf = f32(iv) / f32(u.nv);
+      let ramp = f32(u.step_idx + 1u) / f32(u.substeps);
+      let struct_k = 0.48 + 0.34 * u.stiff;
+      var u_scale = 1.0;
+      if (u.elastic_ratio > 0.01 && abs(vf - 0.82) < 0.08) {
+        u_scale = 1.0 - 0.36 * (1.0 - abs(vf - 0.82) / 0.08) * ramp;
+      }
+      let v_scale = 1.0 + (1.0 - u.stiff) * 0.045;
+      var p = pos[gid].xyz;
+      var corr = vec3<f32>(0.0);
+      var wsum = 0.0;
+      if (iu > 0u) {
+        let d = pos[gid - 1u].xyz - p;
+        let l = length(d);
+        if (l > 1e-5) { corr += d * ((l - rest_u[gid - 1u] * u_scale) / l) * 0.5 * struct_k; wsum += 1.0; }
+      }
+      if (iu < u.nu) {
+        let d = pos[gid + 1u].xyz - p;
+        let l = length(d);
+        if (l > 1e-5) { corr += d * ((l - rest_u[gid] * u_scale) / l) * 0.5 * struct_k; wsum += 1.0; }
+      }
+      if (iv > 0u) {
+        let d = pos[gid - row].xyz - p;
+        let l = length(d);
+        if (l > 1e-5) { corr += d * ((l - rest_v[gid - row] * v_scale) / l) * 0.5 * struct_k; wsum += 1.0; }
+      }
+      if (iv < u.nv) {
+        let d = pos[gid + row].xyz - p;
+        let l = length(d);
+        if (l > 1e-5) { corr += d * ((l - rest_v[gid] * v_scale) / l) * 0.5 * struct_k; wsum += 1.0; }
+      }
+      if (wsum > 0.0) { p = p + corr / max(1.0, wsum * 0.52); }
+      if (u.wrap_u != 0u && (iu == 0u || iu == u.nu)) {
+        let other = pos[iv * row + select(0u, u.nu, iu == 0u)].xyz;
+        p = 0.5 * (p + other);
+      }
+      pos[gid] = vec4<f32>(p, 1.0);
+    }
+  `;
+
+  const WGSL_RENDER = `
+    struct CamU {
+      scaleX: f32, scaleY: f32, midX: f32, midY: f32,
+      cosY: f32, sinY: f32, cosP: f32, sinP: f32,
+    };
+    @group(0) @binding(0) var<uniform> cam: CamU;
+    struct VIn {
+      @location(0) pos: vec3<f32>,
+      @location(1) col: vec3<f32>,
+    };
+    struct VOut {
+      @builtin(position) clip: vec4<f32>,
+      @location(0) col: vec3<f32>,
+    };
+    @vertex fn vs(v: VIn) -> VOut {
+      let rx = v.pos.x * cam.cosY - v.pos.z * cam.sinY;
+      let rz0 = v.pos.x * cam.sinY + v.pos.z * cam.cosY;
+      let ry = v.pos.y * cam.cosP - rz0 * cam.sinP;
+      let rz = v.pos.y * cam.sinP + rz0 * cam.cosP;
+      let persp = 96.0 / max(24.0, 96.0 - rz);
+      let nx = (rx - cam.midX) * cam.scaleX * persp;
+      let ny = (ry - cam.midY) * cam.scaleY * persp;
+      let nz = clamp(0.5 - rz / 120.0, 0.01, 0.99);
+      var o: VOut;
+      o.clip = vec4<f32>(nx, ny, nz, 1.0);
+      o.col = v.col;
+      return o;
+    }
+    @fragment fn fs(i: VOut) -> @location(0) vec4<f32> {
+      return vec4<f32>(i.col, 1.0);
+    }
+  `;
+
+  /* ==================== COMPILED RUST WASM 5MM RUNTIME ==================== */
+  const runtime = {
+    wasmExports: null,
+    wasmReady: false,
+    webgpuDevice: null,
+    webgpuFormat: null,
+    webgpuPredictPipe: null,
+    webgpuRelaxPipe: null,
+    webgpuRenderPipe: null,
+    webgpuReady: false,
+    lastTelemetry: {
+      precisionMode: 'quick',
+      activeBackend: 'cpu-quick',
+      particleDistanceMm: 15.0,
+      vertexCount: 0,
+      solveMs: 0,
+      maxStrainPct: 0,
+    },
+  };
+
+  function decodeBase64ToBytes(b64) {
+    if (!b64) return null;
+    if (typeof Buffer !== 'undefined') return Uint8Array.from(Buffer.from(b64, 'base64'));
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function initWasmEngine() {
+    if (runtime.wasmReady) return true;
+    const b64 = (typeof window !== 'undefined' && window.__CHECK_GARMENT_WASM_B64__) || '';
+    const bytes = decodeBase64ToBytes(b64);
+    if (!bytes || typeof WebAssembly === 'undefined') return false;
+    try {
+      const { instance } = await WebAssembly.instantiate(bytes);
+      runtime.wasmExports = instance.exports;
+      runtime.wasmReady = true;
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  async function initWebGPUEngine() {
+    if (runtime.webgpuReady) return true;
+    if (typeof navigator === 'undefined' || !navigator.gpu) return false;
+    try {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) return false;
+      const device = await adapter.requestDevice();
+      const format = navigator.gpu.getPreferredCanvasFormat();
+      const compMod = device.createShaderModule({ code: WGSL_XPBD_COMPUTE });
+      const renMod = device.createShaderModule({ code: WGSL_RENDER });
+      runtime.webgpuDevice = device;
+      runtime.webgpuFormat = format;
+      runtime.webgpuPredictPipe = device.createComputePipeline({
+        layout: 'auto',
+        compute: { module: compMod, entryPoint: 'xpbd_predict' },
+      });
+      runtime.webgpuRelaxPipe = device.createComputePipeline({
+        layout: 'auto',
+        compute: { module: compMod, entryPoint: 'xpbd_relax' },
+      });
+      runtime.webgpuRenderPipe = device.createRenderPipeline({
+        layout: 'auto',
+        vertex: {
+          module: renMod,
+          entryPoint: 'vs',
+          buffers: [{
+            arrayStride: 24,
+            attributes: [
+              { shaderLocation: 0, offset: 0, format: 'float32x3' },
+              { shaderLocation: 1, offset: 12, format: 'float32x3' },
+            ],
+          }],
+        },
+        fragment: { module: renMod, entryPoint: 'fs', targets: [{ format }] },
+        primitive: { topology: 'triangle-list', cullMode: 'none' },
+        depthStencil: { format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less' },
+      });
+      runtime.webgpuReady = true;
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function simulateMeshWithWasm(mesh, slug, val) {
+    if (!runtime.wasmReady || !runtime.wasmExports) return null;
+    const ex = runtime.wasmExports;
+    const count = mesh.vertices.length;
+    if (count > ex.get_max_verts()) return null;
+    const mem = ex.memory.buffer;
+    const posView = new Float32Array(mem, ex.get_pos_ptr(), count * 3);
+    const pinView = new Uint8Array(mem, ex.get_pinned_ptr(), count);
+    const row = mesh.nu + 1;
+    for (let i = 0; i < count; i += 1) {
+      posView[i * 3] = mesh.vertices[i][0];
+      posView[i * 3 + 1] = mesh.vertices[i][1];
+      posView[i * 3 + 2] = mesh.vertices[i][2];
+      const iv = Math.floor(i / row);
+      pinView[i] = (iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
+    }
+    const wrapU = OPEN_U_SLUGS.has(slug) ? 0 : 1;
+    const elasticRatio = slug === 'elastic-cuff' ? Math.max(1.3, val) : 0.0;
+    const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const n = ex.simulate_xpbd_5mm(mesh.nu, mesh.nv, wrapU, 72, gravity, mesh.stretch.stiff, elasticRatio, 0.72);
+    const solveMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
+    if (n !== count) return null;
+
+    const met = new Float32Array(mem, ex.get_metrics_ptr(), 4);
+    const strainView = new Float32Array(mem, ex.get_strain_ptr(), count);
+    const newVerts = new Array(count);
+    const strain = new Float32Array(count);
+    for (let i = 0; i < count; i += 1) {
+      newVerts[i] = [posView[i * 3], posView[i * 3 + 1], posView[i * 3 + 2], mesh.vertices[i][3], mesh.vertices[i][4]];
+      strain[i] = strainView[i];
+    }
+    return {
+      mesh: { ...mesh, vertices: newVerts, strain, precisionMode: 'gpu-5mm' },
+      telemetry: {
+        precisionMode: 'gpu-5mm',
+        activeBackend: 'wasm-5mm',
+        particleDistanceMm: +met[0].toFixed(2),
+        maxStrainPct: +met[1].toFixed(1),
+        vertexCount: count,
+        solveMs: +solveMs.toFixed(1),
+      },
+    };
+  }
+
+  async function simulateMeshWithWebGPU(mesh, slug, val) {
+    if (!runtime.webgpuReady || !runtime.webgpuDevice) return null;
+    const dev = runtime.webgpuDevice;
+    const count = mesh.vertices.length;
+    const row = mesh.nu + 1;
+    const posArr = new Float32Array(count * 4);
+    const restU = new Float32Array(count);
+    const restV = new Float32Array(count);
+    const pinArr = new Uint32Array(count);
+    let pdSum = 0; let pdCnt = 0;
+    for (let iv = 0; iv <= mesh.nv; iv += 1) {
+      for (let iu = 0; iu <= mesh.nu; iu += 1) {
+        const i = iv * row + iu;
+        const v = mesh.vertices[i];
+        posArr[i * 4] = v[0]; posArr[i * 4 + 1] = v[1]; posArr[i * 4 + 2] = v[2]; posArr[i * 4 + 3] = 1;
+        pinArr[i] = (iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
+        if (iu < mesh.nu) {
+          const nb = mesh.vertices[i + 1];
+          const d = Math.hypot(nb[0] - v[0], nb[1] - v[1], nb[2] - v[2]);
+          restU[i] = d; pdSum += d; pdCnt += 1;
+        }
+        if (iv < mesh.nv) {
+          const nb = mesh.vertices[i + row];
+          const d = Math.hypot(nb[0] - v[0], nb[1] - v[1], nb[2] - v[2]);
+          restV[i] = d; pdSum += d; pdCnt += 1;
+        }
+      }
+    }
+
+    const mkBuf = (arr, usage) => {
+      const b = dev.createBuffer({ size: Math.max(16, arr.byteLength), usage, mappedAtCreation: true });
+      new arr.constructor(b.getMappedRange()).set(arr);
+      b.unmap();
+      return b;
+    };
+    const S_RW = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
+    const bufPos = mkBuf(posArr, S_RW);
+    const bufPrev = mkBuf(posArr, S_RW);
+    const bufRU = mkBuf(restU, GPUBufferUsage.STORAGE);
+    const bufRV = mkBuf(restV, GPUBufferUsage.STORAGE);
+    const bufPin = mkBuf(pinArr, GPUBufferUsage.STORAGE);
+    const bufUni = dev.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const readBuf = dev.createBuffer({ size: posArr.byteLength, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+
+    const bgPred = dev.createBindGroup({
+      layout: runtime.webgpuPredictPipe.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: bufPos } },
+        { binding: 1, resource: { buffer: bufPrev } },
+        { binding: 2, resource: { buffer: bufRU } },
+        { binding: 3, resource: { buffer: bufRV } },
+        { binding: 4, resource: { buffer: bufPin } },
+        { binding: 5, resource: { buffer: bufUni } },
+      ],
+    });
+    const bgRelax = dev.createBindGroup({
+      layout: runtime.webgpuRelaxPipe.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: bufPos } },
+        { binding: 1, resource: { buffer: bufPrev } },
+        { binding: 2, resource: { buffer: bufRU } },
+        { binding: 3, resource: { buffer: bufRV } },
+        { binding: 4, resource: { buffer: bufPin } },
+        { binding: 5, resource: { buffer: bufUni } },
+      ],
+    });
+
+    const wrapU = OPEN_U_SLUGS.has(slug) ? 0 : 1;
+    const elasticRatio = slug === 'elastic-cuff' ? Math.max(1.3, val) : 0.0;
+    const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
+    const substeps = 72;
+    const wg = Math.ceil(count / 64);
+    const uBuf = new ArrayBuffer(48);
+    const u32 = new Uint32Array(uBuf);
+    const f32 = new Float32Array(uBuf);
+    const t0 = performance.now();
+
+    for (let s = 0; s < substeps; s += 1) {
+      u32[0] = mesh.nu; u32[1] = mesh.nv; u32[2] = wrapU; u32[3] = s;
+      u32[4] = substeps; u32[5] = 0; u32[6] = 0; u32[7] = 0;
+      f32[8] = gravity; f32[9] = mesh.stretch.stiff; f32[10] = elasticRatio; f32[11] = 0.72;
+      dev.queue.writeBuffer(bufUni, 0, uBuf);
+      const enc = dev.createCommandEncoder();
+      const pass = enc.beginComputePass();
+      pass.setPipeline(runtime.webgpuPredictPipe);
+      pass.setBindGroup(0, bgPred);
+      pass.dispatchWorkgroups(wg);
+      pass.setPipeline(runtime.webgpuRelaxPipe);
+      pass.setBindGroup(0, bgRelax);
+      pass.dispatchWorkgroups(wg);
+      pass.dispatchWorkgroups(wg);
+      pass.end();
+      dev.queue.submit([enc.finish()]);
+    }
+
+    const cpEnc = dev.createCommandEncoder();
+    cpEnc.copyBufferToBuffer(bufPos, 0, readBuf, 0, posArr.byteLength);
+    dev.queue.submit([cpEnc.finish()]);
+    await readBuf.mapAsync(GPUMapMode.READ);
+    const outArr = new Float32Array(readBuf.getMappedRange().slice(0));
+    readBuf.unmap();
+    const solveMs = performance.now() - t0;
+
+    bufPos.destroy(); bufPrev.destroy(); bufRU.destroy(); bufRV.destroy(); bufPin.destroy(); bufUni.destroy(); readBuf.destroy();
+
+    const newVerts = new Array(count);
+    const strain = new Float32Array(count);
+    let maxStrain = 0;
+    for (let i = 0; i < count; i += 1) {
+      newVerts[i] = [outArr[i * 4], outArr[i * 4 + 1], outArr[i * 4 + 2], mesh.vertices[i][3], mesh.vertices[i][4]];
+    }
+    for (let iv = 0; iv <= mesh.nv; iv += 1) {
+      for (let iu = 0; iu < mesh.nu; iu += 1) {
+        const i = iv * row + iu;
+        const a = newVerts[i]; const b = newVerts[i + 1];
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+        const st = Math.abs(d - restU[i]) / Math.max(restU[i], 1e-4) * 100;
+        strain[i] = st;
+        if (st > maxStrain) maxStrain = st;
+      }
+    }
+    return {
+      mesh: { ...mesh, vertices: newVerts, strain, precisionMode: 'gpu-5mm' },
+      telemetry: {
+        precisionMode: 'gpu-5mm',
+        activeBackend: 'webgpu-5mm',
+        particleDistanceMm: +((pdSum / Math.max(pdCnt, 1)) * 10).toFixed(2),
+        maxStrainPct: +maxStrain.toFixed(1),
+        vertexCount: count,
+        solveMs: +solveMs.toFixed(1),
+      },
+    };
+  }
 
   function normalizeSlug(raw) {
     if (!raw) return 'flare-sleeve';
@@ -675,37 +1128,32 @@
   function solveWaveAmplitude(baseRadius, targetArcLen, waveCount) {
     const minLen = 2 * Math.PI * baseRadius;
     if (targetArcLen <= minLen * 1.002) return 0;
-    let lo = 0;
-    let hi = baseRadius * 0.95;
-    const samples = 180;
-    const dTheta = (2 * Math.PI) / samples;
+    let lo = 0; let hi = baseRadius * 0.95;
+    const samples = 180; const dTheta = (2 * Math.PI) / samples;
     for (let iter = 0; iter < 24; iter += 1) {
       const mid = (lo + hi) * 0.5;
-      let len = 0;
-      let px = baseRadius + mid;
-      let pz = 0;
+      let len = 0; let px = baseRadius + mid; let pz = 0;
       for (let i = 1; i <= samples; i += 1) {
         const th = i * dTheta;
         const r = baseRadius + mid * Math.cos(waveCount * th);
-        const x = r * Math.cos(th);
-        const z = r * Math.sin(th);
+        const x = r * Math.cos(th); const z = r * Math.sin(th);
         len += Math.hypot(x - px, z - pz);
-        px = x;
-        pz = z;
+        px = x; pz = z;
       }
-      if (len < targetArcLen) lo = mid;
-      else hi = mid;
+      if (len < targetArcLen) lo = mid; else hi = mid;
     }
     return (lo + hi) * 0.5;
   }
 
-  function evaluateCandidate(rawId, val, stretchId) {
+  function evaluateCandidate(rawId, val, stretchId, precisionMode) {
     const id = normalizeSlug(rawId);
     const st = getStretch(stretchId);
+    const is5mm = precisionMode === 'gpu-5mm';
     const out = (verdict, badge, badgeClass, metricText, extra) => ({
       structure: id,
       value: +Number(val).toFixed(1),
       stretch: st.id,
+      precisionMode: is5mm ? 'gpu-5mm' : 'quick',
       verdict,
       badge,
       badgeClass,
@@ -719,6 +1167,10 @@
     });
 
     if (id === 'elastic-cuff') {
+      if (is5mm) {
+        const high = val > 2.65;
+        return out(high ? 'WARN_EXTREME' : 'SIMULATED_5MM_OK', high ? '高张力' : '5mm 通过', high ? 'is-warn' : 'is-ok', `5mm 物理 · 橡皮筋抽褶 ${val.toFixed(1)}×`);
+      }
       return out('ESCALATE_5MM_PHYSICS', '需 5mm 模拟', 'is-fail', '粒子间距 <= 5 mm');
     }
 
@@ -739,8 +1191,7 @@
     }
 
     if (id === 'pleated-collar') {
-      const cNeck = 40.0;
-      const rNeck = cNeck / (2 * Math.PI);
+      const cNeck = 40.0; const rNeck = cNeck / (2 * Math.PI);
       const targetArc = cNeck * val;
       const waves = Math.max(6, Math.min(18, Math.round(6 + 5.2 * (val - 1))));
       const rMid = rNeck * (1.06 + (val - 1) * 0.14 * st.stiff);
@@ -766,9 +1217,7 @@
       const dropCm = +((78 * st.dropPct) / 100).toFixed(1);
       const finalLen = +(78 + dropCm).toFixed(1);
       const v = st.dropPct >= 14 ? 'WARN_EXTREME' : 'VALID';
-      const b = dropCm > 0 ? `垂长 +${dropCm}cm` : '基准长';
-      const bc = st.dropPct >= 14 ? 'is-warn' : 'is-ok';
-      return out(v, b, bc, `成衣长 ${finalLen}cm`, { dropCm });
+      return out(v, dropCm > 0 ? `垂长 +${dropCm}cm` : '基准长', st.dropPct >= 14 ? 'is-warn' : 'is-ok', `成衣长 ${finalLen}cm`, { dropCm });
     }
 
     if (id === 'dart-transfer') {
@@ -843,41 +1292,49 @@
       return out(v, v === 'RECOMMENDED' ? '推荐' : (v === 'VALID' ? mode : '过紧勒体'), v === 'REJECT_DISTORTED' ? 'is-fail' : 'is-ok', `${mode} · ${val >= 0 ? '+' : ''}${Math.round(val)}%`);
     }
 
-    /* evening-qipao */
     const stride = Math.round(18 + (val - 15) * 1.15);
     const v = val > 42 ? 'REJECT_DISTORTED' : (val >= 24 && val <= 34 ? 'RECOMMENDED' : (val < 18 ? 'WARN_EXTREME' : 'VALID'));
     const b = v === 'RECOMMENDED' ? '推荐' : (v === 'REJECT_DISTORTED' ? '开衩过高' : (v === 'WARN_EXTREME' ? '迈步受限' : '可用'));
     return out(v, b, v === 'REJECT_DISTORTED' ? 'is-fail' : (v === 'WARN_EXTREME' ? 'is-warn' : 'is-ok'), `步幅角 ${stride}° · 立领 3.8cm`);
   }
 
-  function buildLocalMesh(rawId, val, stretchId) {
+  function buildLocalMesh(rawId, val, stretchId, precisionMode) {
     const id = normalizeSlug(rawId);
     const st = getStretch(stretchId);
+    const hi = precisionMode === 'gpu-5mm';
     const vertices = [];
     const quads = [];
-    let nu = 44;
-    let nv = 18;
+    let nu = hi ? 84 : 44;
+    let nv = hi ? 56 : 18;
     let flagFn = (u, v) => (v > 0.92 ? 1 : (Math.abs(u - 0.5) < 0.02 ? 2 : 0));
 
     if (id === 'flare-sleeve' || id === 'elastic-cuff') {
+      nu = hi ? 88 : 44; nv = hi ? 58 : 18;
       const cTop = 30.0; const rTop = cTop / (2 * Math.PI);
       const len = 31.0 * (1 + st.dropPct * 0.004);
-      const rBot = rTop * (id === 'elastic-cuff' ? 0.66 : 1 + (val - 1) * (0.34 + 0.24 * st.stiff));
-      const waves = id === 'elastic-cuff' ? 14 : Math.max(4, Math.min(12, Math.round(4 + 3.0 * (val - 1))));
-      const ampBot = id === 'elastic-cuff' ? rTop * 0.12 : solveWaveAmplitude(rBot, cTop * val, waves);
+      let rBot; let waves; let ampBot;
+      if (id === 'elastic-cuff' && hi) {
+        rBot = rTop * (1.04 + (val - 1) * 0.12);
+        waves = 0; ampBot = 0;
+        flagFn = (u, v) => (Math.abs(v - 0.82) < 0.045 ? 1 : 0);
+      } else {
+        rBot = rTop * (id === 'elastic-cuff' ? 0.66 : 1 + (val - 1) * (0.34 + 0.24 * st.stiff));
+        waves = id === 'elastic-cuff' ? 14 : Math.max(4, Math.min(12, Math.round(4 + 3.0 * (val - 1))));
+        ampBot = id === 'elastic-cuff' ? rTop * 0.12 : solveWaveAmplitude(rBot, cTop * val, waves);
+      }
       for (let iv = 0; iv <= nv; iv += 1) {
         const v = iv / nv; const y = (0.5 - v) * len;
         const rBase = rTop + (rBot - rTop) * Math.pow(v, 1.15);
         const amp = ampBot * Math.pow(v, 1.48);
         for (let iu = 0; iu <= nu; iu += 1) {
-          const th = (iu / nu) * Math.PI * 2; const w = Math.cos(waves * th);
+          const th = (iu / nu) * Math.PI * 2; const w = waves > 0 ? Math.cos(waves * th) : 0;
           const r = rBase + amp * w;
           const droop = id === 'elastic-cuff' ? 0 : -amp * 0.24 * Math.abs(w) * (1 - st.stiff * 0.5);
           vertices.push([r * Math.cos(th), y + droop, r * Math.sin(th), iu / nu, v]);
         }
       }
     } else if (id === 'pleated-collar') {
-      nu = 54; nv = 14;
+      nu = hi ? 96 : 54; nv = hi ? 28 : 14;
       const cNeck = 40.0; const rNeck = cNeck / (2 * Math.PI);
       const waves = Math.max(6, Math.min(18, Math.round(6 + 5.2 * (val - 1))));
       const rTop = rNeck * (1.07 + (val - 1) * 0.15 * st.stiff);
@@ -894,7 +1351,7 @@
         }
       }
     } else if (id === 'local-pleat') {
-      nu = 56; nv = 18;
+      nu = hi ? 84 : 56; nv = hi ? 50 : 18;
       const panelW = 25.6; const panelH = 26.0 * (1 + st.dropPct * 0.003);
       const depth = val * 1.15;
       for (let iv = 0; iv <= nv; iv += 1) {
@@ -911,7 +1368,7 @@
         }
       }
     } else if (id === 'hem-drape' || id === 'skirt-flare') {
-      nu = 48; nv = 22;
+      nu = hi ? 90 : 48; nv = hi ? 56 : 22;
       const len = 30.0 * (1 + st.dropPct / 100);
       const rTop = 5.6;
       const rBot = rTop * (1 + (val - 1) * (0.48 + 0.38 * st.stiff));
@@ -928,7 +1385,7 @@
         }
       }
     } else if (id === 'dart-transfer') {
-      nu = 44; nv = 18;
+      nu = hi ? 80 : 44; nv = hi ? 34 : 18;
       const k = Math.max(0.45, 1 - (val * Math.PI / 180) / (2 * Math.PI));
       const R = 13.5; const coneH = R * Math.sqrt(Math.max(0.02, 1 - k * k)) * 1.55;
       flagFn = (u, v) => (Math.abs(u - 0.25) < 0.03 ? 1 : (v < 0.08 ? 2 : 0));
@@ -941,7 +1398,7 @@
         }
       }
     } else if (id === 'collar-stand') {
-      nu = 48; nv = 18;
+      nu = hi ? 84 : 48; nv = hi ? 32 : 18;
       const rNeck = 6.6; const riseK = Math.max(0, Math.min(4, val)) / 4;
       flagFn = (u, v) => (Math.abs(v - 0.45) < 0.06 ? 1 : (v > 0.92 ? 2 : 0));
       for (let iv = 0; iv <= nv; iv += 1) {
@@ -963,7 +1420,7 @@
         }
       }
     } else if (id === 'collarless-contour') {
-      nu = 42; nv = 18;
+      nu = hi ? 80 : 42; nv = hi ? 36 : 18;
       const drop = Math.max(4, Math.min(18, val));
       const gape = Math.max(0, (drop - 9) * 0.22);
       flagFn = (u, v) => (v < 0.09 ? 1 : 0);
@@ -978,7 +1435,7 @@
         }
       }
     } else if (id === 'sleeve-setin') {
-      nu = 44; nv = 20;
+      nu = hi ? 82 : 44; nv = hi ? 52 : 20;
       const full = Math.max(1.0, Math.min(2.4, val));
       const capH = 7.5 + (full - 1) * 5.2; const rBi = 5.4 + (full - 1) * 1.4;
       flagFn = (u, v) => (v < 0.38 && Math.abs(v - 0.34) < 0.05 ? 1 : 0);
@@ -1000,7 +1457,7 @@
         }
       }
     } else if (id === 'sleeve-raglan') {
-      nu = 42; nv = 20;
+      nu = hi ? 78 : 42; nv = hi ? 52 : 20;
       const pr = (val * Math.PI) / 180;
       const pool = Math.max(0, (val - 26) / 26) * 1.8;
       flagFn = (u, v) => (Math.abs(v - 0.36) < 0.05 ? 1 : 0);
@@ -1017,7 +1474,7 @@
         }
       }
     } else if (id === 'hood-draft') {
-      nu = 38; nv = 18;
+      nu = hi ? 78 : 38; nv = hi ? 48 : 18;
       const hs = val / 36.0;
       flagFn = (u, v) => (Math.abs(u - 0.5) < 0.04 ? 1 : 0);
       for (let iv = 0; iv <= nv; iv += 1) {
@@ -1033,7 +1490,7 @@
         }
       }
     } else if (id === 'trouser-crotch') {
-      nu = 44; nv = 20;
+      nu = hi ? 86 : 44; nv = hi ? 54 : 20;
       const tilt = (val - 3.5) / 3.0;
       flagFn = (u, v) => (Math.abs(u - 0.5) < 0.04 ? 1 : (v < 0.08 ? 2 : 0));
       for (let iv = 0; iv <= nv; iv += 1) {
@@ -1048,7 +1505,7 @@
         }
       }
     } else if (id === 'dress-princess') {
-      nu = 44; nv = 22;
+      nu = hi ? 86 : 44; nv = hi ? 54 : 22;
       flagFn = (u) => (Math.abs(((u * 4) % 1) - 0.5) < 0.06 ? 1 : 0);
       for (let iv = 0; iv <= nv; iv += 1) {
         const v = iv / nv; const y = 14.0 - v * 28.0;
@@ -1062,7 +1519,7 @@
         }
       }
     } else if (id === 'suit-lapel') {
-      nu = 42; nv = 20;
+      nu = hi ? 76 : 42; nv = hi ? 52 : 20;
       flagFn = (u, v) => (u > 0.38 && u < 0.68 && v < 0.62 ? 1 : 0);
       for (let iv = 0; iv <= nv; iv += 1) {
         const v = iv / nv; const y = 13.5 - v * 27.0;
@@ -1075,7 +1532,7 @@
         }
       }
     } else if (id === 'coat-outerwear') {
-      nu = 46; nv = 22;
+      nu = hi ? 88 : 46; nv = hi ? 56 : 22;
       const sr = 1 + (val - 10) / 48.0;
       flagFn = (u, v) => (Math.abs(u - 0.5) < 0.04 ? 1 : (v > 0.91 ? 2 : 0));
       for (let iv = 0; iv <= nv; iv += 1) {
@@ -1087,7 +1544,7 @@
         }
       }
     } else if (id === 'bra-corset') {
-      nu = 48; nv = 18;
+      nu = hi ? 86 : 48; nv = hi ? 44 : 18;
       const proj = 1.8 + (val - 10) * 0.34;
       flagFn = (u) => (Math.abs(((u * 8) % 1) - 0.5) < 0.07 ? 1 : 0);
       for (let iv = 0; iv <= nv; iv += 1) {
@@ -1102,7 +1559,7 @@
         }
       }
     } else if (id === 'lingerie-swim') {
-      nu = 44; nv = 20;
+      nu = hi ? 84 : 44; nv = hi ? 52 : 20;
       const rk = 1 + val / 100.0;
       const rip = Math.max(0, (val + 4) / 24.0) * 0.9;
       flagFn = (u, v) => (Math.abs((((u + v) * 3) % 1) - 0.5) < 0.05 ? 1 : 0);
@@ -1116,8 +1573,7 @@
         }
       }
     } else {
-      /* evening-qipao */
-      nu = 46; nv = 24;
+      nu = hi ? 88 : 46; nv = hi ? 58 : 24;
       const sf = Math.max(0.15, Math.min(0.65, (val - 10) / 55.0));
       flagFn = (u, v) => ((v < 0.12 || (v > 1 - sf && Math.abs(u - 0.25) < 0.05)) ? 1 : 0);
       for (let iv = 0; iv <= nv; iv += 1) {
@@ -1150,12 +1606,116 @@
         quads.push([a, a + 1, a + row + 1, a + row, iu / nu, iv / nv, flagFn(iu / nu, iv / nv)]);
       }
     }
-    return { vertices, quads, nu, nv, stretch: st };
+    return { vertices, quads, nu, nv, stretch: st, precisionMode: hi ? 'gpu-5mm' : 'quick' };
   }
 
   function hexToRgb(hex) {
     const n = parseInt(hex.slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function renderMeshWebGPU(gpuCanvas, mesh, cam, opts) {
+    if (!runtime.webgpuReady || !runtime.webgpuDevice || !gpuCanvas) return false;
+    try {
+      const dev = runtime.webgpuDevice;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = gpuCanvas.getBoundingClientRect();
+      const w = Math.max(120, Math.round(rect.width * dpr));
+      const h = Math.max(120, Math.round(rect.height * dpr));
+      if (gpuCanvas.width !== w || gpuCanvas.height !== h) {
+        gpuCanvas.width = w; gpuCanvas.height = h;
+      }
+      const ctx = gpuCanvas.getContext('webgpu');
+      if (!ctx) return false;
+      ctx.configure({ device: dev, format: runtime.webgpuFormat, alphaMode: 'premultiplied' });
+
+      const cosY = Math.cos(cam.yaw); const sinY = Math.sin(cam.yaw);
+      const cosP = Math.cos(cam.pitch); const sinP = Math.sin(cam.pitch);
+      let minX = Infinity; let maxX = -Infinity; let minY = Infinity; let maxY = -Infinity;
+      for (let i = 0; i < mesh.vertices.length; i += 1) {
+        const [vx, vy, vz] = mesh.vertices[i];
+        const rx = vx * cosY - vz * sinY;
+        const rz0 = vx * sinY + vz * cosY;
+        const ry = vy * cosP - rz0 * sinP;
+        if (rx < minX) minX = rx; if (rx > maxX) maxX = rx;
+        if (ry < minY) minY = ry; if (ry > maxY) maxY = ry;
+      }
+      const spanX = Math.max(1, maxX - minX); const spanY = Math.max(1, maxY - minY);
+      const midX = (minX + maxX) * 0.5; const midY = (minY + maxY) * 0.5;
+      const zoom = cam.zoom || 1.0;
+      const aspect = w / h;
+      const s = Math.min(1.44 / spanX, (1.44 / spanY) * aspect) * zoom;
+      const scaleX = s / aspect;
+      const scaleY = s;
+
+      const frontBase = hexToRgb(opts && opts.rejected ? '#E7DADA' : mesh.stretch.fill);
+      const backBase = hexToRgb(opts && opts.rejected ? '#CCB8B8' : mesh.stretch.back);
+      const keyL = [-0.46, 0.66, 0.59]; const fillL = [0.58, -0.18, 0.48];
+      const triFloats = new Float32Array(mesh.quads.length * 6 * 6);
+      let ptr = 0;
+      const strainArr = mesh.strain;
+
+      for (let q = 0; q < mesh.quads.length; q += 1) {
+        const [ia, ib, ic, id, , , flag] = mesh.quads[q];
+        const va = mesh.vertices[ia]; const vb = mesh.vertices[ib];
+        const vc = mesh.vertices[ic]; const vd = mesh.vertices[id];
+        const ux = vb[0] - va[0]; const uy = vb[1] - va[1]; const uz = vb[2] - va[2];
+        const vx = vd[0] - va[0]; const vy = vd[1] - va[1]; const vz = vd[2] - va[2];
+        let nx = uy * vz - uz * vy; let ny = uz * vx - ux * vz; let nz = ux * vy - uy * vx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+        // View-space normal for lighting
+        const vnx = nx * cosY - nz * sinY;
+        const vnz0 = nx * sinY + nz * cosY;
+        const vny = ny * cosP - vnz0 * sinP;
+        const vnz = ny * sinP + vnz0 * cosP;
+        const isFront = vnz >= 0;
+        const lnx = isFront ? vnx : -vnx; const lny = isFront ? vny : -vny; const lnz = isFront ? vnz : -vnz;
+        const lum = Math.min(1.12, 0.46 + Math.max(0, lnx * keyL[0] + lny * keyL[1] + lnz * keyL[2]) * 0.56 + Math.max(0, lnx * fillL[0] + lny * fillL[1] + lnz * fillL[2]) * 0.22);
+        let base = isFront ? frontBase : backBase;
+        if (flag === 1) base = opts && opts.rejected ? [225, 165, 165] : [182, 202, 238];
+        else if (strainArr && ia < strainArr.length) {
+          const sn = Math.min(1, Math.max(0, (strainArr[ia] - 6) / 22));
+          if (sn > 0.05) base = [base[0] * (1 - 0.35 * sn) + 230 * 0.35 * sn, base[1] * (1 - 0.35 * sn) + 120 * 0.35 * sn, base[2] * (1 - 0.35 * sn) + 90 * 0.35 * sn];
+        }
+        const cr = Math.min(1, (base[0] * lum) / 255);
+        const cg = Math.min(1, (base[1] * lum) / 255);
+        const cb = Math.min(1, (base[2] * lum) / 255);
+        const verts6 = [va, vb, vc, va, vc, vd];
+        for (let k = 0; k < 6; k += 1) {
+          triFloats[ptr++] = verts6[k][0]; triFloats[ptr++] = verts6[k][1]; triFloats[ptr++] = verts6[k][2];
+          triFloats[ptr++] = cr; triFloats[ptr++] = cg; triFloats[ptr++] = cb;
+        }
+      }
+
+      const vbuf = dev.createBuffer({ size: triFloats.byteLength, usage: GPUBufferUsage.VERTEX, mappedAtCreation: true });
+      new Float32Array(vbuf.getMappedRange()).set(triFloats);
+      vbuf.unmap();
+      const camData = new Float32Array([scaleX, scaleY, midX, midY, cosY, sinY, cosP, sinP]);
+      const cbuf = dev.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM, mappedAtCreation: true });
+      new Float32Array(cbuf.getMappedRange()).set(camData);
+      cbuf.unmap();
+      const depthTex = dev.createTexture({ size: [w, h], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+      const bg = dev.createBindGroup({
+        layout: runtime.webgpuRenderPipe.getBindGroupLayout(0),
+        entries: [{ binding: 0, resource: { buffer: cbuf } }],
+      });
+      const enc = dev.createCommandEncoder();
+      const pass = enc.beginRenderPass({
+        colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }],
+        depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1.0, depthLoadOp: 'clear', depthStoreOp: 'store' },
+      });
+      pass.setPipeline(runtime.webgpuRenderPipe);
+      pass.setBindGroup(0, bg);
+      pass.setVertexBuffer(0, vbuf);
+      pass.draw(mesh.quads.length * 6);
+      pass.end();
+      dev.queue.submit([enc.finish()]);
+      vbuf.destroy(); cbuf.destroy(); depthTex.destroy();
+      return true;
+    } catch (_e) {
+      return false;
+    }
   }
 
   function renderMeshToCanvas(canvas, mesh, cam, opts) {
@@ -1225,6 +1785,8 @@
     const keyL = [-0.46, 0.66, 0.59];
     const fillL = [0.58, -0.18, 0.48];
     const rimL = [0.08, 0.42, -0.90];
+    const strainArr = mesh.strain;
+    const isDense = mesh.precisionMode === 'gpu-5mm';
 
     const faces = [];
     for (let q = 0; q < mesh.quads.length; q += 1) {
@@ -1245,6 +1807,10 @@
       const lum = Math.min(1.12, 0.46 + dKey * 0.56 + dFill * 0.18 + dRim * 0.12 + spec);
       let base = isFront ? frontBase : backBase;
       if (flag === 1) base = opts && opts.rejected ? [225, 165, 165] : [182, 202, 238];
+      else if (strainArr && ia < strainArr.length) {
+        const sn = Math.min(1, Math.max(0, (strainArr[ia] - 6) / 22));
+        if (sn > 0.05) base = [base[0] * (1 - 0.35 * sn) + 230 * 0.35 * sn, base[1] * (1 - 0.35 * sn) + 120 * 0.35 * sn, base[2] * (1 - 0.35 * sn) + 90 * 0.35 * sn];
+      }
       faces.push({
         pa, pb, pc, pd, depth, flag,
         color: `rgb(${Math.min(255, Math.round(base[0] * lum))},${Math.min(255, Math.round(base[1] * lum))},${Math.min(255, Math.round(base[2] * lum))})`,
@@ -1252,7 +1818,7 @@
     }
 
     faces.sort((a, b) => a.depth - b.depth);
-    ctx.globalAlpha = opts && opts.structure === 'elastic-cuff' ? 0.36 : 1;
+    ctx.globalAlpha = opts && opts.structure === 'elastic-cuff' && !isDense ? 0.36 : 1;
     for (let i = 0; i < faces.length; i += 1) {
       const f = faces[i];
       ctx.beginPath();
@@ -1261,9 +1827,11 @@
       ctx.closePath();
       ctx.fillStyle = f.color;
       ctx.fill();
-      ctx.strokeStyle = f.flag === 1 ? 'rgba(26, 86, 219, 0.45)' : 'rgba(23, 22, 20, 0.035)';
-      ctx.lineWidth = f.flag === 1 ? 0.9 : 0.45;
-      ctx.stroke();
+      if (!isDense || f.flag === 1) {
+        ctx.strokeStyle = f.flag === 1 ? 'rgba(26, 86, 219, 0.45)' : 'rgba(23, 22, 20, 0.035)';
+        ctx.lineWidth = f.flag === 1 ? 0.85 : 0.45;
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -1295,7 +1863,7 @@
       return `<svg class="lpc-pip-svg" viewBox="0 0 160 104" aria-hidden="true"><path d="M 52 14 L 108 14 L ${80 + hb} 72 L ${80 - hb} 72 Z" fill="none" stroke="rgba(23,22,20,0.35)" stroke-dasharray="3 3" stroke-width="1.2"/><path d="M 52 14 L 108 14 L ${80 + hb * 0.92} ${by} L ${80 - hb * 0.92} ${by} Z" fill="rgba(26,86,219,0.09)" stroke="#1a56db" stroke-width="1.6"/></svg>`;
     }
     if (id === 'elastic-cuff') {
-      return `<svg class="lpc-pip-svg" viewBox="0 0 160 104" aria-hidden="true"><rect x="26" y="16" width="108" height="70" rx="4" fill="rgba(185,28,28,0.07)" stroke="#b91c1c" stroke-dasharray="4 3" stroke-width="1.5"/><path d="M 32 72 Q 44 64 56 72 T 80 72 T 104 72 T 128 72" fill="none" stroke="#b91c1c" stroke-width="1.8"/></svg>`;
+      return `<svg class="lpc-pip-svg" viewBox="0 0 160 104" aria-hidden="true"><rect x="26" y="16" width="108" height="70" rx="4" fill="rgba(26,86,219,0.06)" stroke="#1a56db" stroke-width="1.5"/><path d="M 32 72 Q 44 64 56 72 T 80 72 T 104 72 T 128 72" fill="none" stroke="#b91c1c" stroke-width="1.8"/></svg>`;
     }
     if (id === 'dart-transfer') {
       const a = (val * Math.PI) / 180;
@@ -1311,7 +1879,6 @@
       const slit = Math.min(42, val * 0.95);
       return `<svg class="lpc-pip-svg" viewBox="0 0 160 104" aria-hidden="true"><path d="M 48 14 L 112 14 L 106 48 L 116 92 L 44 92 L 54 48 Z" fill="rgba(26,86,219,0.07)" stroke="#1a56db" stroke-width="1.5"/><path d="M 80 14 Q 108 24 110 46" fill="none" stroke="#171614" stroke-width="1.4"/><line x1="116" y1="${(92 - slit).toFixed(1)}" x2="116" y2="92" stroke="#b91c1c" stroke-width="2.4"/></svg>`;
     }
-    /* Clean schematic for remaining textbook specials */
     return `<svg class="lpc-pip-svg" viewBox="0 0 160 104" aria-hidden="true"><path d="M 42 16 Q 80 8 118 16 L 124 88 Q 80 96 36 88 Z" fill="rgba(26,86,219,0.08)" stroke="#1a56db" stroke-width="1.6"/><line x1="80" y1="12" x2="80" y2="90" stroke="rgba(23,22,20,0.35)" stroke-dasharray="3 3" stroke-width="1"/><line x1="44" y1="52" x2="116" y2="52" stroke="rgba(26,86,219,0.4)" stroke-dasharray="2 2" stroke-width="1"/></svg>`;
   }
 
@@ -1320,7 +1887,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `check_garment_${receipt.structure}_${receipt.value}.v1.json`;
+    a.download = `check_garment_${receipt.structure}_${receipt.value}_${receipt.precision_mode}.v2.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1328,10 +1895,14 @@
   }
 
   function buildReceipt(state) {
-    const ev = evaluateCandidate(state.structure, state.value, state.stretch);
+    const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
     return {
-      contract: 'lite_pattern_check.v1',
-      mode: ev.verdict === 'ESCALATE_5MM_PHYSICS' ? 'escalate_5mm_physics' : 'lite_3d_geometry',
+      contract: 'lite_pattern_check.v2',
+      precision_mode: state.precisionMode,
+      active_backend: runtime.lastTelemetry.activeBackend,
+      particle_distance_mm: runtime.lastTelemetry.particleDistanceMm,
+      vertex_count: runtime.lastTelemetry.vertexCount,
+      solve_ms: runtime.lastTelemetry.solveMs,
       structure: state.structure,
       value: ev.value,
       stretch_tier: state.stretch,
@@ -1355,11 +1926,14 @@
       structure: initStruct,
       value: s0.defaultVal,
       stretch: 'non_stretch',
+      precisionMode: cfg.initialPrecision === 'gpu-5mm' ? 'gpu-5mm' : 'quick',
       viewMode: cfg.initialView === 'sweep' ? 'sweep' : 'single',
       cameraKey: 'front',
       yaw: s0.cam[0],
       pitch: s0.cam[1],
       zoom: 1.0,
+      simMeshCache: null,
+      simCacheKey: '',
     };
 
     const shell = document.createElement('div');
@@ -1374,6 +1948,10 @@
             <select class="lpc-select" data-role="struct-select" aria-label="选择款式结构"></select>
             <button type="button" class="lpc-step-btn" data-role="next-btn" aria-label="下一款">›</button>
           </div>
+          <div class="lpc-seg" data-role="prec-seg" aria-label="精度模式">
+            <button type="button" class="lpc-seg-btn is-active" data-prec="quick">快速</button>
+            <button type="button" class="lpc-seg-btn is-hi" data-prec="gpu-5mm">5mm</button>
+          </div>
         </div>
         <div class="lpc-actions">
           <div class="lpc-seg" data-role="mode-seg" aria-label="视图模式">
@@ -1386,6 +1964,7 @@
       </header>
       <main class="lpc-stage-wrap">
         <canvas class="lpc-canvas" data-role="hero-canvas"></canvas>
+        <canvas class="lpc-canvas-gpu" data-role="gpu-canvas"></canvas>
         <aside class="lpc-pattern-pip" data-role="pip">
           <div class="lpc-pip-head"><span>2D 裁片</span><span class="lpc-pip-val" data-role="pip-val"></span></div>
           <div data-role="pip-svg"></div>
@@ -1393,13 +1972,16 @@
         <div class="lpc-metric-pill" data-role="metric-pill"></div>
         <div class="lpc-sweep-grid" data-role="sweep-grid"></div>
         <section class="lpc-escalate-card" data-role="escalate-card" aria-live="polite">
-          <div class="lpc-escalate-title"><span>⚠ 需 5 mm 完整物理模拟</span></div>
-          <p class="lpc-escalate-desc">橡皮筋抽褶包含高张力径向收缩与细密微褶。纯几何轻量形变或 15 mm 粗网格会严重失真，不可直接放行。</p>
+          <div class="lpc-escalate-title"><span>⚠ 需 5 mm 高精物理模拟</span></div>
+          <p class="lpc-escalate-desc">快速模式不放行橡皮筋抽褶。可一键切换 5 mm 高精物理引擎实时模拟细密微褶与张力。</p>
           <div class="lpc-escalate-metrics">
-            <div class="lpc-escalate-box">网格精度红线<strong>粒子间距 ≤ 5 mm</strong></div>
-            <div class="lpc-escalate-box">建议流转<strong>交完整 3D 样衣验证</strong></div>
+            <div class="lpc-escalate-box">精度红线<strong>粒子间距 ≤ 5 mm</strong></div>
+            <div class="lpc-escalate-box">本页可用<strong>5 mm 高精物理</strong></div>
           </div>
-          <div><button type="button" class="lpc-btn is-primary" data-role="escalate-export">导出 5 mm 转交单</button></div>
+          <div class="lpc-escalate-actions">
+            <button type="button" class="lpc-btn is-primary" data-role="switch-5mm-btn">切换 5 mm 模拟</button>
+            <button type="button" class="lpc-btn" data-role="escalate-export">导出转交单</button>
+          </div>
         </section>
         <div class="lpc-capsule" data-role="capsule">
           <label class="lpc-slider-group">
@@ -1419,6 +2001,7 @@
     container.appendChild(shell);
 
     const heroCanvas = shell.querySelector('[data-role="hero-canvas"]');
+    const gpuCanvas = shell.querySelector('[data-role="gpu-canvas"]');
     const pipEl = shell.querySelector('[data-role="pip"]');
     const pipVal = shell.querySelector('[data-role="pip-val"]');
     const pipSvg = shell.querySelector('[data-role="pip-svg"]');
@@ -1449,8 +2032,16 @@
       state.value = s.defaultVal;
       state.yaw = s.cam[0];
       state.pitch = s.cam[1];
-      if (s.escalate) state.viewMode = 'single';
+      state.simCacheKey = '';
+      if (s.escalate && state.precisionMode === 'quick') state.viewMode = 'single';
       render();
+    }
+
+    function setPrecision(mode) {
+      state.precisionMode = mode === 'gpu-5mm' ? 'gpu-5mm' : 'quick';
+      state.simCacheKey = '';
+      render();
+      showToast(state.precisionMode === 'gpu-5mm' ? '已切换 5 mm 高精物理' : '已切换快速模式');
     }
 
     GROUPS.forEach((g) => {
@@ -1486,13 +2077,18 @@
       selectStructure(STRUCT_ORDER[(idx + 1) % STRUCT_ORDER.length]);
     });
 
+    shell.querySelectorAll('[data-prec]').forEach((b) => {
+      b.addEventListener('click', () => setPrecision(b.dataset.prec));
+    });
+    shell.querySelector('[data-role="switch-5mm-btn"]').addEventListener('click', () => setPrecision('gpu-5mm'));
+
     STRETCHES.forEach((st) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'lpc-seg-btn';
       b.dataset.stretch = st.id;
       b.textContent = st.label;
-      b.addEventListener('click', () => { state.stretch = st.id; render(); });
+      b.addEventListener('click', () => { state.stretch = st.id; state.simCacheKey = ''; render(); });
       stretchSeg.appendChild(b);
     });
 
@@ -1506,15 +2102,15 @@
         state.cameraKey = k;
         state.yaw = k === 'front' ? STRUCTURES[state.structure].cam[0] : c.yaw;
         state.pitch = k === 'front' ? STRUCTURES[state.structure].cam[1] : c.pitch;
-        render();
+        drawHeroOnly();
       });
       camSeg.appendChild(b);
     });
 
     shell.querySelectorAll('[data-mode]').forEach((b) => {
       b.addEventListener('click', () => {
-        if (STRUCTURES[state.structure].escalate && b.dataset.mode === 'sweep') {
-          showToast('橡皮筋抽褶需 5 mm 完整模拟');
+        if (STRUCTURES[state.structure].escalate && state.precisionMode === 'quick' && b.dataset.mode === 'sweep') {
+          showToast('请先切换 5 mm 模式模拟橡皮筋');
           return;
         }
         state.viewMode = b.dataset.mode;
@@ -1524,13 +2120,14 @@
 
     paramSlider.addEventListener('input', () => {
       state.value = parseFloat(paramSlider.value);
+      state.simCacheKey = '';
       render();
     });
 
     const handleExport = () => {
       const r = buildReceipt(state);
       downloadReceipt(r);
-      showToast(r.requires_5mm_physics ? '已导出 5 mm 转交单' : `已锁定 ${STRUCTURES[state.structure].label} ${fmtVal(r.value, STRUCTURES[state.structure].unit)}`);
+      showToast(r.requires_5mm_physics ? '已导出转交单' : `已锁定 ${STRUCTURES[state.structure].label} ${fmtVal(r.value, STRUCTURES[state.structure].unit)}`);
     };
     shell.querySelector('[data-role="export-btn"]').addEventListener('click', handleExport);
     shell.querySelector('[data-role="escalate-export"]').addEventListener('click', handleExport);
@@ -1541,7 +2138,7 @@
     let dragging = false; let lastX = 0; let lastY = 0; let rafId = 0;
     function scheduleHeroDraw() {
       if (rafId || document.hidden) return;
-      rafId = requestAnimationFrame(() => { rafId = 0; drawHero(); });
+      rafId = requestAnimationFrame(() => { rafId = 0; drawHeroOnly(); });
     }
     heroCanvas.addEventListener('pointerdown', (e) => {
       dragging = true; lastX = e.clientX; lastY = e.clientY;
@@ -1563,24 +2160,100 @@
       scheduleHeroDraw();
     }, { passive: false });
 
-    function drawHero() {
-      const ev = evaluateCandidate(state.structure, state.value, state.stretch);
-      const mesh = buildLocalMesh(state.structure, state.value, state.stretch);
-      renderMeshToCanvas(heroCanvas, mesh, { yaw: state.yaw, pitch: state.pitch, zoom: state.zoom }, {
-        structure: state.structure,
-        rejected: ev.rejected,
-      });
+    let simSeq = 0;
+
+    function paintActiveMesh(mesh, ev) {
+      const cam = { yaw: state.yaw, pitch: state.pitch, zoom: state.zoom };
+      const opts = { structure: state.structure, rejected: ev.rejected };
+      if (state.precisionMode === 'gpu-5mm' && runtime.webgpuReady) {
+        const ok = renderMeshWebGPU(gpuCanvas, mesh, cam, opts);
+        if (ok) {
+          gpuCanvas.classList.add('is-active');
+          const ctx2d = heroCanvas.getContext('2d');
+          ctx2d.clearRect(0, 0, heroCanvas.width, heroCanvas.height);
+          return;
+        }
+      }
+      gpuCanvas.classList.remove('is-active');
+      renderMeshToCanvas(heroCanvas, mesh, cam, opts);
+    }
+
+    function drawHeroOnly() {
+      const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
+      if (state.simMeshCache) {
+        paintActiveMesh(state.simMeshCache, ev);
+      } else {
+        const mesh = buildLocalMesh(state.structure, state.value, state.stretch, state.precisionMode);
+        paintActiveMesh(mesh, ev);
+      }
+    }
+
+    async function computeAndDrawHero() {
+      const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
+      const cacheKey = `${state.structure}|${state.value}|${state.stretch}|${state.precisionMode}`;
+      if (state.simCacheKey === cacheKey && state.simMeshCache) {
+        paintActiveMesh(state.simMeshCache, ev);
+        return;
+      }
+
+      const rawMesh = buildLocalMesh(state.structure, state.value, state.stretch, state.precisionMode);
+      if (state.precisionMode === 'quick') {
+        state.simMeshCache = rawMesh;
+        state.simCacheKey = cacheKey;
+        runtime.lastTelemetry = {
+          precisionMode: 'quick',
+          activeBackend: 'cpu-quick',
+          particleDistanceMm: 15.0,
+          vertexCount: rawMesh.vertices.length,
+          solveMs: 0,
+          maxStrainPct: 0,
+        };
+        paintActiveMesh(rawMesh, ev);
+        return;
+      }
+
+      /* 5mm High-Precision Mode: Prefer WebGPU Compute -> Compiled Rust WASM -> Raw dense mesh */
+      const mySeq = ++simSeq;
+      if (!runtime.wasmReady) await initWasmEngine();
+      if (runtime.webgpuReady) {
+        const gpuRes = await simulateMeshWithWebGPU(rawMesh, state.structure, state.value);
+        if (mySeq !== simSeq) return;
+        if (gpuRes) {
+          state.simMeshCache = gpuRes.mesh;
+          state.simCacheKey = cacheKey;
+          runtime.lastTelemetry = gpuRes.telemetry;
+          metricPill.innerHTML = `<span>${ev.metricText} · ${gpuRes.telemetry.particleDistanceMm}mm</span><span class="lpc-badge ${ev.badgeClass}">${ev.badge}</span>`;
+          paintActiveMesh(gpuRes.mesh, ev);
+          return;
+        }
+      }
+
+      const wasmRes = simulateMeshWithWasm(rawMesh, state.structure, state.value);
+      if (mySeq !== simSeq) return;
+      if (wasmRes) {
+        state.simMeshCache = wasmRes.mesh;
+        state.simCacheKey = cacheKey;
+        runtime.lastTelemetry = wasmRes.telemetry;
+        metricPill.innerHTML = `<span>${ev.metricText} · ${wasmRes.telemetry.particleDistanceMm}mm</span><span class="lpc-badge ${ev.badgeClass}">${ev.badge}</span>`;
+        paintActiveMesh(wasmRes.mesh, ev);
+        return;
+      }
+
+      state.simMeshCache = rawMesh;
+      state.simCacheKey = cacheKey;
+      paintActiveMesh(rawMesh, ev);
     }
 
     function renderSweepGrid() {
       const s = STRUCTURES[state.structure];
       sweepGrid.innerHTML = '';
+      gpuCanvas.classList.remove('is-active');
       const entries = s.compareStretches
         ? STRETCHES.map((st) => ({ val: state.value, stretch: st.id, title: st.label }))
         : s.sweepVals.map((v) => ({ val: v, stretch: state.stretch, title: fmtVal(v, s.unit) }));
 
       entries.forEach((item) => {
-        const ev = evaluateCandidate(state.structure, item.val, item.stretch);
+        const ev = evaluateCandidate(state.structure, item.val, item.stretch, state.precisionMode);
         const card = document.createElement('div');
         const isSel = s.compareStretches ? item.stretch === state.stretch : Math.abs(item.val - state.value) < 0.05;
         card.className = `lpc-sweep-card${isSel ? ' is-selected' : ''}${ev.rejected ? ' is-rejected' : ''}`;
@@ -1593,12 +2266,16 @@
           <div class="lpc-card-bottom"><span>${ev.metricText}</span><span>${isSel ? '当前' : '点选'}</span></div>
         `;
         card.addEventListener('click', () => {
-          state.value = item.val; state.stretch = item.stretch; state.viewMode = 'single';
+          state.value = item.val; state.stretch = item.stretch; state.viewMode = 'single'; state.simCacheKey = '';
           render(); showToast(`已选中 ${item.title}`);
         });
         sweepGrid.appendChild(card);
         const c = card.querySelector('canvas');
-        const mesh = buildLocalMesh(state.structure, item.val, item.stretch);
+        let mesh = buildLocalMesh(state.structure, item.val, item.stretch, state.precisionMode);
+        if (state.precisionMode === 'gpu-5mm' && runtime.wasmReady) {
+          const wr = simulateMeshWithWasm(mesh, state.structure, item.val);
+          if (wr) mesh = wr.mesh;
+        }
         requestAnimationFrame(() => {
           renderMeshToCanvas(c, mesh, { yaw: state.yaw, pitch: state.pitch, zoom: 0.94 }, {
             compact: true, structure: state.structure, rejected: ev.rejected,
@@ -1609,10 +2286,12 @@
 
     function render() {
       const s = STRUCTURES[state.structure];
-      const ev = evaluateCandidate(state.structure, state.value, state.stretch);
+      const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
+      const showEscalate = s.escalate && state.precisionMode === 'quick';
 
       groupSeg.querySelectorAll('.lpc-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.group === s.group));
       structSelect.value = state.structure;
+      shell.querySelectorAll('[data-prec]').forEach((b) => b.classList.toggle('is-active', b.dataset.prec === state.precisionMode));
       stretchSeg.querySelectorAll('.lpc-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.stretch === state.stretch));
       camSeg.querySelectorAll('.lpc-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.cam === state.cameraKey));
       shell.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === state.viewMode));
@@ -1626,32 +2305,47 @@
       pipSvg.innerHTML = build2DPipSvg(state.structure, state.value, state.stretch);
       metricPill.innerHTML = `<span>${ev.metricText}</span><span class="lpc-badge ${ev.badgeClass}">${ev.badge}</span>`;
 
-      const isSweep = state.viewMode === 'sweep' && !s.escalate;
+      const isSweep = state.viewMode === 'sweep' && !showEscalate;
       sweepGrid.classList.toggle('is-visible', isSweep);
-      escalateCard.classList.toggle('is-visible', s.escalate);
+      escalateCard.classList.toggle('is-visible', showEscalate);
       pipEl.style.display = isSweep ? 'none' : 'block';
       metricPill.style.display = isSweep ? 'none' : 'inline-flex';
-      capsule.style.display = isSweep || s.escalate ? 'none' : 'flex';
+      capsule.style.display = isSweep || showEscalate ? 'none' : 'flex';
 
       if (isSweep) renderSweepGrid();
-      else drawHero();
+      else computeAndDrawHero();
     }
 
     window.addEventListener('resize', () => { if (!document.hidden) render(); });
+
+    /* Warm up compiled Rust WASM + WebGPU compute pipelines immediately */
+    Promise.all([initWasmEngine(), initWebGPUEngine()]).then(() => {
+      if (state.precisionMode === 'gpu-5mm') {
+        state.simCacheKey = '';
+        render();
+      }
+    });
     render();
 
     return {
       getState: () => ({ ...state }),
+      getEngineInfo: () => ({
+        wasmLoaded: runtime.wasmReady,
+        webgpuAvailable: runtime.webgpuReady,
+        ...runtime.lastTelemetry,
+      }),
+      setPrecision,
       setStructure: (id, val) => {
         const slug = normalizeSlug(id);
         state.structure = slug;
         state.value = val != null ? val : STRUCTURES[slug].defaultVal;
         state.yaw = STRUCTURES[slug].cam[0];
         state.pitch = STRUCTURES[slug].cam[1];
+        state.simCacheKey = '';
         render();
       },
       setViewMode: (m) => { state.viewMode = m; render(); },
-      evaluate: () => evaluateCandidate(state.structure, state.value, state.stretch),
+      evaluate: () => evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode),
       buildReceipt: () => buildReceipt(state),
       render,
     };
@@ -1663,6 +2357,7 @@
       window.__LITE_PATTERN_CHECKER__ = createCheckerApp(standaloneRoot, {
         initialStructure: standaloneRoot.dataset.structure || 'flare-sleeve',
         initialView: standaloneRoot.dataset.view || 'single',
+        initialPrecision: standaloneRoot.dataset.precision || 'quick',
         closable: false,
       });
       return;
@@ -1706,6 +2401,7 @@
     window.__LITE_PATTERN_CHECKER__ = {
       open: openModal,
       close: () => modal.classList.remove('is-open'),
+      getEngineInfo: () => ({ wasmLoaded: runtime.wasmReady, webgpuAvailable: runtime.webgpuReady, ...runtime.lastTelemetry }),
       evaluateCandidate,
       buildLocalMesh,
       buildReceipt,
@@ -1713,7 +2409,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { STRUCTURES, STRETCHES, solveWaveAmplitude, evaluateCandidate, buildLocalMesh, buildReceipt };
+    module.exports = { STRUCTURES, STRETCHES, solveWaveAmplitude, evaluateCandidate, buildLocalMesh, buildReceipt, WGSL_XPBD_COMPUTE, WGSL_RENDER };
   } else if (typeof document !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();

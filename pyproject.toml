@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "check-garment"
-version = "0.2.0"
-description = "Zero-dependency local 3D garment pattern checker CLI, Agent Skill, and offline baked HTML playground — covering all special structures from Classic Patternmaking."
+version = "0.3.0"
+description = "Dual-mode (CPU Quick + WebGPU/Metal/Rust-WASM <=5mm XPBD) local 3D garment pattern checker CLI, Agent Skill, and offline baked HTML playground."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.9"

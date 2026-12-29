@@ -38,13 +38,24 @@ def _grid_quads(nu: int, nv: int, seam_u: float = 0.5, feature_fn=None) -> list[
     return quads
 
 
-def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> dict[str, Any]:
-    """Build pure-math 3D surface mesh for any supported garment slug."""
+def build_local_mesh(
+    name: str,
+    value: float,
+    stretch: str = "non_stretch",
+    precision: str = "quick",
+) -> dict[str, Any]:
+    """Build pure-math 3D surface mesh for any supported garment slug.
+
+    `precision="quick"` builds a fast ~12-15mm coarse mesh (~750 quads).
+    `precision="gpu-5mm"` tessellates to real <= 5.0 mm particle spacing (~3,000-5,600 verts)
+    ready for WebGPU / Apple Metal / Rust WASM XPBD cloth physics simulation.
+    """
     slug = resolve_slug(name)
     st = STRETCH_PROFILES.get(stretch, STRETCH_PROFILES["non_stretch"])
     val = float(value)
     verts: list[tuple[float, float, float, float, float]] = []
-    nu, nv = 42, 18
+    hi = precision != "quick"
+    nu, nv = (84, 64) if hi else (42, 18)
     cam = (0.32, 0.24)
     feature_fn = None
 
@@ -52,10 +63,21 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
         c_top = 30.0
         r_top = c_top / (2.0 * math.pi)
         length = 31.0 * (1.0 + st["drop_pct"] * 0.004)
-        flare_open = 0.66 if slug == "elastic-cuff" else 1.0 + (val - 1.0) * (0.34 + 0.24 * st["stiff"])
-        r_bot = r_top * flare_open
-        waves = 14 if slug == "elastic-cuff" else max(4, min(12, round(4 + 3.0 * (val - 1.0))))
-        amp_bot = r_top * 0.12 if slug == "elastic-cuff" else solve_wave_amplitude(r_bot, c_top * val, waves)[0]
+        # In 5mm physics mode, elastic-cuff starts as a full sleeve cylinder so XPBD physically gathers it!
+        if slug == "elastic-cuff" and hi:
+            nu, nv = 92, 64
+            flare_open = 1.04 + (val - 1.0) * 0.12
+            r_bot = r_top * flare_open
+            waves = 0
+            amp_bot = 0.0
+            feature_fn = lambda u, v: 1 if abs(v - 0.82) < 0.045 else (2 if abs(u - 0.5) < 0.02 else 0)
+        else:
+            if hi:
+                nu, nv = 92, 64
+            flare_open = 0.66 if slug == "elastic-cuff" else 1.0 + (val - 1.0) * (0.34 + 0.24 * st["stiff"])
+            r_bot = r_top * flare_open
+            waves = 14 if slug == "elastic-cuff" else max(4, min(12, round(4 + 3.0 * (val - 1.0))))
+            amp_bot = r_top * 0.12 if slug == "elastic-cuff" else solve_wave_amplitude(r_bot, c_top * val, waves)[0]
         for iv in range(nv + 1):
             v = iv / nv
             y = (0.5 - v) * length
@@ -63,13 +85,13 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
             amp = amp_bot * (v ** 1.48)
             for iu in range(nu + 1):
                 th = (iu / nu) * 2.0 * math.pi
-                w = math.cos(waves * th)
+                w = math.cos(waves * th) if waves > 0 else 0.0
                 r = r_base + amp * w
                 droop = 0.0 if slug == "elastic-cuff" else -amp * 0.24 * abs(w) * (1.0 - st["stiff"] * 0.5)
                 verts.append((r * math.cos(th), y + droop, r * math.sin(th), iu / nu, v))
 
     elif slug == "pleated-collar":
-        nu, nv = 52, 14
+        nu, nv = (108, 30) if hi else (52, 14)
         c_neck = 40.0
         r_neck = c_neck / (2.0 * math.pi)
         waves = max(6, min(18, round(6 + 5.2 * (val - 1.0))))
@@ -89,7 +111,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
                 verts.append((r * math.cos(th), ty, r * math.sin(th), iu / nu, v))
 
     elif slug == "local-pleat":
-        nu, nv = 56, 18
+        nu, nv = (84, 54) if hi else (56, 18)
         panel_w = 25.6
         panel_h = 26.0 * (1.0 + st["drop_pct"] * 0.003)
         pleat_cnt = 4
@@ -111,7 +133,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
                 verts.append((bx + xs, y, zf, u, v))
 
     elif slug in ("hem-drape", "skirt-flare"):
-        nu, nv = 48, 22
+        nu, nv = (96, 62) if hi else (48, 22)
         is_skirt = slug == "skirt-flare"
         base_len = 30.0
         drop_scale = 1.0 + st["drop_pct"] / 100.0
@@ -134,7 +156,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "dart-transfer":
         # 3D Conical Bust Cup around BP closed by dart angle
-        nu, nv = 44, 18
+        nu, nv = (84, 36) if hi else (44, 18)
         rad = math.radians(max(5.0, min(30.0, val)))
         k = max(0.45, 1.0 - rad / (2.0 * math.pi))
         R = 13.5
@@ -153,7 +175,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "collar-stand":
         # Rolled shirt collar stand + folded leaf around neck cylinder
-        nu, nv = 48, 18
+        nu, nv = (92, 34) if hi else (48, 18)
         r_neck = 6.6
         rise_k = max(0.0, min(4.0, val)) / 4.0
         cam = (0.45, 0.34)
@@ -176,7 +198,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "collarless-contour":
         # Upper bodice yoke hugging neck/clavicle; deeper neck increases gape lift
-        nu, nv = 42, 18
+        nu, nv = (84, 38) if hi else (42, 18)
         drop = max(4.0, min(18.0, val))
         gape = max(0.0, (drop - 9.0) * 0.22)
         cam = (0.35, 0.28)
@@ -196,7 +218,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "sleeve-setin":
         # Domed set-in sleeve cap + bicep cylinder
-        nu, nv = 44, 20
+        nu, nv = (84, 56) if hi else (44, 20)
         full = max(1.0, min(2.4, val))
         cap_h = 7.5 + (full - 1.0) * 5.2
         r_bicep = 5.4 + (full - 1.0) * 1.4
@@ -218,7 +240,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "sleeve-raglan":
         # Continuous bodice-to-sleeve pitch tube showing underarm angle & folds
-        nu, nv = 42, 20
+        nu, nv = (80, 56) if hi else (42, 20)
         pitch_rad = math.radians(max(18.0, min(52.0, val)))
         pool = max(0.0, (val - 26.0) / 26.0) * 1.8
         cam = (0.22, 0.20)
@@ -240,7 +262,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "hood-draft":
         # 3D cranial hood dome over neck opening
-        nu, nv = 38, 18
+        nu, nv = (80, 52) if hi else (38, 18)
         h_scale = max(30.0, min(42.0, val)) / 36.0
         cam = (0.85, 0.16)
         feature_fn = lambda u, v: 1 if abs(u - 0.5) < 0.04 else (2 if v > 0.92 else 0)
@@ -257,7 +279,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "trouser-crotch":
         # 3D trouser pelvis / back-crotch saddle showing 5cm CB inward slope & crotch curve
-        nu, nv = 44, 20
+        nu, nv = (92, 58) if hi else (44, 20)
         slope = max(3.5, min(6.5, val))
         tilt = (slope - 3.5) / 3.0
         cam = (1.12, 0.18)
@@ -279,7 +301,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "dress-princess":
         # Hourglass sculpted princess-seam bodice + upper skirt
-        nu, nv = 44, 22
+        nu, nv = (92, 58) if hi else (44, 22)
         intake = max(1.0, min(4.5, val))
         cam = (0.42, 0.16)
         feature_fn = lambda u, v: 1 if abs((u * 4.0) % 1.0 - 0.5) < 0.06 else 0
@@ -296,7 +318,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "suit-lapel":
         # Tailored front jacket chest + shoulder pad lift + rolled lapel flap
-        nu, nv = 42, 20
+        nu, nv = (76, 56) if hi else (42, 20)
         lapel_w = max(5.0, min(11.0, val))
         cam = (0.32, 0.18)
         feature_fn = lambda u, v: 1 if (0.38 < u < 0.68 and v < 0.62) else 0
@@ -315,7 +337,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "coat-outerwear":
         # Generous outer coat shell + inner lining CB jumping pleat ridge
-        nu, nv = 46, 22
+        nu, nv = (96, 60) if hi else (46, 22)
         ease = max(10.0, min(32.0, val))
         scale_r = 1.0 + (ease - 10.0) / 48.0
         cam = (2.68, 0.18)  # Show CB jumping pleat clearly!
@@ -333,7 +355,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "bra-corset":
         # Sculpted dual-cup corset with vertical boning channels
-        nu, nv = 48, 18
+        nu, nv = (92, 46) if hi else (48, 18)
         cup = max(10.0, min(22.0, val))
         proj = 1.8 + (cup - 10.0) * 0.34
         cam = (0.34, 0.20)
@@ -354,7 +376,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     elif slug == "lingerie-swim":
         # Negative-ease body-hugging sheath vs 45-deg bias ripple
-        nu, nv = 44, 20
+        nu, nv = (88, 56) if hi else (44, 20)
         ease_pct = max(-20.0, min(20.0, val))
         rad_k = 1.0 + ease_pct / 100.0
         bias_ripple = max(0.0, (ease_pct + 4.0) / 24.0) * 0.9
@@ -373,7 +395,7 @@ def build_local_mesh(name: str, value: float, stretch: str = "non_stretch") -> d
 
     else:
         # evening-qipao: fitted sheath + mandarin collar + side walking slit
-        nu, nv = 46, 24
+        nu, nv = (92, 62) if hi else (46, 24)
         slit_frac = max(0.15, min(0.65, (val - 10.0) / 55.0))
         cam = (-0.95, 0.16)
         feature_fn = lambda u, v: 1 if (v < 0.12 or (v > 1.0 - slit_frac and abs(u - 0.25) < 0.05)) else 0

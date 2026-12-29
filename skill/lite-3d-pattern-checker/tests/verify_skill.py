@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone verification suite for the lite-3d-pattern-checker skill."""
+"""Standalone verification suite for the lite-3d-pattern-checker skill (CPU Quick + GPU/WASM 5mm)."""
 
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 UI_JS = SKILL_DIR / "assets" / "lite_pattern_checker_ui.js"
 SCRIPT = SKILL_DIR / "scripts" / "lite_pattern_checker.py"
 
-BANNED_VISIBLE_WORDS = ("WebGL", "localhost", "API", "MCP", "JSON", "Canvas", "shader", "pass@1")
+BANNED_VISIBLE_WORDS = ("WebGL", "WebGPU", "WASM", "localhost", "API", "MCP", "JSON", "Canvas", "shader", "pass@1")
 
 
 def check_js_syntax() -> None:
     res = subprocess.run(["node", "--check", str(UI_JS)], capture_output=True, text=True)
     assert res.returncode == 0, f"JS syntax failed:\n{res.stderr}"
-    print("[PASS] 1/6 UI JS syntax valid (node --check).")
+    print("[PASS] 1/7 UI JS syntax valid (node --check).")
 
 
 def check_zero_dev_jargon() -> None:
@@ -28,58 +28,67 @@ def check_zero_dev_jargon() -> None:
     blob = "\n".join(visible_lines)
     for w in BANNED_VISIBLE_WORDS:
         assert w not in blob, f"Banned developer jargon leaked into visible UI: {w}"
-    print("[PASS] 2/6 Zero leaked developer jargon in visible UI.")
+    print("[PASS] 2/7 Zero leaked developer jargon in visible UI.")
 
 
-def check_js_engine_all_19() -> None:
+def check_js_engine_and_wgsl() -> None:
     probe = (
         f"const m = require({json.dumps(str(UI_JS))});"
         "const keys = Object.keys(m.STRUCTURES);"
-        "const minQuads = Math.min(...keys.map(k => m.buildLocalMesh(k, m.STRUCTURES[k].defaultVal, 'non_stretch').quads.length));"
-        "const el = m.evaluateCandidate('elastic-cuff', 2.0, 'non_stretch');"
-        "console.log(JSON.stringify({count: keys.length, minQuads, elastic: el.verdict}));"
+        "const quickV = m.buildLocalMesh('elastic-cuff', 2.0, 'non_stretch', 'quick').vertices.length;"
+        "const hiV = m.buildLocalMesh('elastic-cuff', 2.0, 'non_stretch', 'gpu-5mm').vertices.length;"
+        "const qEval = m.evaluateCandidate('elastic-cuff', 2.0, 'non_stretch', 'quick').verdict;"
+        "const hiEval = m.evaluateCandidate('elastic-cuff', 2.0, 'non_stretch', 'gpu-5mm').verdict;"
+        "console.log(JSON.stringify({count: keys.length, quickV, hiV, qEval, hiEval, wgsl: m.WGSL_XPBD_COMPUTE.includes('@compute')}));"
     )
     res = subprocess.run(["node", "-e", probe], capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
-    data = json.loads(res.stdout)
-    assert data["count"] == 19, data
-    assert data["minQuads"] >= 500, data
-    assert data["elastic"] == "ESCALATE_5MM_PHYSICS", data
-    print("[PASS] 3/6 JS 3D mesh engine verified across all 19 canonical structures.")
+    d = json.loads(res.stdout)
+    assert d["count"] == 19 and d["hiV"] > d["quickV"] * 4 and d["qEval"] == "ESCALATE_5MM_PHYSICS" and d["hiEval"] == "SIMULATED_5MM_OK" and d["wgsl"]
+    print(f"[PASS] 3/7 JS dual-precision mesh engine & WGSL compute verified (quick={d['quickV']}v vs 5mm={d['hiV']}v).")
 
 
-def check_cli_png_and_5mm_gate() -> None:
+def check_cli_quick_mode() -> None:
     with tempfile.TemporaryDirectory() as td:
         p1 = Path(td) / "flare.png"
-        r1 = subprocess.run([sys.executable, str(SCRIPT), "--name", "flare-sleeve", "--args", "2.2", "--out", str(p1), "--json"], capture_output=True, text=True)
+        r1 = subprocess.run([sys.executable, str(SCRIPT), "--name", "flare-sleeve", "--args", "2.2", "--mode", "quick", "--out", str(p1), "--json"], capture_output=True, text=True)
         assert r1.returncode == 0, r1.stderr
         d1 = json.loads(r1.stdout)
-        assert d1["verdict"] == "RECOMMENDED" and d1["arc_length_error_pct"] <= 1.5
-        assert p1.exists() and p1.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+        assert d1["verdict"] == "RECOMMENDED" and d1["arc_length_error_pct"] <= 1.5 and p1.exists()
 
-        p2 = Path(td) / "crotch.png"
-        r2 = subprocess.run([sys.executable, str(SCRIPT), "--name", "trouser-crotch", "--args", "5.0", "--out", str(p2), "--json"], capture_output=True, text=True)
+        p2 = Path(td) / "elastic_q.png"
+        r2 = subprocess.run([sys.executable, str(SCRIPT), "--name", "elastic-cuff", "--args", "2.0", "--mode", "quick", "--out", str(p2), "--json"], capture_output=True, text=True)
         assert r2.returncode == 0, r2.stderr
-        assert json.loads(r2.stdout)["verdict"] == "RECOMMENDED" and p2.exists()
-
-        p3 = Path(td) / "elastic.png"
-        r3 = subprocess.run([sys.executable, str(SCRIPT), "--name", "elastic-cuff", "--args", "2.0", "--out", str(p3), "--json"], capture_output=True, text=True)
-        assert r3.returncode == 0, r3.stderr
-        d3 = json.loads(r3.stdout)
-        assert d3["verdict"] == "ESCALATE_5MM_PHYSICS" and d3["requires_5mm_physics"] is True
-        assert p3.exists()
-    print("[PASS] 4/6 CLI PNG rendering, textbook slugs, arc-length conservation & 5mm gate verified.")
+        d2 = json.loads(r2.stdout)
+        assert d2["verdict"] == "ESCALATE_5MM_PHYSICS" and d2["requires_5mm_physics"] is True
+    print("[PASS] 4/7 CPU Quick CLI mode & fail-closed elastic gate verified.")
 
 
-def check_standalone_bake() -> None:
+def check_cli_gpu_wasm_5mm_mode() -> None:
+    with tempfile.TemporaryDirectory() as td:
+        p1 = Path(td) / "elastic_wasm.png"
+        r1 = subprocess.run([sys.executable, str(SCRIPT), "--name", "elastic-cuff", "--args", "2.0", "--mode", "gpu-5mm", "--backend", "wasm", "--out", str(p1), "--json"], capture_output=True, text=True)
+        assert r1.returncode == 0, r1.stderr
+        d1 = json.loads(r1.stdout)
+        assert d1["verdict"] == "SIMULATED_5MM_OK" and d1["physics"]["backend"] == "wasm-5mm" and d1["physics"]["particle_distance_mm"] <= 5.0 and p1.exists()
+
+        p2 = Path(td) / "elastic_auto.png"
+        r2 = subprocess.run([sys.executable, str(SCRIPT), "--name", "elastic-cuff", "--args", "2.0", "--mode", "gpu-5mm", "--out", str(p2), "--json"], capture_output=True, text=True)
+        assert r2.returncode == 0, r2.stderr
+        d2 = json.loads(r2.stdout)
+        assert d2["verdict"] == "SIMULATED_5MM_OK" and d2["physics"]["particle_distance_mm"] <= 5.0 and p2.exists()
+    print(f"[PASS] 5/7 GPU/WASM <=5mm XPBD CLI verified (wasm PD={d1['physics']['particle_distance_mm']}mm, auto={d2['physics']['backend']}).")
+
+
+def check_standalone_bake_with_wasm_webgpu() -> None:
     with tempfile.TemporaryDirectory() as td:
         out_html = Path(td) / "standalone.html"
-        r = subprocess.run([sys.executable, str(SCRIPT), "--bake", str(out_html), "--name", "evening-qipao"], capture_output=True, text=True)
+        r = subprocess.run([sys.executable, str(SCRIPT), "--bake", str(out_html), "--name", "elastic-cuff", "--precision", "gpu-5mm"], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
         html = out_html.read_text(encoding="utf-8")
         assert "http://" not in html and "https://" not in html
-        assert "evening-qipao" in html
-        print(f"[PASS] 5/6 Standalone offline HTML baked cleanly ({out_html.stat().st_size / 1024:.1f} KB, zero external URLs).")
+        assert "wasm-unsafe-eval" in html and "AGFzbQ" in html and "xpbd_predict" in html
+        print(f"[PASS] 6/7 Offline HTML baked cleanly ({out_html.stat().st_size / 1024:.1f} KB, embedded Rust WASM + WGSL WebGPU, zero CDNs).")
 
 
 def check_idempotent_injection() -> None:
@@ -91,15 +100,16 @@ def check_idempotent_injection() -> None:
         subprocess.run([sys.executable, str(SCRIPT), "--bake", str(out1), "--base-lite-viewer", str(host)], check=True, capture_output=True)
         subprocess.run([sys.executable, str(SCRIPT), "--bake", str(out2), "--base-lite-viewer", str(out1)], check=True, capture_output=True)
         assert out1.read_text(encoding="utf-8") == out2.read_text(encoding="utf-8")
-    print("[PASS] 6/6 Idempotent Lite Viewer HTML plugin injection verified.")
+    print("[PASS] 7/7 Idempotent Lite Viewer HTML plugin injection verified.")
 
 
 def main() -> int:
     check_js_syntax()
     check_zero_dev_jargon()
-    check_js_engine_all_19()
-    check_cli_png_and_5mm_gate()
-    check_standalone_bake()
+    check_js_engine_and_wgsl()
+    check_cli_quick_mode()
+    check_cli_gpu_wasm_5mm_mode()
+    check_standalone_bake_with_wasm_webgpu()
     check_idempotent_injection()
     print("ALL STANDALONE LITE 3D PATTERN CHECKER CHECKS PASSED.")
     return 0

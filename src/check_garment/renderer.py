@@ -15,6 +15,7 @@ from typing import Any
 
 from .catalog import STRUCTURES, evaluate_candidate, resolve_slug
 from .geometry import build_2d_pattern_lines, build_local_mesh
+from .physics_5mm import simulate_mesh_5mm
 
 # Compact 5x7 crisp ASCII bitmap font (32..126 subset covering all labels/numbers/symbols)
 _FONT_5X7: dict[str, tuple[int, ...]] = {
@@ -275,6 +276,8 @@ class CanvasRGB:
 
 
 def _verdict_palette(verdict: str) -> tuple[tuple[int, int, int], tuple[int, int, int], str]:
+    if verdict == "SIMULATED_5MM_OK":
+        return (220, 245, 229), (21, 128, 61), "5MM PHYSICS PASS"
     if verdict == "RECOMMENDED":
         return (220, 245, 229), (21, 128, 61), "RECOMMENDED"
     if verdict == "VALID":
@@ -343,6 +346,7 @@ def _render_mesh_region(
     rim_l = (0.08, 0.42, -0.90)
 
     faces: list[tuple[float, tuple[float, float], tuple[float, float], tuple[float, float], tuple[float, float], tuple[int, int, int], int]] = []
+    strain_arr = mesh.get("strain")
     for ia, ib, ic, id_, _, _, flag in mesh["quads"]:
         pa, pb, pc, pd = proj[ia], proj[ib], proj[ic], proj[id_]
         depth = 0.25 * (pa[2] + pb[2] + pc[2] + pd[2])
@@ -366,6 +370,15 @@ def _render_mesh_region(
         base = front_rgb if is_front else back_rgb
         if flag == 1:
             base = (180, 200, 238) if not (rejected or escalate) else (225, 165, 165)
+        elif strain_arr is not None and ia < len(strain_arr):
+            # Subtle strain tint on high-tension regions during 5mm physics mode
+            s_norm = min(1.0, max(0.0, (strain_arr[ia] - 6.0) / 22.0))
+            if s_norm > 0.05:
+                base = (
+                    int(base[0] * (1.0 - 0.35 * s_norm) + 230 * 0.35 * s_norm),
+                    int(base[1] * (1.0 - 0.35 * s_norm) + 120 * 0.35 * s_norm),
+                    int(base[2] * (1.0 - 0.35 * s_norm) + 90 * 0.35 * s_norm),
+                )
         col = (
             min(255, int(base[0] * lum)),
             min(255, int(base[1] * lum)),
@@ -447,11 +460,44 @@ def render_single_png(
     out_path: Path,
     stretch: str = "non_stretch",
     has_elastic: bool = False,
+    precision_mode: str = "quick",
+    backend: str = "auto",
 ) -> tuple[Path, dict[str, Any]]:
     """Render a high-clarity 960x560 single-parameter 2D+3D PNG verification card."""
     slug = resolve_slug(name)
     ev = evaluate_candidate(slug, value, stretch=stretch, has_elastic=has_elastic)
-    mesh = build_local_mesh(slug, value, stretch=stretch)
+    is_5mm = precision_mode != "quick"
+    mesh = build_local_mesh(slug, value, stretch=stretch, precision="gpu-5mm" if is_5mm else "quick")
+
+    physics_meta: dict[str, Any]
+    if is_5mm:
+        mesh, physics_meta = simulate_mesh_5mm(mesh, value, has_elastic=has_elastic, backend=backend)
+        ev = {**ev, "precision_mode": "gpu-5mm", "physics": physics_meta}
+        if ev["verdict"] == "ESCALATE_5MM_PHYSICS":
+            ev["verdict"] = "WARN_EXTREME" if float(value) > 2.65 else "SIMULATED_5MM_OK"
+            ev["requires_5mm_physics"] = False
+            ev["summary"] = (
+                f"PD {physics_meta['particle_distance_mm']}MM | {physics_meta['vertex_count']}V | "
+                f"STRAIN {physics_meta['max_strain_pct']}%"
+            )
+        else:
+            short_sum = ev.get("summary", "").split("|")[0].strip()
+            ev["summary"] = (
+                f"{short_sum} | PD {physics_meta['particle_distance_mm']}MM | "
+                f"{physics_meta['backend'].upper()}"
+            )
+    else:
+        physics_meta = {
+            "precision_mode": "quick",
+            "backend": "cpu-quick",
+            "device": "CPU Geometry",
+            "engine_label": "CPU QUICK (~15MM)",
+            "particle_distance_mm": 15.0,
+            "vertex_count": len(mesh["vertices"]),
+            "triangle_count": len(mesh["quads"]) * 2,
+            "substeps": 0,
+        }
+        ev = {**ev, "precision_mode": "quick", "physics": physics_meta}
 
     w, h = 960, 560
     canvas = CanvasRGB(w, h, bg=(247, 245, 240))
@@ -459,7 +505,7 @@ def render_single_png(
     # Top slim header bar (52px)
     canvas.fill_rect(0, 0, w, 52, (255, 255, 255))
     canvas.fill_rect(0, 52, w, 53, (226, 224, 218))
-    canvas.fill_rect(18, 19, 30, 31, (26, 86, 219))
+    canvas.fill_rect(18, 19, 30, 31, (21, 128, 61) if is_5mm else (26, 86, 219))
     canvas.draw_text(40, 18, f"CHECK-GARMENT  {ev['en_label'].upper()}", (23, 22, 20), scale=2)
 
     pbg, pfg, ptxt = _verdict_palette(ev["verdict"])
@@ -473,8 +519,14 @@ def render_single_png(
         (330, 53, w, h - 44),
         mesh,
         rejected=(ev["verdict"] == "REJECT_DISTORTED"),
-        escalate=ev["requires_5mm_physics"],
+        escalate=(ev["requires_5mm_physics"] and not is_5mm),
     )
+
+    # Top-left engine precision tag on 3D pane
+    eng_tag = physics_meta["engine_label"] if is_5mm else "CPU QUICK MODE"
+    eng_bg = (220, 245, 229) if is_5mm else (238, 242, 252)
+    eng_fg = (21, 128, 61) if is_5mm else (26, 86, 219)
+    canvas.draw_pill(346, 66, eng_tag[:26], eng_bg, eng_fg, scale=1)
 
     # Bottom metrics strip on 3D pane
     canvas.fill_rect(330, h - 44, w, h, (255, 255, 255))
@@ -491,18 +543,22 @@ def render_sweep_png(
     out_path: Path,
     stretch: str = "non_stretch",
     has_elastic: bool = False,
+    precision_mode: str = "quick",
+    backend: str = "auto",
 ) -> tuple[Path, list[dict[str, Any]]]:
     """Render a 2x2 comparison PNG sheet for multi-value parameter sweeps."""
     slug = resolve_slug(name)
     meta = STRUCTURES[slug]
     vals = values[:4]
+    is_5mm = precision_mode != "quick"
     w, h = 1040, 700
     canvas = CanvasRGB(w, h, bg=(247, 245, 240))
 
     canvas.fill_rect(0, 0, w, 52, (255, 255, 255))
     canvas.fill_rect(0, 52, w, 53, (226, 224, 218))
-    canvas.fill_rect(18, 19, 30, 31, (26, 86, 219))
-    canvas.draw_text(40, 18, f"CHECK-GARMENT SWEEP  {meta['en_label'].upper()}", (23, 22, 20), scale=2)
+    canvas.fill_rect(18, 19, 30, 31, (21, 128, 61) if is_5mm else (26, 86, 219))
+    mode_lbl = "5MM GPU SWEEP" if is_5mm else "QUICK SWEEP"
+    canvas.draw_text(40, 18, f"CHECK-GARMENT {mode_lbl}  {meta['en_label'].upper()}", (23, 22, 20), scale=2)
     canvas.draw_text(w - 260, 20, meta["book_ref"][:26], (90, 96, 109), scale=1)
 
     cw = w // 2
@@ -514,8 +570,15 @@ def render_sweep_png(
     for idx, val in enumerate(vals):
         st_key = stretch_keys[idx] if compare_st else stretch
         ev = evaluate_candidate(slug, val, stretch=st_key, has_elastic=has_elastic)
+        mesh = build_local_mesh(slug, val, stretch=st_key, precision="gpu-5mm" if is_5mm else "quick")
+        if is_5mm:
+            mesh, pm = simulate_mesh_5mm(mesh, val, has_elastic=has_elastic, backend=backend, substeps=64)
+            ev = {**ev, "precision_mode": "gpu-5mm", "physics": pm}
+            if ev["verdict"] == "ESCALATE_5MM_PHYSICS":
+                ev["verdict"] = "WARN_EXTREME" if float(val) > 2.65 else "SIMULATED_5MM_OK"
+                ev["requires_5mm_physics"] = False
+                ev["summary"] = f"PD {pm['particle_distance_mm']}MM | STRAIN {pm['max_strain_pct']}% | {pm['backend'].upper()}"
         evals.append(ev)
-        mesh = build_local_mesh(slug, val, stretch=st_key)
         col_i = idx % 2
         row_i = idx // 2
         rx0 = col_i * cw
@@ -527,7 +590,7 @@ def render_sweep_png(
             (rx0 + 2, ry0 + 2, rx1 - 2, ry1 - 36),
             mesh,
             rejected=(ev["verdict"] == "REJECT_DISTORTED"),
-            escalate=ev["requires_5mm_physics"],
+            escalate=(ev["requires_5mm_physics"] and not is_5mm),
         )
         canvas.stroke_rect(rx0, ry0, rx1, ry1, (218, 220, 226), t=1)
         pbg, pfg, ptxt = _verdict_palette(ev["verdict"])

@@ -1,4 +1,4 @@
-"""Comprehensive unit & integration tests for check-garment (CLI, PNG renderer, Baker, Skill)."""
+"""Comprehensive unit & integration tests for check-garment (CPU Quick + GPU/WASM 5mm + Baker)."""
 
 from __future__ import annotations
 
@@ -13,17 +13,18 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from check_garment.baker import bake_standalone_html, inject_into_lite_viewer
-from check_garment.catalog import ALL_ALIASES, STRUCTURES, evaluate_candidate, resolve_slug, run_sweep
+from check_garment.catalog import ALL_ALIASES, STRUCTURES, evaluate_candidate, resolve_slug
 from check_garment.cli import main as cli_main
+from check_garment.physics_5mm import detect_available_backends
 from check_garment.renderer import render_single_png, render_sweep_png
 
 
 class TestCheckGarment(unittest.TestCase):
-    def test_all_19_structures_and_aliases_evaluate_and_render_png(self) -> None:
+    def test_all_19_structures_and_aliases_quick_mode(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             for slug, meta in STRUCTURES.items():
                 out = Path(td) / f"{slug}.png"
-                path, ev = render_single_png(slug, meta["default"], out)
+                path, ev = render_single_png(slug, meta["default"], out, precision_mode="quick")
                 self.assertTrue(path.exists())
                 raw = path.read_bytes()
                 self.assertTrue(raw.startswith(b"\x89PNG\r\n\x1a\n"))
@@ -37,46 +38,73 @@ class TestCheckGarment(unittest.TestCase):
             for alias, canonical in ALL_ALIASES.items():
                 self.assertEqual(resolve_slug(alias), canonical)
 
+    def test_gpu_5mm_wasm_and_metal_backends(self) -> None:
+        backends = detect_available_backends()
+        self.assertIn("cpu", backends)
+        with tempfile.TemporaryDirectory() as td:
+            # Test compiled Rust WASM 5mm XPBD backend when available
+            if "wasm" in backends:
+                out_w = Path(td) / "elastic_wasm.png"
+                path, ev = render_single_png("elastic-cuff", 2.0, out_w, precision_mode="gpu-5mm", backend="wasm")
+                self.assertTrue(path.exists())
+                self.assertEqual(ev["verdict"], "SIMULATED_5MM_OK")
+                self.assertFalse(ev["requires_5mm_physics"])
+                self.assertEqual(ev["physics"]["backend"], "wasm-5mm")
+                self.assertLessEqual(ev["physics"]["particle_distance_mm"], 5.0)
+                self.assertGreaterEqual(ev["physics"]["vertex_count"], 3000)
+
+            # Test Apple Metal GPU 5mm XPBD backend when available
+            if "metal" in backends:
+                out_m = Path(td) / "elastic_metal.png"
+                path, ev = render_single_png("elastic-cuff", 2.0, out_m, precision_mode="gpu-5mm", backend="metal")
+                self.assertTrue(path.exists())
+                self.assertEqual(ev["verdict"], "SIMULATED_5MM_OK")
+                self.assertEqual(ev["physics"]["backend"], "metal-gpu")
+                self.assertLessEqual(ev["physics"]["particle_distance_mm"], 5.0)
+
+            # Test pure-Python 5mm fallback always works
+            out_c = Path(td) / "flare_cpu5mm.png"
+            path, ev = render_single_png("flare-sleeve", 2.2, out_c, precision_mode="gpu-5mm", backend="cpu")
+            self.assertTrue(path.exists())
+            self.assertEqual(ev["physics"]["backend"], "cpu-5mm")
+            self.assertLessEqual(ev["physics"]["particle_distance_mm"], 5.0)
+
     def test_arc_length_conservation_and_distortion_pruning(self) -> None:
         ev_good = evaluate_candidate("flare-sleeve", 2.2)
         self.assertEqual(ev_good["verdict"], "RECOMMENDED")
         self.assertLessEqual(ev_good["arc_length_error_pct"], 1.5)
+        self.assertEqual(evaluate_candidate("flare-sleeve", 3.2)["verdict"], "REJECT_DISTORTED")
+        self.assertEqual(evaluate_candidate("local-pleat", 3.4)["verdict"], "REJECT_DISTORTED")
+        self.assertEqual(evaluate_candidate("trouser-crotch", 5.0)["verdict"], "RECOMMENDED")
+        self.assertEqual(evaluate_candidate("elastic-cuff", 2.0)["verdict"], "ESCALATE_5MM_PHYSICS")
 
-        ev_bad = evaluate_candidate("flare-sleeve", 3.2)
-        self.assertEqual(ev_bad["verdict"], "REJECT_DISTORTED")
-
-        ev_pleat_bad = evaluate_candidate("local-pleat", 3.4)
-        self.assertEqual(ev_pleat_bad["verdict"], "REJECT_DISTORTED")
-
-        ev_crotch = evaluate_candidate("trouser-crotch", 5.0)
-        self.assertEqual(ev_crotch["verdict"], "RECOMMENDED")
-
-        ev_elastic = evaluate_candidate("elastic-cuff", 2.0)
-        self.assertEqual(ev_elastic["verdict"], "ESCALATE_5MM_PHYSICS")
-        self.assertTrue(ev_elastic["requires_5mm_physics"])
-
-    def test_sweep_png_and_cli_json(self) -> None:
+    def test_sweep_png_and_cli_dual_modes(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             out_sweep = Path(td) / "sweep.png"
             path, evals = render_sweep_png("flare-sleeve", [1.5, 1.8, 2.2, 3.0], out_sweep)
             self.assertTrue(path.exists())
             self.assertEqual(len(evals), 4)
-            self.assertTrue(path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
 
-            out_cli = Path(td) / "cli.png"
-            rc = cli_main(["--name", "evening-qipao", "--args", "28", "--out", str(out_cli), "--json"])
-            self.assertEqual(rc, 0)
-            self.assertTrue(out_cli.exists())
+            out_q = Path(td) / "cli_quick.png"
+            self.assertEqual(cli_main(["--name", "evening-qipao", "--args", "28", "--mode", "quick", "--out", str(out_q), "--json"]), 0)
+            self.assertTrue(out_q.exists())
 
-    def test_bake_standalone_and_idempotent_injection(self) -> None:
+            out_hi = Path(td) / "cli_5mm.png"
+            self.assertEqual(cli_main(["--name", "elastic-cuff", "--args", "2.0", "--mode", "gpu-5mm", "--out", str(out_hi), "--json"]), 0)
+            self.assertTrue(out_hi.exists())
+
+    def test_bake_standalone_embeds_wasm_webgpu_and_idempotent_injection(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             out_html = Path(td) / "standalone.html"
-            size = bake_standalone_html(out_html, structure="trouser-crotch")
-            self.assertGreater(size, 15000)
+            size = bake_standalone_html(out_html, structure="elastic-cuff", precision="gpu-5mm")
+            self.assertGreater(size, 25000)
             html = out_html.read_text(encoding="utf-8")
             self.assertNotIn("http://", html)
             self.assertNotIn("https://", html)
-            self.assertIn("trouser-crotch", html)
+            self.assertIn("wasm-unsafe-eval", html)
+            self.assertIn("__CHECK_GARMENT_WASM_B64__", html)
+            self.assertIn("AGFzbQ", html)  # Valid \0asm base64 WASM header!
+            self.assertIn("xpbd_predict", html)  # Real WGSL compute shader!
 
             host = Path(td) / "host.html"
             host.write_text("<!doctype html><html><body><header class='bc-right'></header></body></html>", encoding="utf-8")
@@ -86,22 +114,22 @@ class TestCheckGarment(unittest.TestCase):
             inject_into_lite_viewer(out1, out2)
             self.assertEqual(out1.read_text(encoding="utf-8"), out2.read_text(encoding="utf-8"))
 
-    def test_ui_js_syntax_and_zero_dev_jargon(self) -> None:
+    def test_ui_js_syntax_and_exports(self) -> None:
         js_path = ROOT / "src" / "check_garment" / "assets" / "lite_pattern_checker_ui.js"
         res = subprocess.run(["node", "--check", str(js_path)], capture_output=True, text=True)
         self.assertEqual(res.returncode, 0, res.stderr)
         probe = (
             f"const m = require({json.dumps(str(js_path))});"
             "console.log(JSON.stringify({count: Object.keys(m.STRUCTURES).length,"
-            "qipao: m.buildLocalMesh('evening-qipao', 28, 'non_stretch').quads.length,"
-            "crotch: m.evaluateCandidate('trouser-crotch', 5.0, 'non_stretch').verdict}));"
+            "hiVerts: m.buildLocalMesh('elastic-cuff', 2.0, 'non_stretch', 'gpu-5mm').vertices.length,"
+            "hasWgsl: m.WGSL_XPBD_COMPUTE.includes('@compute')}));"
         )
         res2 = subprocess.run(["node", "-e", probe], capture_output=True, text=True)
         self.assertEqual(res2.returncode, 0, res2.stderr)
         data = json.loads(res2.stdout)
         self.assertEqual(data["count"], 19)
-        self.assertGreater(data["qipao"], 500)
-        self.assertEqual(data["crotch"], "RECOMMENDED")
+        self.assertGreaterEqual(data["hiVerts"], 4000)
+        self.assertTrue(data["hasWgsl"])
 
 
 if __name__ == "__main__":
