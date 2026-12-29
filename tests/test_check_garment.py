@@ -132,6 +132,44 @@ class TestCheckGarment(unittest.TestCase):
         self.assertGreaterEqual(data["hiVerts"], 4000)
         self.assertTrue(data["hasWgsl"])
 
+    def test_custom_pattern_importers_dxf_svg_json_zprj(self) -> None:
+        from check_garment.importers import load_pattern_pieces, parse_dxf_bytes, parse_json_or_csv_bytes, parse_svg_bytes
+        from check_garment.renderer import render_custom_piece_png
+
+        # 1. Synthetic ASTM R12 DXF with LWPOLYLINE (mm -> cm auto-scale)
+        dxf = (
+            "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\n1\n"
+            "10\n0\n20\n0\n10\n300\n20\n0\n10\n260\n20\n500\n10\n40\n20\n500\n"
+            "0\nENDSEC\n0\nEOF\n"
+        ).encode("utf-8")
+        pcs_dxf = parse_dxf_bytes(dxf, "test_sleeve.dxf")
+        self.assertEqual(len(pcs_dxf), 1)
+        self.assertAlmostEqual(pcs_dxf[0]["width_cm"], 30.0, places=1)
+        self.assertAlmostEqual(pcs_dxf[0]["height_cm"], 50.0, places=1)
+
+        # 2. SVG polygon + JSON custom piece
+        svg = b'<svg><polygon id="my_skirt" points="0,0 40,0 55,70 -15,70"/></svg>'
+        pcs_svg = parse_svg_bytes(svg, "skirt.svg")
+        self.assertEqual(pcs_svg[0]["name"], "my_skirt")
+
+        js_pts = json.dumps({"name": "custom_cuff", "points": [[0, 0], [32, 0], [32, 28], [0, 28]]}).encode()
+        pcs_json = parse_json_or_csv_bytes(js_pts, "cuff.json")
+        self.assertEqual(pcs_json[0]["default_op"], "elastic")
+
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "custom_5mm.png"
+            p, ev = render_custom_piece_png(pcs_dxf[0], 2.0, out, op="tube", precision_mode="gpu-5mm")
+            self.assertTrue(p.exists() and p.stat().st_size > 12000)
+            self.assertLessEqual(ev["physics"]["particle_distance_mm"], 5.0)
+
+        # 3. Verify real workspace ET .prj and CLO .zprj if mounted
+        real_prj = Path("/Users/liushiyu/.t3/projects/t3-home-repo/projects/et-clo-autoseam-studio/runs/as_0bc6e3ba6c/MYZ1573F6MLZ.prj")
+        if real_prj.exists():
+            self.assertGreaterEqual(len(load_pattern_pieces(real_prj)), 4)
+        real_zprj = Path("/Users/liushiyu/.t3/projects/t3-home-repo/outputs/d2g-ab-proof-2026-12-28/yhz1502_5mm_after/design.zprj")
+        if real_zprj.exists():
+            self.assertGreaterEqual(len(load_pattern_pieces(real_zprj)), 4)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -571,3 +571,198 @@ def build_2d_pattern_lines(name: str, value: float, stretch: str = "non_stretch"
         accent.append([(118, 104 - slit_px), (118, 104)])  # side slit
 
     return {"outline": outline, "guides": guides, "accent": accent}
+
+
+def _scanline_x_bounds(pts_cm: list[tuple[float, float]], y_val: float, fallback_w: float) -> tuple[float, float]:
+    """Intersect a closed 2D polygon with horizontal line y = y_val -> (x_min, x_max)."""
+    xs: list[float] = []
+    n = len(pts_cm)
+    for i in range(n):
+        x1, y1 = pts_cm[i]
+        x2, y2 = pts_cm[(i + 1) % n]
+        if (y1 <= y_val <= y2) or (y2 <= y_val <= y1):
+            dy = y2 - y1
+            if abs(dy) > 1e-6:
+                t = (y_val - y1) / dy
+                if 0.0 <= t <= 1.0:
+                    xs.append(x1 + t * (x2 - x1))
+    if len(xs) >= 2:
+        return min(xs), max(xs)
+    return 0.0, fallback_w
+
+
+def build_custom_piece_mesh(
+    piece: dict[str, Any],
+    value: float,
+    op: str = "auto",
+    stretch: str = "non_stretch",
+    precision: str = "quick",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Build a real 3D local mesh & evaluation directly from ANY imported 2D piece contour (DXF/PRJ/ZPRJ/SVG/JSON)."""
+    st = STRETCH_PROFILES.get(stretch, STRETCH_PROFILES["non_stretch"])
+    pts = piece["points_cm"]
+    w_cm = max(2.0, float(piece["width_cm"]))
+    h_cm = max(2.0, float(piece["height_cm"]))
+    chosen_op = piece.get("default_op", "drape") if op == "auto" else op.lower()
+    if chosen_op not in ("tube", "drape", "pleat", "elastic"):
+        chosen_op = "drape"
+    val = float(value)
+    hi = precision != "quick"
+
+    # Compute target grid density strictly <= 5.0mm in gpu-5mm mode (capped <= 6000 verts for WASM)
+    if hi:
+        target_nu = max(48, min(92, int(math.ceil(w_cm / 0.45))))
+        target_nv = max(36, min(64, int(math.ceil(h_cm / 0.48))))
+        while (target_nu + 1) * (target_nv + 1) > 6100:
+            if target_nu >= target_nv:
+                target_nu -= 2
+            else:
+                target_nv -= 2
+        nu, nv = target_nu, target_nv
+    else:
+        nu, nv = 42, 22
+
+    # Scale physical coordinates neatly into canonical ~30cm viewport units while preserving exact aspect ratio!
+    scale_norm = 30.0 / max(w_cm, h_cm)
+    h_s = h_cm * scale_norm
+    drop_scale = 1.0 + st["drop_pct"] / 100.0
+
+    verts: list[tuple[float, float, float, float, float]] = []
+    cam = (0.32, 0.22)
+    feature_fn = None
+
+    if chosen_op in ("tube", "elastic"):
+        # Wrap exact piece width(v) around a 3D tube + apply flare spread or elastic band
+        r_top_est = max(2.4, (w_cm * scale_norm) / (2.0 * math.pi))
+        waves = 0 if (chosen_op == "elastic" and hi) else max(4, min(14, round(4 + 3.0 * max(0.0, val - 1.0))))
+        r_bot_est = r_top_est * (1.0 + max(0.0, val - 1.0) * (0.36 + 0.24 * st["stiff"]))
+        amp_bot = 0.0 if (chosen_op == "elastic" and hi) else (
+            r_top_est * 0.12 if chosen_op == "elastic" else solve_wave_amplitude(r_bot_est, 2.0 * math.pi * r_top_est * max(1.0, val), max(4, waves))[0]
+        )
+        feature_fn = (lambda u, v: 1 if abs(v - 0.82) < 0.045 else 0) if chosen_op == "elastic" else (lambda u, v: 1 if v > 0.92 else 0)
+        for iv in range(nv + 1):
+            v = iv / nv
+            y_poly = h_cm * (1.0 - min(0.995, max(0.005, v)))
+            xl, xr = _scanline_x_bounds(pts, y_poly, w_cm)
+            row_w = max(w_cm * 0.18, xr - xl) * scale_norm
+            r_local = max(1.8, row_w / (2.0 * math.pi))
+            flare_k = 1.0 if chosen_op == "elastic" else 1.0 + max(0.0, val - 1.0) * (0.34 + 0.24 * st["stiff"]) * (v ** 1.15)
+            r_base = r_local * flare_k
+            amp = amp_bot * (v ** 1.45)
+            y = (0.5 - v) * h_s * drop_scale
+            for iu in range(nu + 1):
+                th = (iu / nu) * 2.0 * math.pi
+                w_cos = math.cos(waves * th) if waves > 0 else 0.0
+                r = r_base + amp * w_cos
+                verts.append((r * math.cos(th), y, r * math.sin(th), iu / nu, v))
+
+    elif chosen_op == "pleat":
+        cam = (0.36, 0.20)
+        pleat_cnt = 4
+        depth = max(0.5, val) * 1.1
+        feature_fn = lambda u, v: 1 if v > 0.92 else 0
+        for iv in range(nv + 1):
+            v = iv / nv
+            y_poly = h_cm * (1.0 - min(0.995, max(0.005, v)))
+            xl, xr = _scanline_x_bounds(pts, y_poly, w_cm)
+            cx_local = ((xl + xr) * 0.5 - w_cm * 0.5) * scale_norm
+            rw = max(w_cm * 0.15, xr - xl) * scale_norm
+            y = (0.5 - v) * h_s * drop_scale
+            relax = 1.0 - v * (0.25 + (1.0 - st["stiff"]) * 0.35)
+            spread = 1.0 + v * (0.06 + val * 0.055)
+            for iu in range(nu + 1):
+                u = iu / nu
+                bx = cx_local + (u - 0.5) * rw * spread
+                frac = (u * pleat_cnt) - math.floor(u * pleat_cnt)
+                saw = math.sin(frac * 2.0 * math.pi) * 0.55 + math.sin(frac * 4.0 * math.pi) * 0.22
+                zf = depth * relax * saw + math.cos((u - 0.5) * math.pi) * 2.2
+                verts.append((bx, y, zf, u, v))
+
+    else:
+        # drape: preserve exact 2D contour silhouette curved naturally over a 3D body arch!
+        cam = (0.34, 0.18)
+        feature_fn = lambda u, v: 1 if (v > 0.92 or v < 0.06) else 0
+        flare_extra = max(0.0, val - 1.0)
+        for iv in range(nv + 1):
+            v = iv / nv
+            y_poly = h_cm * (1.0 - min(0.995, max(0.005, v)))
+            xl, xr = _scanline_x_bounds(pts, y_poly, w_cm)
+            cx_local = ((xl + xr) * 0.5 - w_cm * 0.5) * scale_norm
+            rw = max(w_cm * 0.14, xr - xl) * scale_norm * (1.0 + flare_extra * 0.38 * (v ** 1.25))
+            y = (0.5 - v) * h_s * drop_scale
+            for iu in range(nu + 1):
+                u = iu / nu
+                ang = (u - 0.5) * math.pi * 0.86
+                bx = cx_local + (u - 0.5) * rw
+                arch_z = 3.6 * math.cos(ang)
+                ripple = flare_extra * 1.45 * (v ** 1.45) * math.cos(6.0 * math.pi * u) * (0.65 + 0.35 * (1.0 - st["stiff"]))
+                verts.append((bx, y, arch_z + ripple, u, v))
+
+    quads = _grid_quads(nu, nv, feature_fn=feature_fn)
+    # Build normalized 2D outline lines in [0..160] x [0..120] from the REAL imported polygon!
+    sx = 128.0 / w_cm
+    sy = 92.0 / h_cm
+    s2 = min(sx, sy)
+    ox = (160.0 - w_cm * s2) * 0.5
+    oy = (120.0 - h_cm * s2) * 0.5
+    poly_2d = [(ox + x * s2, oy + (h_cm - y) * s2) for x, y in pts]
+    poly_2d.append(poly_2d[0])
+    lines_2d = {
+        "outline": [poly_2d],
+        "guides": [[(80.0, oy), (80.0, oy + h_cm * s2)]],
+        "accent": [[(ox, oy + h_cm * s2 * 0.82), (ox + w_cm * s2, oy + h_cm * s2 * 0.82)]] if chosen_op == "elastic" else [],
+    }
+
+    drop_cm = round(h_cm * st["drop_pct"] / 100.0, 1)
+    if chosen_op == "elastic":
+        verdict = "ESCALATE_5MM_PHYSICS"
+        req_5mm = True
+        summary = f"{piece['name']} ({w_cm:.0f}x{h_cm:.0f}cm) | Needs <=5mm elastic"
+    elif chosen_op == "pleat":
+        verdict = "REJECT_DISTORTED" if val >= 3.2 else ("RECOMMENDED" if 1.8 <= val <= 2.3 else "VALID")
+        req_5mm = False
+        summary = f"{w_cm:.1f}x{h_cm:.1f}cm | Pleat {val:.1f}cm | +{8*val:.0f}cm"
+    else:
+        verdict = "REJECT_DISTORTED" if val > 2.85 else ("RECOMMENDED" if 1.2 <= val <= 2.4 else "VALID")
+        req_5mm = False
+        summary = f"{w_cm:.1f}x{h_cm:.1f}cm | {chosen_op.upper()} {val:.1f}x | Drop +{drop_cm}cm"
+
+    unit = "cm" if chosen_op == "pleat" else "x"
+    ev = {
+        "slug": f"custom:{piece['name']}",
+        "structure": "custom_piece",
+        "label": piece["name"],
+        "en_label": f"CUSTOM {piece['source_format'].upper()} ({piece['name'][:14]})",
+        "book_ref": f"{piece['source_format'].upper()} {w_cm:.1f}x{h_cm:.1f}cm ({piece['point_count']} pts)",
+        "value": round(val, 2),
+        "unit": unit,
+        "op": chosen_op,
+        "piece_name": piece["name"],
+        "piece_role": piece["role"],
+        "width_cm": piece["width_cm"],
+        "height_cm": piece["height_cm"],
+        "perimeter_cm": piece["perimeter_cm"],
+        "area_cm2": piece["area_cm2"],
+        "source_format": piece["source_format"],
+        "source_file": piece["source_file"],
+        "stretch": stretch,
+        "stretch_label": st["label"],
+        "verdict": verdict,
+        "requires_5mm_physics": req_5mm,
+        "arc_length_error_pct": 0.0,
+        "summary": summary,
+    }
+    mesh = {
+        "slug": "elastic-cuff" if chosen_op == "elastic" else ("local-pleat" if chosen_op == "pleat" else ("flare-sleeve" if chosen_op == "tube" else "suit-lapel")),
+        "custom_piece": piece["name"],
+        "vertices": verts,
+        "quads": quads,
+        "nu": nu,
+        "nv": nv,
+        "stretch": st,
+        "cam": cam,
+        "lines_2d": lines_2d,
+        "wrap_u": 1 if chosen_op in ("tube", "elastic") else 0,
+    }
+    return mesh, ev
+

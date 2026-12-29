@@ -9,7 +9,7 @@ from .catalog import (
     run_sweep,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 __all__ = [
     "ALL_ALIASES",
     "STRETCH_PROFILES",

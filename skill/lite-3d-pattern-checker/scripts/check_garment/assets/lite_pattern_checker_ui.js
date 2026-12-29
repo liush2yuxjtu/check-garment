@@ -308,8 +308,8 @@
       const iv = Math.floor(i / row);
       pinView[i] = (iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
     }
-    const wrapU = OPEN_U_SLUGS.has(slug) ? 0 : 1;
-    const elasticRatio = slug === 'elastic-cuff' ? Math.max(1.3, val) : 0.0;
+    const wrapU = (OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
+    const elasticRatio = (slug === 'elastic-cuff' || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op === 'elastic')) ? Math.max(1.3, val) : 0.0;
     const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const n = ex.simulate_xpbd_5mm(mesh.nu, mesh.nv, wrapU, 36, gravity, mesh.stretch.stiff, elasticRatio, 0.72);
@@ -411,8 +411,8 @@
       ],
     });
 
-    const wrapU = OPEN_U_SLUGS.has(slug) ? 0 : 1;
-    const elasticRatio = slug === 'elastic-cuff' ? Math.max(1.3, val) : 0.0;
+    const wrapU = (OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
+    const elasticRatio = (slug === 'elastic-cuff' || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op === 'elastic')) ? Math.max(1.3, val) : 0.0;
     const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
     const substeps = 36;
     const wg = Math.ceil(count / 64);
@@ -478,9 +478,359 @@
     };
   }
 
+  const CUSTOM_PIECES = {};
+
+  function polyArea2D(pts) {
+    let s = 0;
+    for (let i = 0; i < pts.length; i += 1) {
+      const a = pts[i]; const b = pts[(i + 1) % pts.length];
+      s += a[0] * b[1] - b[0] * a[1];
+    }
+    return Math.abs(s) * 0.5;
+  }
+
+  function normalizeImportedPiece(name, ptsRaw, fmt) {
+    const clean = [];
+    for (let i = 0; i < ptsRaw.length; i += 1) {
+      const p = ptsRaw[i];
+      if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue;
+      if (!clean.length || Math.hypot(p[0] - clean[clean.length - 1][0], p[1] - clean[clean.length - 1][1]) > 1e-3) {
+        clean.push([p[0], p[1]]);
+      }
+    }
+    if (clean.length < 3) return null;
+    let minX = Infinity; let maxX = -Infinity; let minY = Infinity; let maxY = -Infinity;
+    for (let i = 0; i < clean.length; i += 1) {
+      if (clean[i][0] < minX) minX = clean[i][0]; if (clean[i][0] > maxX) maxX = clean[i][0];
+      if (clean[i][1] < minY) minY = clean[i][1]; if (clean[i][1] > maxY) maxY = clean[i][1];
+    }
+    let w = maxX - minX; let h = maxY - minY;
+    if (w < 0.5 || h < 0.5) return null;
+    const scale = Math.max(w, h) > 140 ? 0.1 : 1.0;
+    w *= scale; h *= scale;
+    const ptsCm = clean.map((p) => [(p[0] - minX) * scale, (p[1] - minY) * scale]);
+    const low = String(name || '').toLowerCase();
+    let op = 'drape';
+    if (low.includes('cuff') || low.includes('elastic') || low.includes('橡皮筋') || low.includes('松紧')) op = 'elastic';
+    else if (low.includes('sleeve') || low.includes('袖') || low.includes('collar') || low.includes('neck') || low.includes('领') || low.includes('skirt') || low.includes('裙')) op = 'tube';
+    else if (low.includes('pleat') || low.includes('褶')) op = 'pleat';
+    return {
+      name: String(name || '导入裁片').slice(0, 24),
+      fmt,
+      op,
+      wCm: +w.toFixed(1),
+      hCm: +h.toFixed(1),
+      ptsCm,
+    };
+  }
+
+  function scanlineBounds2D(pts, yVal, fallbackW) {
+    let minX = Infinity; let maxX = -Infinity; let hits = 0;
+    const n = pts.length;
+    for (let i = 0; i < n; i += 1) {
+      const a = pts[i]; const b = pts[(i + 1) % n];
+      if ((a[1] <= yVal && yVal <= b[1]) || (b[1] <= yVal && yVal <= a[1])) {
+        const dy = b[1] - a[1];
+        if (Math.abs(dy) > 1e-6) {
+          const t = (yVal - a[1]) / dy;
+          if (t >= 0 && t <= 1) {
+            const x = a[0] + t * (b[0] - a[0]);
+            if (x < minX) minX = x; if (x > maxX) maxX = x; hits += 1;
+          }
+        }
+      }
+    }
+    return hits >= 2 ? [minX, maxX] : [0, fallbackW];
+  }
+
+  function parseDxfTextBrowser(text) {
+    const lines = text.split(/\r?\n/).map((s) => s.trim());
+    const pairs = [];
+    for (let i = 0; i < lines.length - 1; i += 2) pairs.push([lines[i], lines[i + 1]]);
+    let sec = ''; let inBlk = false; let blk = '';
+    const grouped = new Map();
+    for (let i = 0; i < pairs.length;) {
+      const [c, v] = pairs[i];
+      if (c === '0' && v === 'SECTION' && i + 1 < pairs.length) { sec = pairs[i + 1][1].toUpperCase(); i += 2; continue; }
+      if (c === '0' && v === 'ENDSEC') { sec = ''; i += 1; continue; }
+      if (sec === 'BLOCKS' && c === '0' && v === 'BLOCK') {
+        inBlk = true; blk = ''; i += 1;
+        while (i < pairs.length && pairs[i][0] !== '0') { if (pairs[i][0] === '2') blk = pairs[i][1]; i += 1; }
+        continue;
+      }
+      if (sec === 'BLOCKS' && c === '0' && v === 'ENDBLK') { inBlk = false; blk = ''; i += 1; continue; }
+      if (c === '0' && v === 'LWPOLYLINE') {
+        const pts = []; let cx = null; i += 1;
+        while (i < pairs.length && pairs[i][0] !== '0') {
+          if (pairs[i][0] === '10') cx = parseFloat(pairs[i][1]);
+          else if (pairs[i][0] === '20' && cx !== null) { pts.push([cx, parseFloat(pairs[i][1])]); cx = null; }
+          i += 1;
+        }
+        if (pts.length >= 3) {
+          const k = (inBlk && blk && !blk.startsWith('*')) ? blk : `裁片_${grouped.size + 1}`;
+          const prev = grouped.get(k);
+          if (!prev || polyArea2D(pts) > polyArea2D(prev)) grouped.set(k, pts);
+        }
+        continue;
+      }
+      if (c === '0' && v === 'POLYLINE') {
+        const pts = []; i += 1;
+        while (i < pairs.length && !(pairs[i][0] === '0' && pairs[i][1] === 'SEQEND')) {
+          if (pairs[i][0] === '0' && pairs[i][1] === 'VERTEX') {
+            let vx = null; let vy = null; i += 1;
+            while (i < pairs.length && pairs[i][0] !== '0') {
+              if (pairs[i][0] === '10') vx = parseFloat(pairs[i][1]);
+              else if (pairs[i][0] === '20') vy = parseFloat(pairs[i][1]);
+              i += 1;
+            }
+            if (vx !== null && vy !== null) pts.push([vx, vy]);
+            continue;
+          }
+          i += 1;
+        }
+        if (pts.length >= 3) {
+          const k = (inBlk && blk && !blk.startsWith('*')) ? blk : `裁片_${grouped.size + 1}`;
+          const prev = grouped.get(k);
+          if (!prev || polyArea2D(pts) > polyArea2D(prev)) grouped.set(k, pts);
+        }
+        i += 1; continue;
+      }
+      i += 1;
+    }
+    const out = [];
+    grouped.forEach((pts, nm) => { const pc = normalizeImportedPiece(nm, pts, 'DXF'); if (pc) out.push(pc); });
+    return out;
+  }
+
+  async function inflateZipRaw(bytes) {
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    writer.write(bytes);
+    writer.close();
+    const buf = await new Response(ds.readable).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+
+  async function readZipEntriesBrowser(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i -= 1) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd === -1) return [];
+    const cdCount = dv.getUint16(eocd + 10, true);
+    let off = dv.getUint32(eocd + 16, true);
+    const dec = new TextDecoder('utf-8');
+    const entries = [];
+    for (let k = 0; k < cdCount && off + 46 <= u8.length; k += 1) {
+      if (dv.getUint32(off, true) !== 0x02014b50) break;
+      const method = dv.getUint16(off + 10, true);
+      const compSz = dv.getUint32(off + 20, true);
+      const nameLen = dv.getUint16(off + 28, true);
+      const extraLen = dv.getUint16(off + 30, true);
+      const cmtLen = dv.getUint16(off + 32, true);
+      const lfhOff = dv.getUint32(off + 42, true);
+      const name = dec.decode(u8.subarray(off + 46, off + 46 + nameLen));
+      entries.push({ name, method, compSz, lfhOff });
+      off += 46 + nameLen + extraLen + cmtLen;
+    }
+    return entries.map((e) => ({
+      ...e,
+      async readBytes() {
+        const ln = dv.getUint16(e.lfhOff + 26, true);
+        const le = dv.getUint16(e.lfhOff + 28, true);
+        const start = e.lfhOff + 30 + ln + le;
+        const slice = u8.subarray(start, start + e.compSz);
+        if (e.method === 0) return slice;
+        if (e.method === 8) return inflateZipRaw(slice);
+        return new Uint8Array(0);
+      },
+    }));
+  }
+
+  function findBytesPattern(u8, pat, start, end) {
+    const lim = Math.min(end || u8.length, u8.length) - pat.length;
+    for (let i = start || 0; i <= lim; i += 1) {
+      let ok = true;
+      for (let j = 0; j < pat.length; j += 1) { if (u8[i + j] !== pat[j]) { ok = false; break; } }
+      if (ok) return i;
+    }
+    return -1;
+  }
+
+  async function parseCloZprjBrowser(u8) {
+    const entries = await readZipEntriesBrowser(u8);
+    let pac = null;
+    const directPac = entries.find((e) => e.name.toLowerCase().endsWith('.pac'));
+    if (directPac) pac = await directPac.readBytes();
+    else {
+      const zpac = entries.find((e) => e.name.toLowerCase().endsWith('.zpac'));
+      if (zpac) {
+        const zpacU8 = await zpac.readBytes();
+        const inner = await readZipEntriesBrowser(zpacU8);
+        const ip = inner.find((e) => e.name.toLowerCase().endsWith('.pac'));
+        if (ip) pac = await ip.readBytes();
+      }
+    }
+    if (!pac || pac.length < 64) return [];
+    const enc = new TextEncoder(); const dec = new TextDecoder('utf-8');
+    const tagShape = enc.encode('mapShape2D');
+    const tagLP = enc.encode('listPoint');
+    const tagLL = enc.encode('listLine');
+    const tagPos = enc.encode('v2Position');
+    const tagName = enc.encode('qsNameUTF8');
+    const dv = new DataView(pac.buffer, pac.byteOffset, pac.byteLength);
+
+    const shapes = [];
+    for (let p = 0; (p = findBytesPattern(pac, tagShape, p)) !== -1; p += tagShape.length) shapes.push(p);
+    const out = [];
+    for (let idx = 0; idx < shapes.length; idx += 1) {
+      const s = shapes[idx]; const end = idx + 1 < shapes.length ? shapes[idx + 1] : pac.length;
+      let name = `CLO裁片_${out.length + 1}`;
+      let np = Math.max(0, s - 12000);
+      let lastN = -1;
+      while ((np = findBytesPattern(pac, tagName, np, s)) !== -1) { lastN = np; np += tagName.length; }
+      if (lastN !== -1) {
+        const seg = dec.decode(pac.subarray(lastN + tagName.length, Math.min(s, lastN + tagName.length + 48)));
+        const m = seg.match(/^([^\x00-\x1f]{1,32}?)(?:qs|ui|en|b[A-Z]|f[A-Z]|v[23]|map|list|arr)/);
+        if (m && m[1] && !['None', 'Default', 'Unknown'].includes(m[1])) name = m[1].trim();
+      }
+      const lp = findBytesPattern(pac, tagLP, s, Math.min(end, s + 4000));
+      if (lp === -1) continue;
+      let ll = findBytesPattern(pac, tagLL, lp, end);
+      if (ll === -1) ll = Math.min(end, lp + 120000);
+      const pts = [];
+      for (let pp = lp; (pp = findBytesPattern(pac, tagPos, pp, ll)) !== -1; pp += tagPos.length) {
+        const off = pp + tagPos.length;
+        if (off + 8 <= pac.length) {
+          const x = dv.getFloat32(off, true); const y = dv.getFloat32(off + 4, true);
+          if (Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 20000 && Math.abs(y) < 20000) pts.push([x / 10, y / 10]);
+        }
+      }
+      const pc = normalizeImportedPiece(name, pts, 'CLO');
+      if (!pc) continue;
+      const prev = out[out.length - 1];
+      if (prev && prev.ptsCm.length === pc.ptsCm.length && Math.abs(prev.wCm - pc.wCm) < 0.1 && Math.abs(prev.hCm - pc.hCm) < 0.1) continue;
+      out.push(pc);
+    }
+    return out;
+  }
+
+  function parseEtPrjBrowser(u8) {
+    const isClassic = u8.length >= 16 && u8[14] === 80 && u8[15] === 68;
+    let plain = u8;
+    if (!isClassic) {
+      plain = new Uint8Array(u8.length);
+      for (let s = 0; s < u8.length; s += 496) {
+        const m = Math.min(496, u8.length - s); const h = (m + 1) >> 1;
+        for (let k = 0; k < h; k += 1) plain[s + k * 2] = u8[s + k];
+        for (let k = 0; k < m - h; k += 1) plain[s + k * 2 + 1] = u8[s + h + k];
+      }
+    }
+    if (plain.length < 32 || plain[14] !== 80 || plain[15] !== 68) return [];
+    const dv = new DataView(plain.buffer, plain.byteOffset, plain.byteLength);
+    const segs = [];
+    const patFF = new Uint8Array([0xff, 0xff, 0xff, 0xff]);
+    const patW1 = new Uint8Array([0x00, 0x00, 0x80, 0x3f]);
+    if (!isClassic) {
+      const mks = [];
+      for (let p = 30000; (p = findBytesPattern(plain, patFF, p)) !== -1; p += 4) mks.push(p);
+      for (let i = 0; i < mks.length; i += 1) {
+        const mk = mks[i]; const lim = i + 1 < mks.length ? mks[i + 1] : plain.length;
+        if (mk < 30041 || mk + 24 > lim || dv.getUint32(mk - 31, true) !== 4) continue;
+        const cnt = dv.getUint32(mk + 4, true); const wt = dv.getFloat32(mk - 8, true);
+        if (cnt < 2 || cnt > 1000 || Math.abs(wt - 1) > 1e-4) continue;
+        const rgb = `${plain[mk - 37].toString(16).padStart(2, '0')}${plain[mk - 36].toString(16).padStart(2, '0')}${plain[mk - 35].toString(16).padStart(2, '0')}`;
+        if (rgb !== '9e003f' && rgb !== '007fff') continue;
+        const rawPts = []; let pos = mk + 20;
+        while (pos + 12 <= lim && rawPts.length < 2 * cnt + 2) {
+          const x = dv.getFloat32(pos, true); const y = dv.getFloat32(pos + 4, true); const fl = dv.getUint32(pos + 8, true);
+          if (fl === 0 && Math.abs(x) <= 5000 && Math.abs(y) <= 5000 && Math.max(Math.abs(x), Math.abs(y)) > 1) { rawPts.push([x, y]); pos += 12; }
+          else pos += 4;
+        }
+        if (rawPts.length === 2 * cnt + 2) {
+          const anc = [rawPts[0], rawPts[3]];
+          for (let k = 4; k < 2 * cnt; k += 2) anc.push(rawPts[k]);
+          segs.push(anc);
+        }
+      }
+      for (let mk = 30025; (mk = findBytesPattern(plain, patW1, mk, plain.length - 34)) !== -1; mk += 1) {
+        if (dv.getUint32(mk - 15, true) !== 2) continue;
+        const rgb = `${plain[mk - 21].toString(16).padStart(2, '0')}${plain[mk - 20].toString(16).padStart(2, '0')}${plain[mk - 19].toString(16).padStart(2, '0')}`;
+        if (rgb !== '9e003f' && rgb !== '007fff') continue;
+        const x0 = dv.getFloat32(mk + 9, true); const y0 = dv.getFloat32(mk + 13, true); const z0 = dv.getUint32(mk + 17, true);
+        const x1 = dv.getFloat32(mk + 21, true); const y1 = dv.getFloat32(mk + 25, true); const z1 = dv.getUint32(mk + 29, true);
+        if (z0 === 0 && z1 === 0 && Math.hypot(x1 - x0, y1 - y0) > 0.05 && Math.abs(x0) <= 5000) { segs.push([[x0, y0], [x1, y1]]); mk += 32; }
+      }
+    }
+    const rem = segs.slice(); const loops = [];
+    while (rem.length) {
+      let poly = rem.shift().slice(); let changed = true;
+      while (changed) {
+        changed = false; let best = null;
+        for (let i = 0; i < rem.length; i += 1) {
+          const s = rem[i]; const a = poly[0]; const b = poly[poly.length - 1];
+          const ds = [
+            [Math.hypot(b[0] - s[0][0], b[1] - s[0][1]), i, false, false],
+            [Math.hypot(b[0] - s[s.length - 1][0], b[1] - s[s.length - 1][1]), i, true, false],
+            [Math.hypot(a[0] - s[s.length - 1][0], a[1] - s[s.length - 1][1]), i, false, true],
+            [Math.hypot(a[0] - s[0][0], a[1] - s[0][1]), i, true, true],
+          ];
+          for (let k = 0; k < ds.length; k += 1) if (ds[k][0] <= 1.6 && (!best || ds[k][0] < best[0])) best = ds[k];
+        }
+        if (best) {
+          let seg = rem.splice(best[1], 1)[0].slice();
+          if (best[2]) seg.reverse();
+          poly = best[3] ? seg.slice(0, -1).concat(poly) : poly.concat(seg.slice(1));
+          changed = true;
+        }
+      }
+      if (poly.length >= 4 && polyArea2D(poly) >= 25) loops.push(poly);
+    }
+    loops.sort((a, b) => polyArea2D(b) - polyArea2D(a));
+    return loops.slice(0, 12).map((lp, idx) => normalizeImportedPiece(`ET裁片_${idx + 1}`, lp, 'ET')).filter(Boolean);
+  }
+
+  async function parseUploadedPatternFile(file) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (ext === 'dxf') return parseDxfTextBrowser(await file.text());
+    if (ext === 'zprj' || ext === 'zpac') return parseCloZprjBrowser(new Uint8Array(await file.arrayBuffer()));
+    if (ext === 'prj') return parseEtPrjBrowser(new Uint8Array(await file.arrayBuffer()));
+    const txt = await file.text();
+    if (ext === 'svg') {
+      const out = [];
+      const doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+      doc.querySelectorAll('polygon,polyline').forEach((el, idx) => {
+        const nums = (el.getAttribute('points') || '').match(/[-+]?\d*\.?\d+/g) || [];
+        const pts = [];
+        for (let i = 0; i < nums.length - 1; i += 2) pts.push([parseFloat(nums[i]), -parseFloat(nums[i + 1])]);
+        const pc = normalizeImportedPiece(el.id || `图形_${idx + 1}`, pts, 'SVG');
+        if (pc) out.push(pc);
+      });
+      return out;
+    }
+    const trimmed = txt.trim();
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      const data = JSON.parse(trimmed);
+      if (Array.isArray(data)) { const pc = normalizeImportedPiece(file.name.replace(/\.[^.]+$/, ''), data, '坐标'); return pc ? [pc] : []; }
+      if (data.pieces) return data.pieces.map((p, idx) => normalizeImportedPiece(p.name || `裁片_${idx + 1}`, p.points_cm || p.points || [], '坐标')).filter(Boolean);
+      const pc = normalizeImportedPiece(data.name || '裁片', data.points_cm || data.points || [], '坐标');
+      return pc ? [pc] : [];
+    }
+    const pts = [];
+    trimmed.split(/\r?\n/).forEach((ln) => {
+      const m = ln.match(/[-+]?\d*\.?\d+/g);
+      if (m && m.length >= 2) pts.push([parseFloat(m[0]), parseFloat(m[1])]);
+    });
+    const pc = normalizeImportedPiece(file.name.replace(/\.[^.]+$/, ''), pts, '坐标');
+    return pc ? [pc] : [];
+  }
+
   function normalizeSlug(raw) {
     if (!raw) return 'flare-sleeve';
-    const k = String(raw).trim().toLowerCase().replace(/_/g, '-');
+    const rawStr = String(raw).trim();
+    if (CUSTOM_PIECES[rawStr]) return rawStr;
+    const k = rawStr.toLowerCase().replace(/_/g, '-');
     return STRUCTURES[k] ? k : 'flare-sleeve';
   }
 
@@ -533,6 +883,19 @@
       rejected: verdict === 'REJECT_DISTORTED' || verdict === 'ESCALATE_5MM_PHYSICS',
       ...(extra || {}),
     });
+
+    if (CUSTOM_PIECES[id]) {
+      const cp = CUSTOM_PIECES[id];
+      const dropCm = +((cp.hCm * st.dropPct) / 100).toFixed(1);
+      if (cp.op === 'elastic') {
+        if (is5mm) return out(val > 2.65 ? 'WARN_EXTREME' : 'SIMULATED_5MM_OK', '5mm 通过', 'is-ok', `${cp.wCm}×${cp.hCm}cm · 抽褶 ${val.toFixed(1)}×`);
+        return out('ESCALATE_5MM_PHYSICS', '需 5mm 模拟', 'is-fail', `${cp.wCm}×${cp.hCm}cm · 橡皮筋`);
+      }
+      const bad = cp.op === 'pleat' ? val >= 3.2 : val > 2.85;
+      const rec = cp.op === 'pleat' ? (val >= 1.8 && val <= 2.3) : (val >= 1.2 && val <= 2.4);
+      const v = bad ? 'REJECT_DISTORTED' : (rec ? 'RECOMMENDED' : 'VALID');
+      return out(v, bad ? '失真剔除' : (rec ? '推荐' : '可用'), bad ? 'is-fail' : 'is-ok', `${cp.wCm}×${cp.hCm}cm · 垂长 +${dropCm}cm`);
+    }
 
     if (id === 'elastic-cuff') {
       if (is5mm) {
@@ -676,7 +1039,49 @@
     let nv = hi ? 56 : 18;
     let flagFn = (u, v) => (v > 0.92 ? 1 : (Math.abs(u - 0.5) < 0.02 ? 2 : 0));
 
-    if (id === 'flare-sleeve' || id === 'elastic-cuff') {
+    if (CUSTOM_PIECES[id]) {
+      const cp = CUSTOM_PIECES[id];
+      nu = hi ? 84 : 42; nv = hi ? 56 : 22;
+      const scaleN = 30.0 / Math.max(cp.wCm, cp.hCm);
+      const hS = cp.hCm * scaleN * (1 + st.dropPct / 100);
+      if (cp.op === 'tube' || cp.op === 'elastic') {
+        const rEst = Math.max(2.4, (cp.wCm * scaleN) / (2 * Math.PI));
+        const waves = (cp.op === 'elastic' && hi) ? 0 : Math.max(4, Math.min(12, Math.round(4 + 3 * Math.max(0, val - 1))));
+        const rBotEst = rEst * (1 + Math.max(0, val - 1) * (0.36 + 0.24 * st.stiff));
+        const ampBot = (cp.op === 'elastic' && hi) ? 0 : (cp.op === 'elastic' ? rEst * 0.12 : solveWaveAmplitude(rBotEst, 2 * Math.PI * rEst * Math.max(1, val), Math.max(4, waves)));
+        flagFn = cp.op === 'elastic' ? ((u, v) => (Math.abs(v - 0.82) < 0.045 ? 1 : 0)) : ((u, v) => (v > 0.92 ? 1 : 0));
+        for (let iv = 0; iv <= nv; iv += 1) {
+          const v = iv / nv;
+          const [xl, xr] = scanlineBounds2D(cp.ptsCm, cp.hCm * (1 - Math.min(0.995, Math.max(0.005, v))), cp.wCm);
+          const rLoc = Math.max(1.8, (Math.max(cp.wCm * 0.18, xr - xl) * scaleN) / (2 * Math.PI));
+          const rBase = rLoc * (cp.op === 'elastic' ? 1 : 1 + Math.max(0, val - 1) * (0.34 + 0.24 * st.stiff) * Math.pow(v, 1.15));
+          const amp = ampBot * Math.pow(v, 1.45);
+          const y = (0.5 - v) * hS;
+          for (let iu = 0; iu <= nu; iu += 1) {
+            const th = (iu / nu) * Math.PI * 2;
+            const r = rBase + (waves > 0 ? amp * Math.cos(waves * th) : 0);
+            vertices.push([r * Math.cos(th), y, r * Math.sin(th), iu / nu, v]);
+          }
+        }
+      } else {
+        flagFn = (u, v) => ((v > 0.92 || v < 0.06) ? 1 : 0);
+        const flare = Math.max(0, val - 1);
+        for (let iv = 0; iv <= nv; iv += 1) {
+          const v = iv / nv;
+          const [xl, xr] = scanlineBounds2D(cp.ptsCm, cp.hCm * (1 - Math.min(0.995, Math.max(0.005, v))), cp.wCm);
+          const cxL = ((xl + xr) * 0.5 - cp.wCm * 0.5) * scaleN;
+          const rw = Math.max(cp.wCm * 0.14, xr - xl) * scaleN * (1 + flare * 0.38 * Math.pow(v, 1.25));
+          const y = (0.5 - v) * hS;
+          for (let iu = 0; iu <= nu; iu += 1) {
+            const u = iu / nu;
+            const bx = cxL + (u - 0.5) * rw;
+            const az = 3.6 * Math.cos((u - 0.5) * Math.PI * 0.86);
+            const rip = flare * 1.45 * Math.pow(v, 1.45) * Math.cos(6 * Math.PI * u);
+            vertices.push([bx, y, az + rip, u, v]);
+          }
+        }
+      }
+    } else if (id === 'flare-sleeve' || id === 'elastic-cuff') {
       nu = hi ? 88 : 44; nv = hi ? 58 : 18;
       const cTop = 30.0; const rTop = cTop / (2 * Math.PI);
       const len = 31.0 * (1 + st.dropPct * 0.004);
@@ -1266,6 +1671,14 @@
   function build2DPipSvg(rawId, val, stretchId) {
     const id = normalizeSlug(rawId);
     const st = getStretch(stretchId);
+    if (CUSTOM_PIECES[id]) {
+      const cp = CUSTOM_PIECES[id];
+      const s2 = Math.min(132 / cp.wCm, 84 / cp.hCm);
+      const ox = (160 - cp.wCm * s2) * 0.5;
+      const oy = (104 - cp.hCm * s2) * 0.5;
+      const d = cp.ptsCm.map((p, i) => `${i === 0 ? 'M' : 'L'} ${(ox + p[0] * s2).toFixed(1)} ${(oy + (cp.hCm - p[1]) * s2).toFixed(1)}`).join(' ') + ' Z';
+      return `<svg class="lpc-pip-svg" viewBox="0 0 160 104" aria-hidden="true"><path d="${d}" fill="rgba(26,86,219,0.09)" stroke="#1a56db" stroke-width="1.6"/><line x1="80" y1="${oy.toFixed(1)}" x2="80" y2="${(oy + cp.hCm * s2).toFixed(1)}" stroke="rgba(23,22,20,0.3)" stroke-dasharray="3 3" stroke-width="1"/></svg>`;
+    }
     if (id === 'flare-sleeve' || id === 'skirt-flare') {
       const hb = Math.min(72, 24 + (val - 1) * 24);
       const dip = 8 + (val - 1) * 5;
@@ -1385,6 +1798,8 @@
             <button type="button" class="lpc-seg-btn is-active" data-mode="single">单件</button>
             <button type="button" class="lpc-seg-btn" data-mode="sweep">扫参</button>
           </div>
+          <button type="button" class="lpc-btn" data-role="import-btn">导入</button>
+          <input type="file" data-role="file-input" accept=".dxf,.prj,.zprj,.zpac,.svg,.json,.csv,.txt" style="display:none" />
           <button type="button" class="lpc-btn is-primary" data-role="export-btn">锁定</button>
           ${cfg.closable ? '<button type="button" class="lpc-btn is-icon" data-role="close-btn" aria-label="关闭">×</button>' : ''}
         </div>
@@ -1558,6 +1973,49 @@
     };
     shell.querySelector('[data-role="export-btn"]').addEventListener('click', handleExport);
     shell.querySelector('[data-role="escalate-export"]').addEventListener('click', handleExport);
+
+    /* Universal offline pattern file importer (DXF / ET .prj / CLO .zprj / .svg / .json / .csv) */
+    const fileInput = shell.querySelector('[data-role="file-input"]');
+    let customGroup = null;
+    async function ingestFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      try {
+        const imported = await parseUploadedPatternFile(fileList[0]);
+        if (!imported.length) { showToast('未识别到闭合裁片'); return; }
+        if (!customGroup) {
+          customGroup = document.createElement('optgroup');
+          customGroup.label = '已导入裁片';
+          structSelect.prepend(customGroup);
+        }
+        let firstKey = null;
+        imported.forEach((pc, idx) => {
+          const key = `custom:${pc.name}_${Date.now()}_${idx}`;
+          CUSTOM_PIECES[key] = pc;
+          STRUCTURES[key] = {
+            id: key, group: 'custom', label: pc.name,
+            paramLabel: pc.op === 'pleat' ? '折进' : (pc.op === 'elastic' ? '抽褶' : '展量'),
+            unit: pc.op === 'pleat' ? 'cm' : '×',
+            min: pc.op === 'pleat' ? 1.0 : 1.0, max: pc.op === 'pleat' ? 3.5 : 3.2, step: 0.1,
+            defaultVal: pc.op === 'drape' ? 1.4 : 2.0,
+            sweepVals: pc.op === 'pleat' ? [1.5, 2.0, 2.5, 3.3] : [1.2, 1.6, 2.2, 2.9],
+            cam: [0.32, 0.20], escalate: pc.op === 'elastic',
+          };
+          STRUCT_ORDER.unshift(key);
+          const opt = document.createElement('option');
+          opt.value = key; opt.textContent = `${pc.name} (${pc.wCm}×${pc.hCm}cm)`;
+          customGroup.appendChild(opt);
+          if (!firstKey) firstKey = key;
+        });
+        if (firstKey) selectStructure(firstKey);
+        showToast(`已导入 ${imported.length} 片裁片`);
+      } catch (_err) {
+        showToast('裁片读取失败');
+      }
+    }
+    shell.querySelector('[data-role="import-btn"]').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => { ingestFiles(fileInput.files); fileInput.value = ''; });
+    shell.addEventListener('dragover', (e) => { e.preventDefault(); });
+    shell.addEventListener('drop', (e) => { e.preventDefault(); ingestFiles(e.dataTransfer && e.dataTransfer.files); });
 
     const closeBtn = shell.querySelector('[data-role="close-btn"]');
     if (closeBtn && cfg.onClose) closeBtn.addEventListener('click', cfg.onClose);

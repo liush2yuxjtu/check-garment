@@ -28,8 +28,9 @@ from . import __version__
 from .baker import bake_standalone_html, inject_into_lite_viewer
 from .catalog import ALL_ALIASES, STRETCH_PROFILES, STRUCTURES, resolve_slug, run_sweep
 from .geometry import build_local_mesh
+from .importers import load_pattern_pieces, select_piece
 from .physics_5mm import benchmark_batch_metal, detect_available_backends, simulate_mesh_5mm
-from .renderer import render_single_png, render_sweep_png
+from .renderer import render_custom_piece_png, render_custom_sweep_png, render_single_png, render_sweep_png
 
 
 def _normalize_mode(raw: str) -> str:
@@ -111,6 +112,10 @@ def build_parser() -> argparse.ArgumentParser:
         description="Dual-mode local 3D garment pattern checker CLI: CPU Quick (~15mm) + GPU/WASM High-Precision (<=5mm XPBD).",
     )
     ap.add_argument("--name", "-n", help="Garment structure slug (e.g. flare-sleeve, elastic-cuff, trouser-crotch, evening-qipao)")
+    ap.add_argument("--input", "-i", type=Path, default=None, help="Custom pattern file (.dxf, ET .prj, CLO .zprj/.zpac, .svg, .json, .csv)")
+    ap.add_argument("--piece", "-p", default=None, help="Piece name or index inside --input file (omit for first piece; use --list-pieces to inspect)")
+    ap.add_argument("--op", default="auto", choices=["auto", "tube", "drape", "pleat", "elastic"], help="3D transform to apply on --input custom piece")
+    ap.add_argument("--list-pieces", action="store_true", help="List all pattern pieces extracted from --input file")
     ap.add_argument("--args", "-a", default="", help="Numeric parameter or comma-separated sweep values (e.g. 2.2 or 1.5,1.8,2.2,3.0)")
     ap.add_argument("--mode", "-m", default="quick", help="Precision mode: 'quick' (CPU fast ~15mm) or 'gpu-5mm' (GPU/WASM <=5mm XPBD physics)")
     ap.add_argument("--backend", "-b", default="auto", choices=["auto", "metal", "native", "wasm", "cpu"], help="5mm solver backend when --mode gpu-5mm")
@@ -194,6 +199,50 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps(payload, ensure_ascii=False, indent=2))
         else:
             print(f"HTML: {payload['html_path']} ({size / 1024:.1f} KB) [WebGPU WGSL + Rust WASM 5mm + CPU Quick]")
+        return 0
+
+    if ns.input is not None:
+        pieces = load_pattern_pieces(ns.input)
+        if ns.list_pieces:
+            summary_rows = [{k: v for k, v in pc.items() if k != "points_cm"} for pc in pieces]
+            if ns.json:
+                print(json.dumps({"input": str(ns.input.resolve()), "count": len(pieces), "pieces": summary_rows}, ensure_ascii=False, indent=2))
+            else:
+                print(f"{ns.input.name} — {len(pieces)} extracted pattern pieces\n")
+                print(f"{'#':<4} {'NAME':<24} {'ROLE':<10} {'OP':<8} {'SIZE (cm)':<16} {'PTS'}")
+                print("-" * 72)
+                for idx, pc in enumerate(pieces):
+                    print(f"{idx:<4} {pc['name']:<24} {pc['role']:<10} {pc['default_op']:<8} {pc['width_cm']:.1f} x {pc['height_cm']:.1f}    {pc['point_count']}")
+            return 0
+
+        piece = select_piece(pieces, ns.piece)
+        mode = _normalize_mode(ns.mode)
+        raw_vals = [float(t.strip()) for t in ns.args.split(",") if t.strip()] if ns.args.strip() else [1.6 if (ns.op in ("auto", "tube", "drape") and piece["default_op"] != "pleat") else 2.0]
+        safe_nm = "".join(c if c.isalnum() or c in "-_" else "_" for c in piece["name"])[:24] or "piece"
+        out_path = ns.out if ns.out is not None else _default_out_path(f"custom_{safe_nm}", ns.args or str(raw_vals[0]), mode)
+        if len(raw_vals) > 1:
+            img_path, evals = render_custom_sweep_png(piece, raw_vals, out_path, op=ns.op, stretch=ns.stretch, has_elastic=ns.has_elastic, precision_mode=mode, backend=ns.backend)
+            payload = {"contract": "check_garment.v2", "mode": "custom_sweep", "precision_mode": mode, "input": str(ns.input.resolve()), "piece": piece["name"], "image_path": str(img_path.resolve()), "candidates": evals}
+            if ns.json:
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
+            else:
+                print(f"IMAGE: {payload['image_path']}")
+                print(f"PIECE: {piece['name']} ({piece['source_format'].upper()} {piece['width_cm']:.1f}x{piece['height_cm']:.1f}cm) | PRECISION: {mode}")
+                for c in evals:
+                    print(f"  - {c['value']}{c['unit']:<3} -> {c['verdict']:<20} | {c.get('summary', '')}")
+            return 0
+
+        img_path, ev = render_custom_piece_png(piece, raw_vals[0], out_path, op=ns.op, stretch=ns.stretch, has_elastic=ns.has_elastic, precision_mode=mode, backend=ns.backend)
+        payload = {"contract": "check_garment.v2", "mode": "custom_single", "input": str(ns.input.resolve()), "image_path": str(img_path.resolve()), **ev}
+        if ns.json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            pm = ev["physics"]
+            print(f"IMAGE:   {payload['image_path']}")
+            print(f"INPUT:   {ns.input.name} -> piece '{piece['name']}' ({piece['width_cm']:.1f}x{piece['height_cm']:.1f}cm, {piece['point_count']} pts, {piece['source_format'].upper()})")
+            print(f"OP/ARGS: {ev['op']} {ev['value']} {ev['unit']} | STRETCH: {ev['stretch_label']}")
+            print(f"ENGINE:  {pm['engine_label']} | PD: {pm['particle_distance_mm']}mm | VERTS: {pm['vertex_count']} | SUBSTEPS: {pm['substeps']}")
+            print(f"VERDICT: {ev['verdict']} | {ev.get('summary', '')}")
         return 0
 
     if not ns.name:

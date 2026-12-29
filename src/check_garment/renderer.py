@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .catalog import STRUCTURES, evaluate_candidate, resolve_slug
-from .geometry import build_2d_pattern_lines, build_local_mesh
+from .geometry import build_2d_pattern_lines, build_custom_piece_mesh, build_local_mesh
 from .physics_5mm import get_fast_lib, simulate_mesh_5mm
 
 # Compact 5x7 crisp ASCII bitmap font (32..126 subset covering all labels/numbers/symbols)
@@ -430,7 +430,15 @@ def _render_mesh_region(
         canvas.draw_text(bx0 + 18, by0 + 70, "FULL 3D <= 5MM SIMULATION", (185, 28, 28), scale=2)
 
 
-def _render_2d_panel(canvas: CanvasRGB, rect: tuple[int, int, int, int], name: str, value: float, stretch: str, ev: dict[str, Any]) -> None:
+def _render_2d_panel(
+    canvas: CanvasRGB,
+    rect: tuple[int, int, int, int],
+    name: str,
+    value: float,
+    stretch: str,
+    ev: dict[str, Any],
+    lines_override: dict[str, list[list[tuple[float, float]]]] | None = None,
+) -> None:
     x0, y0, x1, y1 = rect
     canvas.fill_rect(x0, y0, x1, y1, (252, 251, 248))
     canvas.stroke_rect(x0, y0, x1, y1, (226, 224, 218), t=1)
@@ -441,9 +449,10 @@ def _render_2d_panel(canvas: CanvasRGB, rect: tuple[int, int, int, int], name: s
     for gy in range(y0 + 48, y1 - 110, 24):
         canvas.fill_rect(x0 + 1, gy, x1 - 1, gy + 1, (242, 240, 235))
 
-    canvas.draw_text(x0 + 18, y0 + 16, "2D FLAT PATTERN", (90, 96, 109), scale=2)
+    title_2d = f"IMPORTED {ev['source_format'].upper()}" if lines_override is not None else "2D FLAT PATTERN"
+    canvas.draw_text(x0 + 18, y0 + 16, title_2d[:20], (90, 96, 109), scale=2)
 
-    lines = build_2d_pattern_lines(name, value, stretch)
+    lines = lines_override if lines_override is not None else build_2d_pattern_lines(name, value, stretch)
     pad_x = x0 + 26
     pad_y = y0 + 52
     sx = (x1 - x0 - 52) / 160.0
@@ -625,6 +634,127 @@ def render_sweep_png(
         pw = len(ptxt) * 6 + 20
         canvas.draw_pill(rx1 - pw - 12, ry0 + 12, ptxt, pbg, pfg, scale=1)
 
+        canvas.fill_rect(rx0 + 1, ry1 - 36, rx1 - 1, ry1 - 1, (255, 255, 255))
+        canvas.draw_text(rx0 + 14, ry1 - 23, ev.get("summary", "")[:40], (56, 62, 74), scale=1)
+
+    canvas.save_png(out_path)
+    return out_path, evals
+
+
+def render_custom_piece_png(
+    piece: dict[str, Any],
+    value: float,
+    out_path: Path,
+    op: str = "auto",
+    stretch: str = "non_stretch",
+    has_elastic: bool = False,
+    precision_mode: str = "quick",
+    backend: str = "auto",
+) -> tuple[Path, dict[str, Any]]:
+    """Render a 960x560 2D+3D PNG directly from ANY imported DXF / ET .prj / CLO .zprj / SVG / JSON piece."""
+    eff_op = "elastic" if has_elastic else op
+    is_5mm = precision_mode != "quick"
+    mesh, ev = build_custom_piece_mesh(piece, value, op=eff_op, stretch=stretch, precision="gpu-5mm" if is_5mm else "quick")
+
+    if is_5mm:
+        mesh, pm = simulate_mesh_5mm(mesh, value, has_elastic=(ev["op"] == "elastic"), backend=backend)
+        ev = {**ev, "precision_mode": "gpu-5mm", "physics": pm}
+        if ev["verdict"] == "ESCALATE_5MM_PHYSICS":
+            ev["verdict"] = "WARN_EXTREME" if float(value) > 2.65 else "SIMULATED_5MM_OK"
+            ev["requires_5mm_physics"] = False
+            ev["summary"] = f"PD {pm['particle_distance_mm']}MM | {pm['vertex_count']}V | STRAIN {pm['max_strain_pct']}%"
+        else:
+            ev["summary"] = f"{piece['width_cm']:.0f}X{piece['height_cm']:.0f}CM | PD {pm['particle_distance_mm']}MM | {pm['backend'].upper()}"
+    else:
+        pm = {
+            "precision_mode": "quick",
+            "backend": "cpu-quick",
+            "device": "CPU Geometry",
+            "engine_label": "CPU QUICK (~15MM)",
+            "particle_distance_mm": 15.0,
+            "vertex_count": len(mesh["vertices"]),
+            "triangle_count": len(mesh["quads"]) * 2,
+            "substeps": 0,
+        }
+        ev = {**ev, "precision_mode": "quick", "physics": pm}
+
+    w, h = 960, 560
+    canvas = CanvasRGB(w, h, bg=(247, 245, 240))
+    canvas.fill_rect(0, 0, w, 52, (255, 255, 255))
+    canvas.fill_rect(0, 52, w, 53, (226, 224, 218))
+    canvas.fill_rect(18, 19, 30, 31, (21, 128, 61) if is_5mm else (26, 86, 219))
+    canvas.draw_text(40, 18, f"CHECK-GARMENT  {ev['en_label'].upper()[:34]}", (23, 22, 20), scale=2)
+
+    pbg, pfg, ptxt = _verdict_palette(ev["verdict"])
+    pw = len(ptxt) * 12 + 24
+    canvas.draw_pill(w - pw - 18, 12, ptxt, pbg, pfg, scale=2)
+
+    _render_2d_panel(canvas, (0, 53, 330, h), ev["slug"], value, stretch, ev, lines_override=mesh["lines_2d"])
+    _render_mesh_region(
+        canvas,
+        (330, 53, w, h - 44),
+        mesh,
+        rejected=(ev["verdict"] == "REJECT_DISTORTED"),
+        escalate=(ev["requires_5mm_physics"] and not is_5mm),
+    )
+
+    eng_tag = pm["engine_label"] if is_5mm else "CPU QUICK MODE"
+    eng_bg = (220, 245, 229) if is_5mm else (238, 242, 252)
+    eng_fg = (21, 128, 61) if is_5mm else (26, 86, 219)
+    canvas.draw_pill(346, 66, eng_tag[:26], eng_bg, eng_fg, scale=1)
+
+    canvas.fill_rect(330, h - 44, w, h, (255, 255, 255))
+    canvas.fill_rect(330, h - 44, w, h - 43, (226, 224, 218))
+    canvas.draw_text(348, h - 29, ev.get("summary", "")[:46], (23, 22, 20), scale=2)
+
+    canvas.save_png(out_path)
+    return out_path, ev
+
+
+def render_custom_sweep_png(
+    piece: dict[str, Any],
+    values: list[float],
+    out_path: Path,
+    op: str = "auto",
+    stretch: str = "non_stretch",
+    has_elastic: bool = False,
+    precision_mode: str = "quick",
+    backend: str = "auto",
+) -> tuple[Path, list[dict[str, Any]]]:
+    """Render a 2x2 sweep comparison PNG directly on ANY imported custom pattern piece."""
+    vals = values[:4]
+    eff_op = "elastic" if has_elastic else op
+    is_5mm = precision_mode != "quick"
+    w, h = 1040, 700
+    canvas = CanvasRGB(w, h, bg=(247, 245, 240))
+    canvas.fill_rect(0, 0, w, 52, (255, 255, 255))
+    canvas.fill_rect(0, 52, w, 53, (226, 224, 218))
+    canvas.fill_rect(18, 19, 30, 31, (21, 128, 61) if is_5mm else (26, 86, 219))
+    canvas.draw_text(40, 18, f"CUSTOM SWEEP  {piece['source_format'].upper()} ({piece['name'].upper()[:18]})", (23, 22, 20), scale=2)
+    canvas.draw_text(w - 260, 20, f"{piece['width_cm']:.1f}X{piece['height_cm']:.1f}CM ({piece['point_count']} PTS)", (90, 96, 109), scale=1)
+
+    cw = w // 2
+    ch = (h - 53) // 2
+    evals: list[dict[str, Any]] = []
+    for idx, val in enumerate(vals):
+        mesh, ev = build_custom_piece_mesh(piece, val, op=eff_op, stretch=stretch, precision="gpu-5mm" if is_5mm else "quick")
+        if is_5mm:
+            mesh, pm = simulate_mesh_5mm(mesh, val, has_elastic=(ev["op"] == "elastic"), backend=backend, substeps=36)
+            ev = {**ev, "precision_mode": "gpu-5mm", "physics": pm}
+            if ev["verdict"] == "ESCALATE_5MM_PHYSICS":
+                ev["verdict"] = "WARN_EXTREME" if float(val) > 2.65 else "SIMULATED_5MM_OK"
+                ev["requires_5mm_physics"] = False
+                ev["summary"] = f"PD {pm['particle_distance_mm']}MM | STRAIN {pm['max_strain_pct']}%"
+        evals.append(ev)
+        rx0 = (idx % 2) * cw
+        ry0 = 53 + (idx // 2) * ch
+        rx1, ry1 = rx0 + cw, ry0 + ch
+        _render_mesh_region(canvas, (rx0 + 2, ry0 + 2, rx1 - 2, ry1 - 36), mesh, rejected=(ev["verdict"] == "REJECT_DISTORTED"), escalate=(ev["requires_5mm_physics"] and not is_5mm))
+        canvas.stroke_rect(rx0, ry0, rx1, ry1, (218, 220, 226), t=1)
+        pbg, pfg, ptxt = _verdict_palette(ev["verdict"])
+        canvas.draw_pill(rx0 + 12, ry0 + 10, f"{val:g} {ev['unit']}", (255, 255, 255), (23, 22, 20), scale=2)
+        pw = len(ptxt) * 6 + 20
+        canvas.draw_pill(rx1 - pw - 12, ry0 + 12, ptxt, pbg, pfg, scale=1)
         canvas.fill_rect(rx0 + 1, ry1 - 36, rx1 - 1, ry1 - 1, (255, 255, 255))
         canvas.draw_text(rx0 + 14, ry1 - 23, ev.get("summary", "")[:40], (56, 62, 74), scale=1)
 

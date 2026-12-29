@@ -33,6 +33,33 @@ check-garment --bench
 
 ---
 
+## Input Your Own Patterns (`.dxf` · ET CAD `.prj` · CLO 3D `.zprj` / `.zpac` · `.svg` · `.json` / `.csv`)
+
+In **all 3 versions** (CLI, Standalone Agent Skill, and Offline Baked HTML via the `导入` button or drag-and-drop), you can import **your own real production garment pieces** and run BOTH `CPU Quick` and `GPU / WASM <= 5 mm` XPBD physics directly on them — zero CLO 3D or ET CAD installation required:
+
+```bash
+# Inspect all pieces inside any real DXF, ET .prj, or CLO .zprj
+check-garment --input ./SP-DENIM-BLOUSE-01_M.dxf --list-pieces
+check-garment --input ./MYZ1573F6MLZ.prj --list-pieces
+check-garment --input ./design.zprj --list-pieces
+
+# Test ONE real imported piece in <= 5mm GPU / WASM physics
+check-garment --input ./SP-DENIM-BLOUSE-01_M.dxf --piece sleeve_M --args 2.1 --mode gpu-5mm
+check-garment --input ./MYZ1573F6MLZ.prj --piece Sleeve_L --op elastic --args 2.0 --mode gpu-5mm
+check-garment --input ./design.zprj --piece Front --op drape --args 1.5 --mode gpu-5mm
+check-garment --input ./Vesper.zprj --piece C4 --op tube --args 1.4,1.8,2.2,2.9 --mode gpu-5mm
+```
+
+| Real Factory DXF Sleeve (`--input *.dxf --piece sleeve_M`) | Real ET CAD `.prj` Sleeve + 5mm Elastic (`--input *.prj`) |
+| --- | --- |
+| ![Custom DXF Sleeve 5mm](examples/custom_dxf_sleeve_5mm.png) | ![Custom ET PRJ Elastic 5mm](examples/custom_et_prj_sleeve_elastic_5mm.png) |
+
+| Real CLO 3D `.zprj` Front Bodice (`--input *.zprj --piece Front`) | Couture CLO 3D `Vesper.zprj` Panel C4 4-Up 5mm Sweep |
+| --- | --- |
+| ![Custom CLO ZPRJ Front 5mm](examples/custom_clo_zprj_front_5mm.png) | ![Custom CLO Vesper Sweep](examples/custom_clo_vesper_c4_sweep.png) |
+
+---
+
 ## Visual Examples: CPU Quick vs. GPU / WASM `<= 5 mm` XPBD
 
 | CPU Quick Mode (`elastic-cuff --mode quick`) — Fail-Closed Gate | GPU `<=5mm` Mode (`elastic-cuff --mode gpu-5mm --backend metal`) |

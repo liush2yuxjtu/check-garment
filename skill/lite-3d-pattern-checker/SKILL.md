@@ -21,26 +21,38 @@ A **100% standalone**, zero-CDN, dual-precision local 3D garment pattern verific
 | **CPU Quick (~15mm)** | `--mode quick` (default) | `快速` | Pure-Python / JS geometric solver (~750 quads, `<80ms`, zero GPU) | Instant parameter sweeps (`1.5..3.0x`), rapid silhouette pruning; fail-closed blocks `elastic-cuff` |
 | **GPU / WASM 5mm XPBD** | `--mode gpu-5mm` | `5mm` | **Browser**: Real WebGPU (`WGSL` compute + depth-buffered render) → embedded **Rust `wasm32` (`cloth_xpbd_5mm.wasm`, 7.3 KB)**. **CLI**: Native **Apple Metal GPU** → **Rust WASM (`cloth_xpbd_5mm.wasm`)** → Python 5mm fallback (`<= 5.0 mm` particle spacing, `3,000–6,045` verts, `72–90` XPBD substeps) | **Elastic shirring (`elastic-cuff`)**, high-precision `<=5mm` cloth folds, strain inspection, final sign-off |
 
-## 1. Dual-Mode Agent CLI Workflow (`check-garment`)
+## 1. Dual-Mode Agent CLI Workflow (`check-garment`) — Presets + Your Own Patterns
+
+### A. Input Your Own Pattern File (`.dxf`, ET CAD `.prj`, CLO 3D `.zprj` / `.zpac`, `.svg`, `.json`, `.csv`)
 
 ```bash
-# A. CPU Quick Mode (~60ms, fast coarse sweep)
+# Inspect all pieces inside any factory DXF, ET .prj, or CLO3D .zprj project
+check-garment --input ./SP-DENIM-BLOUSE-01_M.dxf --list-pieces
+check-garment --input ./MYZ1573F6MLZ.prj --list-pieces
+check-garment --input ./design.zprj --list-pieces
+
+# Check ONE real piece in 3D with CPU Quick or Apple Metal / Rust WASM <= 5mm XPBD!
+check-garment --input ./SP-DENIM-BLOUSE-01_M.dxf --piece sleeve_M --args 2.1 --mode gpu-5mm
+check-garment --input ./MYZ1573F6MLZ.prj --piece Sleeve_L --op elastic --args 2.0 --mode gpu-5mm
+check-garment --input ./design.zprj --piece Front --op drape --args 1.5 --mode gpu-5mm
+
+# 4-up sweep directly on your own imported piece
+check-garment --input ./Vesper.zprj --piece C4 --op tube --args 1.4,1.8,2.2,2.9 --mode gpu-5mm
+```
+
+### B. Built-in Presets & Hardware Benchmark
+
+```bash
+# CPU Quick Mode (~12ms full PNG)
 check-garment --name flare-sleeve --args 2.2 --mode quick
 check-garment --name flare-sleeve --args 1.5,1.8,2.2,3.0 --mode quick
 check-garment --name elastic-cuff --args 2.0 --mode quick          # -> ESCALATE_5MM_PHYSICS
 
-# B. GPU / WASM <= 5.0 mm High-Precision XPBD Mode
-check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm        # -> Auto GPU (Metal) / WASM 5mm -> SIMULATED_5MM_OK
+# GPU / WASM <= 5.0 mm High-Precision XPBD Mode (Metal GPU ~1.5ms / Rust WASM ~3.6ms)
+check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm
 check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm --backend metal
 check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm --backend wasm
-check-garment --name flare-sleeve --args 2.2 --mode gpu-5mm
-check-garment --name trouser-crotch --args 5.0 --mode gpu-5mm
-
-# C. Machine-readable JSON for AI Agents (returns image_path + verdict + physics telemetry)
-check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm --json
-
-# D. List all 19 canonical slugs (+ 35 textbook aliases) & available 5mm backends
-check-garment --list
+check-garment --bench
 ```
 
 Standalone script fallback (works anywhere by copying this skill folder):
