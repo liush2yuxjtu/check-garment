@@ -1,0 +1,80 @@
+"""Offline single-file HTML baker & Atelier Lite Viewer plugin injector."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from .catalog import resolve_slug
+
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+
+
+def bake_standalone_html(out_html: Path, structure: str = "flare-sleeve", view: str = "single") -> int:
+    """Bake a 100% standalone, zero-CDN, strict-CSP offline interactive HTML playground."""
+    slug = resolve_slug(structure)
+    css = (ASSETS_DIR / "lite_pattern_checker_ui.css").read_text(encoding="utf-8")
+    js = (ASSETS_DIR / "lite_pattern_checker_ui.js").read_text(encoding="utf-8")
+
+    html = f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; base-uri 'none'; form-action 'none'" />
+  <title>成衣工坊 · 局部 3D 纸样快验展台</title>
+  <style>
+    html, body {{ margin: 0; padding: 0; width: 100%; }}
+    #lite-pattern-checker-root {{ width: 100%; height: 640px; }}
+{css}
+  </style>
+</head>
+<body>
+  <div id="lite-pattern-checker-root" class="lpc-root" data-structure="{slug}" data-view="{view}"></div>
+  <script>
+    (function fitTopWindow() {{
+      if (window.self !== window.top) return;
+      var root = document.getElementById('lite-pattern-checker-root');
+      var sync = function () {{ root.style.height = Math.max(620, window.innerHeight) + 'px'; }};
+      sync();
+      window.addEventListener('resize', sync);
+    }})();
+  </script>
+  <script id="lite-3d-pattern-checker-js">
+{js}
+  </script>
+</body>
+</html>
+"""
+    out_html.parent.mkdir(parents=True, exist_ok=True)
+    out_html.write_text(html, encoding="utf-8")
+    return out_html.stat().st_size
+
+
+def inject_into_lite_viewer(base_html: Path, out_html: Path) -> int:
+    """Idempotently bake the Lite 3D Pattern Checker plugin into an existing Lite Viewer HTML."""
+    if not base_html.exists():
+        raise FileNotFoundError(f"Base Lite Viewer HTML not found: {base_html}")
+    css = (ASSETS_DIR / "lite_pattern_checker_ui.css").read_text(encoding="utf-8")
+    js = (ASSETS_DIR / "lite_pattern_checker_ui.js").read_text(encoding="utf-8")
+    source = base_html.read_text(encoding="utf-8")
+
+    marker_start = "<!-- LITE-3D-PATTERN-CHECKER-PLUGIN-START -->"
+    marker_end = "<!-- LITE-3D-PATTERN-CHECKER-PLUGIN-END -->"
+    if marker_start in source and marker_end in source:
+        head, rest = source.split(marker_start, 1)
+        _, tail = rest.split(marker_end, 1)
+        source = head.rstrip("\n") + tail.lstrip("\n")
+
+    injection = (
+        f"\n{marker_start}\n"
+        f"<style id=\"lite-3d-pattern-checker-css\">\n{css}\n</style>\n"
+        f"<script id=\"lite-3d-pattern-checker-js\">\n{js}\n</script>\n"
+        f"{marker_end}\n"
+    )
+    if "</body>" not in source:
+        raise ValueError("Base HTML missing </body> tag")
+
+    baked = source.replace("</body>", f"{injection}</body>", 1)
+    out_html.parent.mkdir(parents=True, exist_ok=True)
+    out_html.write_text(baked, encoding="utf-8")
+    return out_html.stat().st_size
