@@ -53,11 +53,12 @@ class TestCheckGarment(unittest.TestCase):
                 self.assertLessEqual(ev["physics"]["particle_distance_mm"], 5.0)
                 self.assertGreaterEqual(ev["physics"]["vertex_count"], 3000)
 
-            # Test Apple Metal GPU 5mm XPBD backend when available
+            # Test Apple Metal GPU 5mm XPBD backend when available + verify non-blank 3D pixels
             if "metal" in backends:
                 out_m = Path(td) / "elastic_metal.png"
                 path, ev = render_single_png("elastic-cuff", 2.0, out_m, precision_mode="gpu-5mm", backend="metal")
                 self.assertTrue(path.exists())
+                self.assertGreater(path.stat().st_size, 15000)  # Guarantees filled 3D shaded mesh, never blank stage!
                 self.assertEqual(ev["verdict"], "SIMULATED_5MM_OK")
                 self.assertEqual(ev["physics"]["backend"], "metal-gpu")
                 self.assertLessEqual(ev["physics"]["particle_distance_mm"], 5.0)

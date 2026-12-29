@@ -27,7 +27,8 @@ from typing import Sequence
 from . import __version__
 from .baker import bake_standalone_html, inject_into_lite_viewer
 from .catalog import ALL_ALIASES, STRETCH_PROFILES, STRUCTURES, resolve_slug, run_sweep
-from .physics_5mm import detect_available_backends
+from .geometry import build_local_mesh
+from .physics_5mm import benchmark_batch_metal, detect_available_backends, simulate_mesh_5mm
 from .renderer import render_single_png, render_sweep_png
 
 
@@ -112,12 +113,13 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--name", "-n", help="Garment structure slug (e.g. flare-sleeve, elastic-cuff, trouser-crotch, evening-qipao)")
     ap.add_argument("--args", "-a", default="", help="Numeric parameter or comma-separated sweep values (e.g. 2.2 or 1.5,1.8,2.2,3.0)")
     ap.add_argument("--mode", "-m", default="quick", help="Precision mode: 'quick' (CPU fast ~15mm) or 'gpu-5mm' (GPU/WASM <=5mm XPBD physics)")
-    ap.add_argument("--backend", "-b", default="auto", choices=["auto", "metal", "wasm", "cpu"], help="5mm solver backend when --mode gpu-5mm")
+    ap.add_argument("--backend", "-b", default="auto", choices=["auto", "metal", "native", "wasm", "cpu"], help="5mm solver backend when --mode gpu-5mm")
     ap.add_argument("--stretch", "-s", default="non_stretch", choices=list(STRETCH_PROFILES), help="Fabric stretch tier")
     ap.add_argument("--out", "-o", type=Path, default=None, help="Output PNG path")
     ap.add_argument("--has-elastic", action="store_true", help="Enable elastic shirring band tension (escalates in quick, simulates in gpu-5mm)")
     ap.add_argument("--json", action="store_true", help="Emit structured JSON output only")
     ap.add_argument("--list", action="store_true", help="List all supported garment slugs & available 5mm backends")
+    ap.add_argument("--bench", action="store_true", help="Run real local speed benchmark across CPU Quick, Native C11, Rust WASM, and Apple Metal GPU")
     ap.add_argument("--bake", type=Path, default=None, help="Bake offline interactive HTML playground (with embedded WASM + WebGPU)")
     ap.add_argument("--view", default="single", choices=["single", "sweep"], help="Initial view when baking standalone HTML")
     ap.add_argument("--precision", default="quick", choices=["quick", "gpu-5mm"], help="Initial precision mode when baking standalone HTML")
@@ -136,6 +138,49 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if ns.list:
         return _print_list(ns.json)
+
+    if ns.bench:
+        import time
+        mesh_5mm = build_local_mesh("elastic-cuff", 2.0, "non_stretch", precision="gpu-5mm")
+        avail = detect_available_backends()
+        res_map: dict[str, Any] = {"version": __version__, "vertices_5mm": len(mesh_5mm["vertices"]), "available_backends": avail}
+        # Quick PNG render (warm)
+        tmp_png = Path(tempfile.gettempdir()) / "check-garment" / "_bench.png"
+        render_single_png("flare-sleeve", 2.2, tmp_png, precision_mode="quick")
+        t0 = time.perf_counter()
+        for _ in range(5):
+            render_single_png("flare-sleeve", 2.2, tmp_png, precision_mode="quick")
+        res_map["quick_full_png_ms"] = round((time.perf_counter() - t0) * 1000 / 5, 2)
+        if "metal" in avail:
+            simulate_mesh_5mm(mesh_5mm, 2.0, backend="metal")
+            t0 = time.perf_counter()
+            for _ in range(10):
+                _, pm = simulate_mesh_5mm(mesh_5mm, 2.0, backend="metal")
+            res_map["metal_single_wall_ms"] = round((time.perf_counter() - t0) * 1000 / 10, 2)
+            res_map["metal_single_gpu_ms"] = pm["solve_ms"]
+            res_map["metal_batch_64"] = benchmark_batch_metal(mesh_5mm, batch_n=64)
+            t0 = time.perf_counter()
+            for _ in range(5):
+                render_single_png("elastic-cuff", 2.0, tmp_png, precision_mode="gpu-5mm", backend="metal")
+            res_map["gpu5mm_full_png_ms"] = round((time.perf_counter() - t0) * 1000 / 5, 2)
+        if "native" in avail:
+            t0 = time.perf_counter()
+            for _ in range(10):
+                _, pm = simulate_mesh_5mm(mesh_5mm, 2.0, backend="native")
+            res_map["native_c11_5mm_ms"] = round((time.perf_counter() - t0) * 1000 / 10, 2)
+        if ns.json:
+            print(json.dumps(res_map, ensure_ascii=False, indent=2))
+        else:
+            print(f"check-garment v{__version__} Real Hardware Benchmark ({len(mesh_5mm['vertices'])} verts <=5mm)")
+            print(f"  CPU Quick full 2D+3D PNG:       {res_map['quick_full_png_ms']:.2f} ms")
+            if "gpu5mm_full_png_ms" in res_map:
+                print(f"  Metal GPU 5mm full 2D+3D PNG:   {res_map['gpu5mm_full_png_ms']:.2f} ms (GPU kernel {res_map['metal_single_gpu_ms']:.2f} ms)")
+            if "native_c11_5mm_ms" in res_map:
+                print(f"  Native C11 SIMD 5mm solve:      {res_map['native_c11_5mm_ms']:.2f} ms")
+            if res_map.get("metal_batch_64"):
+                b = res_map["metal_batch_64"]
+                print(f"  Metal GPU 64-garment batch:     {b['total_gpu_ms']:.2f} ms total -> {b['ms_per_garment']:.3f} ms/garment ({b['garments_per_sec']:.0f} garments/s)")
+        return 0
 
     if ns.bake is not None:
         if ns.base_lite_viewer is not None:

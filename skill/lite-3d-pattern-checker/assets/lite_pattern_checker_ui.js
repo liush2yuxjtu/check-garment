@@ -206,6 +206,14 @@
     webgpuRelaxPipe: null,
     webgpuRenderPipe: null,
     webgpuReady: false,
+    webgpuCamBuf: null,
+    webgpuBindGroup: null,
+    webgpuDepthTex: null,
+    webgpuDepthW: 0,
+    webgpuDepthH: 0,
+    webgpuVertBuf: null,
+    webgpuVertCap: 0,
+    wasmMeshSynced: false,
     lastTelemetry: {
       precisionMode: 'quick',
       activeBackend: 'cpu-quick',
@@ -304,9 +312,16 @@
     const elasticRatio = slug === 'elastic-cuff' ? Math.max(1.3, val) : 0.0;
     const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const n = ex.simulate_xpbd_5mm(mesh.nu, mesh.nv, wrapU, 72, gravity, mesh.stretch.stiff, elasticRatio, 0.72);
+    const n = ex.simulate_xpbd_5mm(mesh.nu, mesh.nv, wrapU, 36, gravity, mesh.stretch.stiff, elasticRatio, 0.72);
     const solveMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
     if (n !== count) return null;
+
+    // Upload quad flags into WASM so render_rgba_zbuf can rasterize directly from WASM memory in 0.57ms!
+    if (ex.get_flags_ptr) {
+      const flgView = new Uint8Array(mem, ex.get_flags_ptr(), mesh.quads.length);
+      for (let q = 0; q < mesh.quads.length; q += 1) flgView[q] = mesh.quads[q][6] || 0;
+    }
+    runtime.wasmMeshSynced = true;
 
     const met = new Float32Array(mem, ex.get_metrics_ptr(), 4);
     const strainView = new Float32Array(mem, ex.get_strain_ptr(), count);
@@ -399,7 +414,7 @@
     const wrapU = OPEN_U_SLUGS.has(slug) ? 0 : 1;
     const elasticRatio = slug === 'elastic-cuff' ? Math.max(1.3, val) : 0.0;
     const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
-    const substeps = 72;
+    const substeps = 36;
     const wg = Math.ceil(count / 64);
     const uBuf = new ArrayBuffer(48);
     const u32 = new Uint32Array(uBuf);
@@ -1041,37 +1056,96 @@
         }
       }
 
-      const vbuf = dev.createBuffer({ size: triFloats.byteLength, usage: GPUBufferUsage.VERTEX, mappedAtCreation: true });
-      new Float32Array(vbuf.getMappedRange()).set(triFloats);
-      vbuf.unmap();
+      if (!runtime.webgpuVertBuf || runtime.webgpuVertCap < triFloats.byteLength) {
+        if (runtime.webgpuVertBuf) runtime.webgpuVertBuf.destroy();
+        runtime.webgpuVertCap = Math.max(triFloats.byteLength, 65536);
+        runtime.webgpuVertBuf = dev.createBuffer({ size: runtime.webgpuVertCap, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+      }
+      dev.queue.writeBuffer(runtime.webgpuVertBuf, 0, triFloats);
+      if (!runtime.webgpuCamBuf) {
+        runtime.webgpuCamBuf = dev.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+        runtime.webgpuBindGroup = dev.createBindGroup({
+          layout: runtime.webgpuRenderPipe.getBindGroupLayout(0),
+          entries: [{ binding: 0, resource: { buffer: runtime.webgpuCamBuf } }],
+        });
+      }
       const camData = new Float32Array([scaleX, scaleY, midX, midY, cosY, sinY, cosP, sinP]);
-      const cbuf = dev.createBuffer({ size: 32, usage: GPUBufferUsage.UNIFORM, mappedAtCreation: true });
-      new Float32Array(cbuf.getMappedRange()).set(camData);
-      cbuf.unmap();
-      const depthTex = dev.createTexture({ size: [w, h], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
-      const bg = dev.createBindGroup({
-        layout: runtime.webgpuRenderPipe.getBindGroupLayout(0),
-        entries: [{ binding: 0, resource: { buffer: cbuf } }],
-      });
+      dev.queue.writeBuffer(runtime.webgpuCamBuf, 0, camData);
+      if (!runtime.webgpuDepthTex || runtime.webgpuDepthW !== w || runtime.webgpuDepthH !== h) {
+        if (runtime.webgpuDepthTex) runtime.webgpuDepthTex.destroy();
+        runtime.webgpuDepthTex = dev.createTexture({ size: [w, h], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT });
+        runtime.webgpuDepthW = w; runtime.webgpuDepthH = h;
+      }
       const enc = dev.createCommandEncoder();
       const pass = enc.beginRenderPass({
         colorAttachments: [{ view: ctx.getCurrentTexture().createView(), loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } }],
-        depthStencilAttachment: { view: depthTex.createView(), depthClearValue: 1.0, depthLoadOp: 'clear', depthStoreOp: 'store' },
+        depthStencilAttachment: { view: runtime.webgpuDepthTex.createView(), depthClearValue: 1.0, depthLoadOp: 'clear', depthStoreOp: 'store' },
       });
       pass.setPipeline(runtime.webgpuRenderPipe);
-      pass.setBindGroup(0, bg);
-      pass.setVertexBuffer(0, vbuf);
+      pass.setBindGroup(0, runtime.webgpuBindGroup);
+      pass.setVertexBuffer(0, runtime.webgpuVertBuf);
       pass.draw(mesh.quads.length * 6);
       pass.end();
       dev.queue.submit([enc.finish()]);
-      vbuf.destroy(); cbuf.destroy(); depthTex.destroy();
       return true;
     } catch (_e) {
       return false;
     }
   }
 
+  function renderMeshWithWasmZBuf(canvas, mesh, cam, opts) {
+    if (!runtime.wasmReady || !runtime.wasmExports || !runtime.wasmExports.render_rgba_zbuf) return false;
+    const ex = runtime.wasmExports;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(120, Math.min(960, Math.round(rect.width)));
+    const h = Math.max(120, Math.min(640, Math.round(rect.height)));
+    if (w * h > ex.get_max_pixels()) return false;
+    const count = mesh.vertices.length;
+    if (count > ex.get_max_verts()) return false;
+
+    const mem = ex.memory.buffer;
+    const posView = new Float32Array(mem, ex.get_pos_ptr(), count * 3);
+    for (let i = 0; i < count; i += 1) {
+      posView[i * 3] = mesh.vertices[i][0];
+      posView[i * 3 + 1] = mesh.vertices[i][1];
+      posView[i * 3 + 2] = mesh.vertices[i][2];
+    }
+    const flgView = new Uint8Array(mem, ex.get_flags_ptr(), mesh.quads.length);
+    for (let q = 0; q < mesh.quads.length; q += 1) flgView[q] = mesh.quads[q][6] || 0;
+    if (mesh.strain) {
+      const stView = new Float32Array(mem, ex.get_strain_ptr(), count);
+      stView.set(mesh.strain);
+    }
+
+    const frontBase = hexToRgb(opts && opts.rejected ? '#E7DADA' : mesh.stretch.fill);
+    const backBase = hexToRgb(opts && opts.rejected ? '#CCB8B8' : mesh.stretch.back);
+    const fillFrac = opts && opts.compact ? 0.64 : 0.72;
+    const npix = ex.render_rgba_zbuf(
+      w, h, mesh.nu, mesh.nv,
+      Math.cos(cam.yaw), Math.sin(cam.yaw), Math.cos(cam.pitch), Math.sin(cam.pitch),
+      cam.zoom || 1.0, fillFrac,
+      frontBase[0], frontBase[1], frontBase[2],
+      backBase[0], backBase[1], backBase[2],
+      opts && opts.rejected ? 1 : 0,
+      mesh.strain ? 1 : 0,
+    );
+    if (!npix) return false;
+
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const rgba = new Uint8ClampedArray(mem, ex.get_rgba_ptr(), w * h * 4);
+    ctx.putImageData(new ImageData(rgba, w, h), 0, 0);
+    return true;
+  }
+
   function renderMeshToCanvas(canvas, mesh, cam, opts) {
+    /* Use compiled WASM Z-buffer rasterizer (~0.57ms, ~79x faster) for dense 5mm meshes when WebGPU is absent */
+    if (mesh.precisionMode === 'gpu-5mm' && !(opts && opts.structure === 'elastic-cuff' && !mesh.strain)) {
+      if (renderMeshWithWasmZBuf(canvas, mesh, cam, opts)) return;
+    }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(120, Math.round(rect.width));
