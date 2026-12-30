@@ -39,3 +39,23 @@ Version 0.8 replaces `--guide-mm` with `measure`. Remove the target argument and
 Use `check-garment --kind sample --json` to find 80 adjustable component studies. Set width and height in mm with `--item P05-03 --settings '{"measurements":{"width":145,"height":180}}' --pattern-out pocket.json`. The studies include local details and trims. Preserve their notes and zero seam allowance. Use `--kind inspection` to see the 47 record forms. For all 184 crafts read `--item ID --json` first. Supply the listed units with `--measure`. Report missing readings as unverified. A record check cannot certify fit or product safety.
 
 For named garment examples, FreeSewing drawings, textbook indexes and offline HTML, see [optional previews](references/optional-previews.md) in the full distribution.
+
+## Whole-garment drape comparison
+
+Use `sloper-3d` in the full distribution to compare ten bundled FreeSewing 4.11.0 designs on the standing 165 cm mannequin. Drafting uses Node.js with the bundled FreeSewing engine. `--list` and the exported viewer work without Node.js.
+
+```bash
+check-garment sloper-3d --list
+check-garment sloper-3d --list --erp-tier 2
+check-garment sloper-3d --sloper '船领抽褶长裙' --fabric 01_chiffon_sheer \
+  --erp-tier 4 --grain-deg 0 --out dress.png --glb-out dress.glb \
+  --mesh-out dress-mesh.json --html-out dress.html > dress-metrics.json
+```
+
+The command matches a Chinese or English garment title to a representative design. Stock filtering uses `4` (none), `3` (slight), `2` (medium), and `1` (high). Each of the 15 presets defaults to its most common stock tier. Explicit tier overrides simulate that setting. Read `erp_tier_in_stock` to check the pairing against the stock catalog.
+
+Open the PNG to inspect the front, 45° side, back, and drafted net pieces. The GLB contains the mannequin and garment with material opacity. The mesh JSON contains triangles, normals, strain estimates, and piece assignments in a Y-up coordinate system. The stdout contract `check_garment.sloper3d.v1` reports hem width and vertical drop in cm. Drape ratio measures how much narrower the projected hem is than the flat-laid hem. Compare the same sloper, view, and tier when isolating fabric or grain.
+
+Open the HTML file directly. Drag to orbit or use the arrow keys. Choose a sloper, an ERP tier, one of 15 fabrics, and 0° or 45° grain. Use **Catalog only** to narrow the fabric choices to documented stock for the selected tier. Use **Wind** and **Poke** to perturb the settled drape. The viewer requires no network.
+
+Read `limitations` with the metrics. The representative welded shell uses a static comparative drape model. Its `fit_verified` value is always `false`.

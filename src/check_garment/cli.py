@@ -24,7 +24,7 @@ Exit codes:
   2  Invalid input or unreadable pattern (error on stderr)."""
 
 
-def _top_help(has_sloper: bool) -> str:
+def _top_help(has_sloper: bool, has_sloper_3d: bool = False) -> str:
     lines = [
         "check-garment — atomic garment & piece estimation CLI for agents.",
         "",
@@ -39,6 +39,8 @@ def _top_help(has_sloper: bool) -> str:
     ]
     if has_sloper:
         lines.append("  sloper   List or evaluate similar garment slopers (rough size / outline / export).")
+    if has_sloper_3d:
+        lines.append("  sloper-3d   Compare fabric drape on FreeSewing slopers (PNG / GLB / JSON / HTML).")
     lines.extend([
         "  pieces   List pattern pieces and net bounding sizes from a pattern file.",
         "  measure  Measure one isolated piece or local structure with optional 5mm physics.",
@@ -59,6 +61,12 @@ def _top_help(has_sloper: bool) -> str:
             '    "fit_verified": false,',
             '    "limitations": string[]',
             "  }",
+            "",
+        ])
+    if has_sloper_3d:
+        lines.extend([
+            '  sloper-3d -> { "contract": "check_garment.sloper3d.v1", ... }',
+            '  sloper-3d --list -> { "contract": "check_garment.sloper3d.list.v1", ... }',
             "",
         ])
     lines.extend([
@@ -120,8 +128,9 @@ def _pieces(argv):
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     has_sloper = Path(__file__).with_name("sloper.py").is_file() and Path(__file__).with_name("wardrobe.py").is_file()
+    has_sloper_3d = Path(__file__).with_name("sloper_3d.py").is_file()
     if not args or args in (["--help"], ["-h"]):
-        print(_top_help(has_sloper))
+        print(_top_help(has_sloper, has_sloper_3d))
         if Path(__file__).with_name("atlas.py").is_file():
             print("  check-garment --atlas --json  (garments, pieces, samples, crafts and books)\n"
                   "  check-garment --kind sample --search NAME --json\n"
@@ -138,6 +147,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 raise ValueError("Sloper catalog is not bundled in this minimal agent package.")
             from .sloper import sloper_cli
             return sloper_cli(args[1:])
+        if args[0] == "sloper-3d":
+            if not has_sloper_3d:
+                raise ValueError("3D slopers are available in the full distribution.")
+            from .sloper_3d import sloper_3d_cli
+            return sloper_3d_cli(args[1:])
         if args[0] == "pieces":
             return _pieces(args[1:])
         if args[0] == "measure":
