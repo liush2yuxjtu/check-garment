@@ -1,108 +1,62 @@
 ---
 name: changelog-ship
-description: Draft, audit, or ship a verified CHANGELOG.md (and optional public /changelog web copy) directly from GitHub origin/main activity and real git diffs in Asia/Shanghai day boundaries, following templates/CHANGELOG.template.md with clean UX/DX/AX storytelling, zero dev-artifact bloat, clean-worktree safe shipping, and remote readback verification. Use when the user asks to "write changelog", "ship changelog", "changelog draft", "更新日志", "发版日志", or "$changelog-ship".
+description: 按北京时间起草、核查或发布每日更新日志。按用户、开发者和 Agent 拆分三份简体中文日志。适用于更新日志、发版日志、旧日志拆分及去除日志中的开发痕迹。Use for daily release notes, changelog drafts, audits and shipping from GitHub main.
 ---
 
-# Changelog Ship (`changelog-ship`)
+# 每日更新日志
 
-Produce crisp, human-readable, zero-fluff changelogs modeled strictly on [`templates/CHANGELOG.template.md`](templates/CHANGELOG.template.md) and anchored to what actually landed on `origin/main`—never to commit author timestamps, never to unmerged drafts, never cluttered with raw developer artifacts, and never mutating dirty parallel working trees.
+让读者一眼看出当天能做什么。把证据留给维护者核对。
 
-## Modes
+## 选择范围
 
-1. **`draft` (Read-Only)**:
-   - Audit `origin/main` changes for the requested `Asia/Shanghai` date window (default: today `00:00` to now, or user-specified date range).
-   - Optionally cross-check active T3 threads in the same project to separate **已合入 `main`** vs. **进行中 / 本地未合入 / 卡点** (citing verbatim T3 `link`s).
-   - Post the Markdown draft in chat only. Do NOT modify files, Git refs, or push.
-2. **`ship` (Default Publish to `origin/main`)**:
-   - Audit `origin/main` for the target complete `Asia/Shanghai` calendar day(s) (default: the most recently completed Beijing day, or today / requested range when the user invokes `ship` manually).
-   - Write or update `CHANGELOG.md` on `origin/main` using a clean checkout/worktree, push ONLY `CHANGELOG.md` without force, and verify remote SHA + byte-for-byte content readback.
-   - Forbidden in `ship`: `git stash`, `git reset --hard`, `git push --force`, creating branches/PRs/issues/tags/GitHub Releases, or triggering deployments.
-3. **`web` (Optional Public `/changelog` Copy Filter)**:
-   - When updating user-facing web changelogs (e.g. `site/changelog/` or `changelog.js`), strip all internal developer jargon (`Playwright`, `f(t)`, `TLC`, `OAuth`, `SHA-256`, `JSON`, internal model names, internal SKU/preset codes, latency ms, USD cost) and lead with user-visible visuals/videos plus at most 3 plain-language value bullets per release.
+- 用户要草稿或审查时只读。默认在对话里交付。用户指定草稿目录时只写入该目录。不要更新 Git 引用。
+- 明确的草稿、审查和写入范围优先。用户要求发布或单独调用 `$changelog-ship` 时按现有授权发布到目标仓库的 `origin/main`。不要扩大仓库或文件范围。
+- 优先采用用户指定的日期。手动调用默认覆盖北京时间今天至当前时刻。例行任务未指定日期时采用上一个完整自然日。
+- 用户只要网站文案时只提取用户能看到的变化。每个版本最多写三个要点。单独核对上线状态。
 
----
+## 核对事实
 
-## Step 1 — Establish Ground Truth on `origin/main`
+1. 核对 `git remote get-url origin`。发布模式先执行 `git fetch origin main`。
+2. 在仓库根目录运行 `python3 <技能目录>/scripts/landings.py --start YYYY-MM-DD --end YYYY-MM-DD`。脚本分页查询 GitHub Activity API。它按北京时间列出要复核的入库范围。它不改动仓库。使用离线样本时直接读取给定活动和差异。
+3. 逐段查看 `git diff <before> <after>`。首次建仓时对照空树。即使提交列表为空也要检查合并时的手工修改。不要从标题推断功能。
+4. 按功能合并当天的重复改动。排除当天已撤销的功能。跳过未合入草稿。忽略仅修改日志的提交。混合提交仍需核对实际功能。
+5. 日期依据是 GitHub 记录的入库时间。不要用作者日期或提交日期代替。活动缺页或本地缺对象时先补查。仍缺证据时在交付说明中标记未验证。不要据此断言没有变化或发布猜测。
+6. 在对话或临时记录中保留日期、源提交和差异的对应关系。把上线状态、核对结果和提交链接放在交付说明中。
 
-1. Resolve target repo path and GitHub `owner/repo` from `git remote get-url origin`.
-2. Determine the exact `Asia/Shanghai` (`+08:00`) date window. If running late or covering an explicit range (e.g., bootstrap of a repo's first `CHANGELOG.md`), state the exact covered dates explicitly.
-3. Run `git fetch origin main` (read-only against local working tree).
-4. Query GitHub Branch Activity API first to obtain **actual branch-landing timestamps** and `before`/`after` SHAs (do NOT rely on `authorDate` or `committerDate` alone):
-   ```bash
-   gh api "repos/<owner>/<repo>/activity?ref=refs/heads/main&per_page=100" --paginate
-   ```
-   - Group events by `Asia/Shanghai` calendar day of `timestamp` (when commits actually entered `refs/heads/main`).
-   - If the GitHub Activity API is unavailable, truncated, or lacks older days in a backfill range, explicitly record the fallback/evidence gap; never silently substitute author timestamps as landing proof, and never report missing evidence as "no changes".
-5. Verify remote `HEAD`, commit reachability from `origin/main`, deduplicate merges and repeated pushes, and **exclude** prior `CHANGELOG.md`-only release commits.
-6. Inspect actual `git diff <before>..<after>` (file stats, key modules, docs, skills, scripts) — never summarize solely from commit titles.
+## 按读者选内容
 
----
+每个仓库根目录只用以下三份日志。打开对应模板。沿用标题和相对导航。用真实日期与事实替换示例。保留产品名称的惯用拼写。
 
-## Step 2 — Follow `templates/CHANGELOG.template.md` With Zero Dev-Artifact Bloat
+- [用户版](templates/CHANGELOG.template.md) → `CHANGELOG.md`。这是 UX 版。写用户能完成的任务和影响选择的限制。保留界面名称与有用的数量或单位。
+- [开发者版](templates/CHANGELOG.DX.template.md) → `CHANGELOG.DX.md`。写开发者怎样接入、维护或排查问题。优先写可观察的效果和兼容边界。
+- [Agent 版](templates/CHANGELOG.AX.template.md) → `CHANGELOG.AX.md`。写 Agent 何时可以行动。写清所需输入与结果含义。证据给出停止条件时要单列小标题。写出触发条件和具体处理办法。不要让读者从正常流程反推限制。
 
-1. **Always start from [`templates/CHANGELOG.template.md`](templates/CHANGELOG.template.md)** (canonical reference: `boat-cloandstyle3d/products/pattern-search/CHANGELOG.md`):
-   - **File header**: Exact 3-line intro stating timezone (`Asia/Shanghai`), `origin/main` + GitHub Activity API source, and UX / DX / AX structure.
-   - **Entry headings (reverse-chronological, only days/items with non-changelog commits)**:
-     - Default workday mode: `## YYYY-MM-DD（周X · N 次提交）`
-     - Explicit commit-hash index mode (only when the user asks to index by commit hash): `## <short_sha>（YYYY-MM-DD · <简短功能标题>）`
-   - **Baseline line**: Single line directly below the heading:
-     - `基线范围：[提交对比 `<before_7>...<after_7>`](https://github.com/<owner>/<repo>/compare/<before_10>...<after_10>)。` (or `[初始基线 `<sha_7>`](https://github.com/<owner>/<repo>/commit/<sha_10>)。` for the first entry).
-   - **Three lenses (omit any empty subsection)**:
-     - `### UX · 用户体验`: What designers, pattern makers, reviewers, or human teammates can now accomplish that used to block or slow them down. Write in plain human language—NO internal function names, math formulas, file-format parsing internals, byte/line counts, or low-level browser APIs (`CSP`, `Base64`, `putImageData`, `SIMD128`, etc.).
-     - `### DX · 开发者体验`: How human engineers and maintainers build, debug, verify (`$verify`), deploy, secure, and maintain the repo more cleanly. Mention only meaningful user/dev entry points, not exhaustive file inventories.
-     - `### AX · Agent 体验（Agent as Developer / Agent as User）`: Explicitly cover **Agent as User** and **Agent as Developer** as concise, scannable bullets.
-   - **Commit list (`### 提交清单`)**: Clickable GitHub per-commit short-SHA links with verbatim commit subjects for every deduplicated non-merge commit.
-   - **Deployment lag (only when applicable)**: Add `### 已合入 main，待部署` stating live deployed SHA vs. `origin/main` SHA.
-   - **Footer (`## 验收`)**: Keep the exact clean 3-line verification footer at the end of the file, updated to the full covered date/commit range whenever new entries are added.
-2. **Real-Changelog Density & Zero Dev-Artifact Guardrails**:
-   - **Keep bullets crisp and scannable**: Aim for **1–2 bullets per subsection** and roughly **50–120 Chinese characters per bullet** (like `products/pattern-search/CHANGELOG.md` and `atelier-gate/CHANGELOG.md`). Never turn a changelog entry into a 250-character technical essay.
-   - **Forbidden dev-artifact clutter inside `CHANGELOG.md`**:
-     - Do NOT insert raw HTML anchor tags (`<a id="..."></a>`) or decorative `---` horizontal rules between entries.
-     - Do NOT add top-of-file diff-stat summary tables (`44 文件 (+3,236 / -10,159)`), `Activity API push` second-level timestamps inside headings, or `### 核心功能模块改动` file/line/byte dump sections.
-     - Do NOT dump internal audit caveats (`本轮未重测，标为未验证`) inside `UX` bullets—keep unverified runtime notes in the single clean `## 验收` footer.
-   - **Natural story writing**: Tell a clear before-vs-after story in crisp Simplified Chinese and active voice. Keep CLI flags, filenames, and proper nouns verbatim only where readers actually invoke them. Clearly distinguish shipped product features from prototypes or internal tools, and omit in-progress/unmerged work.
-3. **Preserve Existing History Byte-for-Byte**:
-   - When `CHANGELOG.md` already exists, preserve all earlier entry sections verbatim (byte-for-byte) unless the user explicitly asks to tidy/reformat historical entries.
-   - Update or insert ONLY the target section(s) plus the covered date/count line in `## 验收`, ensuring zero duplicate headings.
-   - If the target date has zero substantive changes beyond prior changelog commits, skip committing (in `draft`, output `今日暂无新增变更`).
+`CHANGELOG.UX.md` 指用户版。不要创建第四份文件。使用标准拼写 `CHANGELOG.DX.md`。已有别名或拼错的文件时先检查内容和引用。不要擅自覆盖或删除。
 
----
+同一功能可影响多类读者。按读者分别描述实际收益。不要复制同一句话。某类读者没有变化时跳过该日期。首次拆分时可以为暂无内容的版本只保留标题和导航。不要添加空日期或“暂无变化”。
 
-## Step 3 — Safe Shipping Without Touching Dirty Worktrees (`ship` Mode)
+## 中文写法
 
-1. Check `git status --porcelain` in the main repository checkout.
-2. **If the main checkout has ANY uncommitted, untracked, or parallel work** (or is not on `main`):
-   - **Preserve it untouched.** Do NOT run `git stash` or `git reset`.
-   - Create an isolated temporary worktree directly at `origin/main`:
-     ```bash
-     WORKTREE_DIR=$(mktemp -d /tmp/changelog-ship-XXXXXX)
-     git -C "<repo>" worktree add --detach "$WORKTREE_DIR" origin/main
-     ```
-   - Write `CHANGELOG.md` inside `$WORKTREE_DIR`, verify UTF-8 encoding and single trailing LF, and verify `git status --short` shows ONLY `CHANGELOG.md`.
-   - Re-fetch `origin main` right before committing/pushing. If `origin/main` advanced in the meantime, recompute safely on the new `origin/main` (or abort and report if unsafe).
-   - Commit ONLY `CHANGELOG.md` (`docs(changelog): update CHANGELOG.md for YYYY-MM-DD`) and push directly to `origin/main` without force:
-     ```bash
-     git -C "$WORKTREE_DIR" push origin HEAD:refs/heads/main
-     ```
-   - Always remove the temporary worktree afterward:
-     ```bash
-     git -C "<repo>" worktree remove --force "$WORKTREE_DIR"
-     ```
-3. **If the main checkout is clean and on `main`**:
-   - Fast-forward `git merge --ff-only origin/main`, write `CHANGELOG.md`, commit ONLY `CHANGELOG.md`, re-fetch, and `git push origin main`.
-   - After pushing via a temp worktree, do NOT force-reset a dirty main checkout; report both local `HEAD` and remote `origin/main` tips clearly.
+采用中文 ASD-STE100。每句只写一个主要意思。让用户、开发者、Agent 或实际工具担任主语。用主动语态。给同一对象固定一个名称。
 
----
+- 用 `## YYYY-MM-DD` 按日期倒序排列。用 `###` 标出任务或条件。不同条件分开写。每条用 `- ` 开头。每条只写一句。用句号结束。
+- 避免用逗号、分号或“且”串联动作。优先保留新结果和关键限制。删掉只说点击或选择的步骤。短句也要有信息。
+- 三份正文都省去开发痕迹。删除提交哈希、提交计数、基线、对比链接、原始提交标题、文件路径、代码、命令、参数、内部字段、工单、模型代号、验收段和发布流水账。只保留模板的相对导航。产品名、公开格式和关键业务数字可以保留。
+- 把示例留在能据此行动的版本里。写明目标值、实际结果和单位。区分建议与实际执行。不要把局部检查写成整体通过。
 
-## Step 4 — Mandatory Pre-Push & Post-Push Readback Verification
+## 迁移与日常更新
 
-1. **Pre-commit readback**:
-   - Read back the full target section of `CHANGELOG.md`.
-   - Confirm UTF-8 encoding, single trailing LF, zero duplicate headings, zero HTML anchor / diff-stat / file-dump artifacts, intact historical sections, and every bullet backed by real `git diff` + SHA evidence.
-2. **Post-push readback**:
-   - Run `git fetch origin main` and compare local pushed SHA against `git rev-parse origin/main`.
-   - Fetch the remote `CHANGELOG.md` via `gh api repos/<owner>/<repo>/contents/CHANGELOG.md?ref=main` (or `git show origin/main:CHANGELOG.md`) and compare SHA-256 byte-for-byte with the written file.
-   - Verify the pushed commit touched ONLY `CHANGELOG.md` (`git show --stat --oneline <sha>`).
-3. **Structured Handoff Report**:
-   - Follow Chinese ASD-STE100 format: single result sentence → 已完成事项与验收（含 `保留项 / 排除项 / 用途 / 格式依据` 与分行 `读回 → 比对 → 验收结果`）→ 取舍和分诊 → 待核对项（明确标出任何 `未验证` 的运行时/部署项）.
-   - Include clickable remote commit/file links (`https://github.com/<owner>/<repo>/blob/<sha>/CHANGELOG.md` and compare range `https://github.com/<owner>/<repo>/compare/<before>...<after>`).
+1. 迁移旧版时先核对全部历史日期。保留有依据的功能、限制和单位。按读者重写原来混排的内容。不要把旧的开发记录搬到开发者版。
+2. 日常更新只合并目标日的条目。保留其他日期的原文和顺序。同日重跑时按当天完整证据去重。没有新增事实就不产生提交。
+3. 在草稿目录运行 `python3 <技能目录>/scripts/check_changelogs.py .`。日常更新时加 `--previous <原三份日志所在目录> --day YYYY-MM-DD`。每个目标日传一次 `--day`。原目录与草稿目录分开保存。
+4. 逐句对照证据。检查主语、读者、单位和操作边界。逐一核对超出允许范围、资料不足等已有条件是否遗漏。工具只能识别格式问题与常见开发痕迹。它不能判定事实。只读对话草稿直接按上述规则自查。
+
+## 仅在发布模式执行
+
+1. 检查工作区和暂存区。确认本地没有待推送的其他提交。仅当本地 `main` 干净并可快进时才执行 `git merge --ff-only origin/main`。其他情况使用 `git worktree add --detach <临时目录> origin/main`。保留并行改动。
+2. 再次获取主分支。基线推进时重新核对受影响的日期。只暂存三份日志中确有变化的路径。核对暂存清单。运行 `git diff --cached --check`。
+3. 把这批日志作为一个提交。推送前核对父提交仍是远端分支顶端。使用普通 `git push origin HEAD:refs/heads/main`。结果不明时先读回远端。不要盲目重试。
+4. 获取最新远端引用。核对发布提交可达。核对该提交只改了目标日志。用 `git show origin/main:<文件名>` 逐字节比对三份文件。若远端再次推进就另查最新内容。
+5. 仅清理本次创建的临时工作树。向用户提供三份日志和发布提交的链接。分行说明读回、比对和验收结果。单列未验证项。
+
+不要使用 stash、重置、强推、新分支、标签、PR、Release 或部署来发布日志。不要把脚本、证据或技能更新混入日志提交。
