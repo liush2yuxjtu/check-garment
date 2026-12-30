@@ -19,12 +19,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import tempfile
 from pathlib import Path
 from typing import Sequence
 
-from . import __version__
+from . import __version__, wardrobe
 from .baker import bake_standalone_html, inject_into_lite_viewer
 from .catalog import ALL_ALIASES, STRETCH_PROFILES, STRUCTURES, resolve_slug, run_sweep
 from .geometry import build_local_mesh
@@ -61,10 +62,14 @@ def _parse_numbers(raw: str, slug: str) -> list[float]:
     return out or [float(STRUCTURES[slug]["default"])]
 
 
-def _print_list(as_json: bool) -> int:
+def _print_list(as_json: bool, group=None, garments_only=False) -> int:
     backends = detect_available_backends()
     rows = []
     for slug, m in STRUCTURES.items():
+        if group and m["group"] != group and m["group_label"] != group:
+            continue
+        if garments_only and slug not in wardrobe.STYLES:
+            continue
         rows.append(
             {
                 "slug": slug,
@@ -72,6 +77,11 @@ def _print_list(as_json: bool) -> int:
                 "en_label": m["en_label"],
                 "group": m["group"],
                 "param": m["en_param"],
+                "param_label": m["param_label"],
+                "group_label": m["group_label"],
+                "scope": m.get("scope", "local"),
+                "sweep": m["sweep"],
+                **({"measurement": m["measure"], "focus": m["focus"]} if slug in wardrobe.STYLES else {}),
                 "unit": m["unit"],
                 "range": [m["min"], m["max"]],
                 "default": m["default"],
@@ -79,6 +89,8 @@ def _print_list(as_json: bool) -> int:
                 "escalate_in_quick": bool(m["escalate"]),
             }
         )
+    if group and not rows:
+        raise ValueError(f"Unknown group: {group}")
     if as_json:
         print(
             json.dumps(
@@ -88,6 +100,8 @@ def _print_list(as_json: bool) -> int:
                     "available_5mm_backends": backends,
                     "count": len(rows),
                     "aliases": len(ALL_ALIASES),
+                    "garment_count": sum(row["scope"] == "garment" for row in rows),
+                    "groups": list(dict.fromkeys(row["group"] for row in rows)),
                     "structures": rows,
                 },
                 ensure_ascii=False,
@@ -95,38 +109,42 @@ def _print_list(as_json: bool) -> int:
             )
         )
         return 0
-    print(f"check-garment v{__version__} — {len(rows)} canonical 3D structures (+ {len(ALL_ALIASES)} textbook aliases)")
-    print(f"Modes: --mode quick (CPU ~15mm fast) | --mode gpu-5mm (<=5.0mm XPBD; backends: {', '.join(backends)})\n")
-    print(f"{'SLUG':<22} {'RANGE':<14} {'DEFAULT':<9} {'BOOK / ROUTE':<26} {'NAME'}")
+    print(f"check-garment v{__version__} — {len(rows)} canonical 3D structures (+ {len(ALL_ALIASES)} aliases)")
+    print(f"Modes: --mode quick (silhouette or local geometry) | --mode gpu-5mm (<=5.0mm XPBD; backends: {', '.join(backends)})\n")
+    print(f"{'SLUG':<22} {'RANGE':<14} {'DEFAULT':<9} {'PARAMETER':<26} {'NAME'}")
     print("-" * 92)
     for r in rows:
         rng = f"{r['range'][0]:g}..{r['range'][1]:g} {r['unit']}"
         df = f"{r['default']:g} {r['unit']}"
-        print(f"{r['slug']:<22} {rng:<14} {df:<9} {r['book_ref']:<26} {r['label']} ({r['en_label']})")
+        print(f"{r['slug']:<22} {rng:<14} {df:<9} {r['param']:<26} {r['label']} ({r['en_label']})")
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="check-garment",
-        description="Dual-mode local 3D garment pattern checker CLI: CPU Quick (~15mm) + GPU/WASM High-Precision (<=5mm XPBD).",
+        description="Compare 68 garment blocks and 19 local details. 5mm physics applies to a local region only.",
     )
-    ap.add_argument("--name", "-n", help="Garment structure slug (e.g. flare-sleeve, elastic-cuff, trouser-crotch, evening-qipao)")
+    ap.add_argument("--name", "-n", help="Garment or local detail, e.g. trench-coat, 阔腿裤, flare-sleeve")
     ap.add_argument("--input", "-i", type=Path, default=None, help="Custom pattern file (.dxf, ET .prj, CLO .zprj/.zpac, .svg, .json, .csv)")
     ap.add_argument("--piece", "-p", default=None, help="Piece name or index inside --input file (omit for first piece; use --list-pieces to inspect)")
     ap.add_argument("--op", default="auto", choices=["auto", "tube", "drape", "pleat", "elastic"], help="3D transform to apply on --input custom piece")
     ap.add_argument("--list-pieces", action="store_true", help="List all pattern pieces extracted from --input file")
-    ap.add_argument("--args", "-a", default="", help="Numeric parameter or comma-separated sweep values (e.g. 2.2 or 1.5,1.8,2.2,3.0)")
-    ap.add_argument("--mode", "-m", default="quick", help="Precision mode: 'quick' (CPU fast ~15mm) or 'gpu-5mm' (GPU/WASM <=5mm XPBD physics)")
+    ap.add_argument("--args", "-a", default="", help="One value, up to four comma-separated values, or sweep for the preset series")
+    ap.add_argument("--mode", "-m", default="quick", help="Precision mode: 'quick' (silhouette or local geometry) or 'gpu-5mm' (local XPBD patch up to 5mm)")
     ap.add_argument("--backend", "-b", default="auto", choices=["auto", "metal", "native", "wasm", "cpu"], help="5mm solver backend when --mode gpu-5mm")
     ap.add_argument("--stretch", "-s", default="non_stretch", choices=list(STRETCH_PROFILES), help="Fabric stretch tier")
     ap.add_argument("--out", "-o", type=Path, default=None, help="Output PNG path")
     ap.add_argument("--has-elastic", action="store_true", help="Enable elastic shirring band tension (escalates in quick, simulates in gpu-5mm)")
     ap.add_argument("--json", action="store_true", help="Emit structured JSON output only")
     ap.add_argument("--list", action="store_true", help="List all supported garment slugs & available 5mm backends")
+    ap.add_argument("--garments", action="store_true", help="List whole garment blocks only")
+    ap.add_argument("--group", help="List one group, e.g. pants, dresses, tops, outerwear, local")
+    ap.add_argument("--target-cm", type=float, help="Compare against a finished garment measurement. Positive delta = add.")
+    ap.add_argument("--pattern-out", type=Path, help="Write one illustrative net block as re-importable .json (cm)")
     ap.add_argument("--bench", action="store_true", help="Run real local speed benchmark across CPU Quick, Native C11, Rust WASM, and Apple Metal GPU")
     ap.add_argument("--bake", type=Path, default=None, help="Bake offline interactive HTML playground (with embedded WASM + WebGPU)")
-    ap.add_argument("--view", default="single", choices=["single", "sweep"], help="Initial view when baking standalone HTML")
+    ap.add_argument("--view", default=None, choices=["single", "sweep", "gallery"], help="Initial view when baking standalone HTML")
     ap.add_argument("--precision", default="quick", choices=["quick", "gpu-5mm"], help="Initial precision mode when baking standalone HTML")
     ap.add_argument("--base-lite-viewer", type=Path, default=None, help="Existing Atelier Lite Viewer HTML to inject plugin into")
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -134,6 +152,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    try:
+        return _run(argv)
+    except (ValueError, FileNotFoundError) as exc:
+        print(f"check-garment: {exc}", file=sys.stderr)
+        return 2
+
+
+def _run(argv: Sequence[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     if raw_argv and raw_argv[0] == "list":
         raw_argv = ["--list"] + raw_argv[1:]
@@ -141,8 +167,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = build_parser()
     ns = ap.parse_args(raw_argv)
 
-    if ns.list:
-        return _print_list(ns.json)
+    if ns.list or ns.group or ns.garments:
+        return _print_list(ns.json, ns.group, ns.garments)
+    if ns.input is not None and ns.name:
+        raise ValueError("Choose a garment name or an imported piece, not both")
+    if ns.pattern_out is not None or ns.target_cm is not None:
+        if not ns.name or resolve_slug(ns.name) not in wardrobe.STYLES or ns.bake or ns.bench:
+            raise ValueError("--pattern-out and --target-cm require a named garment check")
 
     if ns.bench:
         import time
@@ -192,9 +223,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             size = inject_into_lite_viewer(ns.base_lite_viewer, ns.bake)
             payload = {"mode": "bake_injected", "html_path": str(ns.bake.resolve()), "bytes": size, "embeds": ["webgpu-wgsl", "rust-wasm-5mm", "cpu-quick"]}
         else:
-            slug = resolve_slug(ns.name) if ns.name else "flare-sleeve"
-            size = bake_standalone_html(ns.bake, structure=slug, view=ns.view, precision=ns.precision)
-            payload = {"mode": "bake_standalone", "slug": slug, "precision": ns.precision, "html_path": str(ns.bake.resolve()), "bytes": size, "embeds": ["webgpu-wgsl", "rust-wasm-5mm", "cpu-quick"]}
+            slug = resolve_slug(ns.name) if ns.name else "t-shirt"
+            view = ns.view or ("single" if ns.name else "gallery")
+            size = bake_standalone_html(ns.bake, structure=slug, view=view, precision=ns.precision)
+            payload = {"mode": "bake_standalone", "view": view, "slug": slug, "precision": ns.precision, "html_path": str(ns.bake.resolve()), "bytes": size, "embeds": ["webgpu-wgsl", "rust-wasm-5mm", "cpu-quick"]}
         if ns.json:
             print(json.dumps(payload, ensure_ascii=False, indent=2))
         else:
@@ -251,14 +283,26 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     slug = resolve_slug(ns.name)
     mode = _normalize_mode(ns.mode)
-    vals = _parse_numbers(ns.args, slug)
+    vals = list(STRUCTURES[slug]["sweep"]) if ns.args == "sweep" else _parse_numbers(ns.args, slug)
+    if len(vals) > 4 or not all(math.isfinite(v) for v in vals):
+        raise ValueError("Supply one to four finite values or --args sweep")
+    if ns.pattern_out is not None:
+        if len(vals) != 1 or ns.pattern_out.suffix.lower() != ".json":
+            raise ValueError("--pattern-out needs one measurement and a .json output")
+        if ns.out and ns.pattern_out.resolve() == ns.out.resolve():
+            raise ValueError("Choose separate PNG and net block output paths")
     out_path = ns.out if ns.out is not None else _default_out_path(slug, ns.args or str(vals[0]), mode)
 
     if len(vals) > 1:
         img_path, evals = render_sweep_png(
-            slug, vals, out_path, stretch=ns.stretch, has_elastic=ns.has_elastic, precision_mode=mode, backend=ns.backend
+            slug, vals, out_path, stretch=ns.stretch, has_elastic=ns.has_elastic, precision_mode=mode, backend=ns.backend, target_cm=ns.target_cm
         )
-        sweep = run_sweep(slug, vals, stretch=ns.stretch, has_elastic=ns.has_elastic)
+        sweep = run_sweep(slug, vals, stretch=ns.stretch, has_elastic=ns.has_elastic, target_cm=ns.target_cm)
+        best = sweep["best_candidate"]
+        if slug in wardrobe.STYLES:
+            best = next((c for c in evals if best and c["value"] == best["value"]), None)
+        elif mode == "gpu-5mm" and best is None:
+            best = evals[0]
         status = "OK" if mode == "gpu-5mm" else sweep["status"]
         payload = {
             "contract": "check_garment.v2",
@@ -269,7 +313,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "stretch": ns.stretch,
             "image_path": str(img_path.resolve()),
             "status": status,
-            "best_candidate": evals[0] if (mode == "gpu-5mm" and sweep["best_candidate"] is None) else sweep["best_candidate"],
+            "best_candidate": best,
+            **({"scope": "garment", "fit_verified": False, "target_cm": ns.target_cm} if slug in wardrobe.STYLES else {}),
             "candidates": evals,
         }
         if ns.json:
@@ -277,13 +322,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             print(f"IMAGE: {payload['image_path']}")
             print(f"SLUG:  {slug} | PRECISION: {mode} | CANDIDATES: {len(vals)}")
+            if ns.target_cm is not None:
+                if best:
+                    print(f"CLOSEST: {best['value']:g} cm | TO TARGET: {best['target_delta_cm']:+g} cm")
+                else:
+                    print(f"Target {ns.target_cm:g} cm outside this garment's range")
             for c in evals:
                 print(f"  - {c['value']}{c['unit']:<3} -> {c['verdict']:<20} | {c.get('summary', '')}")
         return 0
 
     val = vals[0]
     img_path, ev = render_single_png(
-        slug, val, out_path, stretch=ns.stretch, has_elastic=ns.has_elastic, precision_mode=mode, backend=ns.backend
+        slug, val, out_path, stretch=ns.stretch, has_elastic=ns.has_elastic, precision_mode=mode, backend=ns.backend, target_cm=ns.target_cm
     )
     payload = {
         "contract": "check_garment.v2",
@@ -291,6 +341,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "image_path": str(img_path.resolve()),
         **ev,
     }
+    if ns.pattern_out is not None:
+        ns.pattern_out.parent.mkdir(parents=True, exist_ok=True)
+        ns.pattern_out.write_text(json.dumps(wardrobe.pattern(slug, val), indent=2) + "\n", encoding="utf-8")
+        payload["pattern_path"] = str(ns.pattern_out.resolve())
     if ns.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
@@ -298,9 +352,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"IMAGE:   {payload['image_path']}")
         print(f"SLUG:    {ev['slug']} ({ev['label']} / {ev['en_label']})")
         print(f"ARGS:    {ev['value']} {ev['unit']} | STRETCH: {ev['stretch_label']}")
-        print(f"ENGINE:  {pm['engine_label']} | PD: {pm['particle_distance_mm']}mm | VERTS: {pm['vertex_count']} | SUBSTEPS: {pm['substeps']}")
+        if pm.get("scope") == "garment_geometry":
+            print(f"ENGINE:  {pm['engine_label']} | VERTS: {pm['vertex_count']}")
+        else:
+            print(f"ENGINE:  {pm['engine_label']} | PD: {pm['particle_distance_mm']}mm | VERTS: {pm['vertex_count']} | SUBSTEPS: {pm['substeps']}")
         print(f"VERDICT: {ev['verdict']} | {ev.get('summary', '')}")
-        print(f"BOOK:    {ev['book_ref']}")
+        if slug in wardrobe.STYLES:
+            print(f"CHECK:   {ev['measurement']} (finished cm) | Illustrative block, fit not verified")
+            if ns.pattern_out:
+                print(f"PATTERN: {payload['pattern_path']}")
+        else:
+            print(f"BOOK:    {ev['book_ref']}")
         if ev["requires_5mm_physics"]:
             print("TIP:     Re-run with `--mode gpu-5mm` for real <=5mm XPBD elastic cloth simulation.")
     return 0

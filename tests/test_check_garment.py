@@ -20,7 +20,7 @@ from check_garment.renderer import render_single_png, render_sweep_png
 
 
 class TestCheckGarment(unittest.TestCase):
-    def test_all_19_structures_and_aliases_quick_mode(self) -> None:
+    def test_all_structures_and_aliases_quick_mode(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             for slug, meta in STRUCTURES.items():
                 out = Path(td) / f"{slug}.png"
@@ -108,7 +108,7 @@ class TestCheckGarment(unittest.TestCase):
             self.assertIn("xpbd_predict", html)  # Real WGSL compute shader!
 
             host = Path(td) / "host.html"
-            host.write_text("<!doctype html><html><body><header class='bc-right'></header></body></html>", encoding="utf-8")
+            host.write_text("<!doctype html><html><body><header class='bc-right'></header>\n\n</body></html>", encoding="utf-8")
             out1 = Path(td) / "inj1.html"
             out2 = Path(td) / "inj2.html"
             inject_into_lite_viewer(host, out1)
@@ -128,7 +128,7 @@ class TestCheckGarment(unittest.TestCase):
         res2 = subprocess.run(["node", "-e", probe], capture_output=True, text=True)
         self.assertEqual(res2.returncode, 0, res2.stderr)
         data = json.loads(res2.stdout)
-        self.assertEqual(data["count"], 19)
+        self.assertEqual(data["count"], len(STRUCTURES))
         self.assertGreaterEqual(data["hiVerts"], 4000)
         self.assertTrue(data["hasWgsl"])
 
@@ -163,10 +163,10 @@ class TestCheckGarment(unittest.TestCase):
             self.assertLessEqual(ev["physics"]["particle_distance_mm"], 5.0)
 
         # 3. Verify real workspace ET .prj and CLO .zprj if mounted
-        real_prj = Path("/Users/liushiyu/.t3/projects/t3-home-repo/projects/et-clo-autoseam-studio/runs/as_0bc6e3ba6c/MYZ1573F6MLZ.prj")
+        real_prj = ROOT.parent / "et-clo-autoseam-studio/runs/as_0bc6e3ba6c/MYZ1573F6MLZ.prj"
         if real_prj.exists():
             self.assertGreaterEqual(len(load_pattern_pieces(real_prj)), 4)
-        real_zprj = Path("/Users/liushiyu/.t3/projects/t3-home-repo/outputs/d2g-ab-proof-2026-12-28/yhz1502_5mm_after/design.zprj")
+        real_zprj = ROOT.parent.parent / "outputs/d2g-ab-proof-2026-12-28/yhz1502_5mm_after/design.zprj"
         if real_zprj.exists():
             self.assertGreaterEqual(len(load_pattern_pieces(real_zprj)), 4)
 

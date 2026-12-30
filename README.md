@@ -1,37 +1,48 @@
-# check-garment
+# check-garment 0.6.0
 
-> **Dual-Mode Local 3D Garment Pattern Checker** — **CPU Quick (~15mm)** AND **GPU / WASM High-Precision (`<= 5.0 mm` XPBD)** — shipped in **all 3 versions**:
-> 1. **CLI (`check-garment`)** — Input `--name {SLUG} --args {NUMBER} --mode quick|gpu-5mm`, get an instant rendered **2D + 3D verification PNG** + structured JSON verdict for AI Agents.
-> 2. **Standalone Agent Skill (`skill/lite-3d-pattern-checker/`)** — Drop into `.agents/skills/` or `.cursor/skills/`; zero pip installs.
-> 3. **Offline Baked HTML (`dist/check-garment-playground.html`)** — Zero-CDN single-file interactive 3D playground with **real WebGPU WGSL Compute + Depth-Buffered Render** AND an **embedded 7.3 KB compiled Rust `wasm32-unknown-unknown` 5mm XPBD engine** (`cloth_xpbd_5mm.wasm`).
-
-Covers **5 core Lite-3D local sweep/drape specials** plus **all 14 special classic 3D garment structures** (and all 22 `svgKey` aliases) from *Classic World Garment Design & Patternmaking* (`《世界经典服装设计与纸样》`, Vol. 1–4).
-
----
-
-## Dual-Precision Engine Matrix & Measured 100x Benchmarks (v0.4.0, Apple M5)
-
-| Pipeline Stage | v0.3.0 Baseline | v0.4.0 Optimized Engine | Real Speedup |
-| --- | --- | --- | --- |
-| **<=5mm XPBD Batch (64 garments, 386,880 verts)** | `118.3 ms/item` (WASM CLI) / `38.5 ms/item` (Metal CLI) | **`0.418 ms/garment`** (`2,394 garments/s`, zero-alloc Metal batch) | **`92x – 283x faster`** |
-| **Single-Garment <=5mm XPBD Solve (6,045 verts)** | `118.3 ms` (Node WASM) / `38.5 ms` (Metal spawn) | **`1.38 ms` GPU kernel / `1.56 ms` wall** (in-process persistent Metal) | **`25x – 76x faster`** |
-| **3D Triangle Rasterizer (11,776 triangles)** | `58.0 ms` (Python Painter's Algo) | **`0.31 ms`** (Native C11 Z-buffer) | **`187x faster`** |
-| **Browser WASM 5mm Render (640×480, 11,776 tris)** | `~45.0 ms` (5,000 JS Canvas calls) | **`0.74 ms`** (Compiled Rust WASM Z-buffer `putImageData`, ~1,350 FPS) | **`61x faster`** |
-| **Browser WASM 5mm XPBD Solve (6,045 verts)** | `62.2 ms` (SW sqrt + redundant sin) | **`3.60 ms`** (Rust `+simd128` HW `f32.sqrt` + wave LUT) | **`17x faster`** |
-| **Full 2D+3D 5mm PNG End-to-End** | `177.1 ms` (WASM) / `98.1 ms` (Metal) | **`16.91 ms`** (Metal GPU + C Z-buffer + fast zlib) | **`6x – 10.5x faster`** |
-
-Run the live hardware benchmark on your own machine anytime:
+Compare **68 garment styles** in an offline 3D gallery. Each style has one adjustable finished dimension in centimetres and four examples shown at a common scale. The original **19 local structures** and single-piece imports are also available.
 
 ```bash
-check-garment --bench
+python3 -m pip install .
+check-garment --bake wardrobe.html
+check-garment --garments --json
+check-garment --group pants
+check-garment --name wide-leg-pants --args sweep --target-cm 80 --out comparison.png --json
+check-garment --name 阔腿裤 --args 80 --pattern-out trousers.json --out single.png --json
+check-garment --input trousers.json --list-pieces
+check-garment --name puff-dress --args 29 --mode gpu-5mm --json
 ```
 
-| Mode | CLI Flag | HTML Toggle | Precision | Execution Engine |
-| --- | --- | --- | --- | --- |
-| **CPU Quick** | `--mode quick` | `快速` | `~15 mm` (~800 verts) | Zero-dependency CPU geometry (~12ms full PNG). Fail-closed `ESCALATE_5MM_PHYSICS` on elastic shirring. |
-| **GPU / WASM 5mm** | `--mode gpu-5mm` | `5mm` | **`<= 5.0 mm`** (`3,000–6,045` verts, `36` convergent XPBD substeps) | **Browser**: Persistent zero-alloc WebGPU (`WGSL` compute + render) → embedded `8.9 KB` Rust `+simd128` WASM (`cloth_xpbd_5mm.wasm` + `0.74ms` WASM Z-buffer). **CLI**: In-process persistent Apple Metal GPU (`libcheck_garment_fast.dylib`) → Native C11 SIMD → Rust WASM → Python fallback. |
+Open the HTML and search by Chinese or English name. Select a garment, rotate it, adjust the slider, or pick a size from the comparison. Tap the flat diagram to expand it. Export a single selection to save the measurements and outlines. Importing that file loads the individual pieces.
 
----
+| Group | Styles | Examples |
+| --- | ---: | --- |
+| `tops` | 8 | Crew tee, camisole, polo |
+| `shirts` | 8 | Camp shirt, puff blouse, wrap top |
+| `knits` | 8 | Hoodie, cardigan, poncho |
+| `outerwear` | 8 | Trench coat, blazer, puffer jacket |
+| `skirts` | 8 | Pleated, circle and tiered skirts |
+| `dresses` | 10 | Slip dress, mermaid gown, qipao |
+| `pants` | 12 | Jeans, culottes, shorts |
+| `onepiece` | 6 | Jumpsuit, romper, coverall |
+
+### Reading a result
+
+Use the `measurement` field to identify the finished dimension. The other values are examples. For a leg opening of 80 cm the closest preset is 78 cm. The remaining 2 cm corresponds to 1 cm each on the front and back hem widths of one leg. The CLI only selects a closest candidate for an explicit target inside the supported range. A positive `target_delta_cm` means add. The examples omit seam allowances.
+
+The 3D silhouette and the 2D outlines share graded measurements. They do not model assembled seams or a particular body. The highlighted area is the only part of a garment solved by `--mode gpu-5mm`. Read `physics.scope`, `physics.part` and `physics.backend` for the actual run. `fit_verified` stays false. Verify fit on an assembled garment and a matched avatar in CLO.
+
+### Standalone skill
+
+```bash
+python3 tools/package_skill.py --out lite-3d-pattern-checker.zip
+```
+
+Extract this archive to your skills directory. It contains the full runtime. The source checkout uses relative links. Run `python3 scripts/lite_pattern_checker.py --garments` from the extracted folder.
+
+### Extending the catalog
+
+Edit `tools/build_wardrobe.py` and run `python3 tools/build_wardrobe.py`. Python and the offline viewer interpolate the same control sections and cutting lines. Regenerate any distributed HTML and skill archives after changing the catalog.
 
 ## Input Your Own Patterns (`.dxf` · ET CAD `.prj` · CLO 3D `.zprj` / `.zpac` · `.svg` · `.json` / `.csv`)
 
@@ -49,36 +60,6 @@ check-garment --input ./MYZ1573F6MLZ.prj --piece Sleeve_L --op elastic --args 2.
 check-garment --input ./design.zprj --piece Front --op drape --args 1.5 --mode gpu-5mm
 check-garment --input ./Vesper.zprj --piece C4 --op tube --args 1.4,1.8,2.2,2.9 --mode gpu-5mm
 ```
-
-| Real Factory DXF Sleeve (`--input *.dxf --piece sleeve_M`) | Real ET CAD `.prj` Sleeve + 5mm Elastic (`--input *.prj`) |
-| --- | --- |
-| ![Custom DXF Sleeve 5mm](examples/custom_dxf_sleeve_5mm.png) | ![Custom ET PRJ Elastic 5mm](examples/custom_et_prj_sleeve_elastic_5mm.png) |
-
-| Real CLO 3D `.zprj` Front Bodice (`--input *.zprj --piece Front`) | Couture CLO 3D `Vesper.zprj` Panel C4 4-Up 5mm Sweep |
-| --- | --- |
-| ![Custom CLO ZPRJ Front 5mm](examples/custom_clo_zprj_front_5mm.png) | ![Custom CLO Vesper Sweep](examples/custom_clo_vesper_c4_sweep.png) |
-
----
-
-## Visual Examples: CPU Quick vs. GPU / WASM `<= 5 mm` XPBD
-
-| CPU Quick Mode (`elastic-cuff --mode quick`) — Fail-Closed Gate | GPU `<=5mm` Mode (`elastic-cuff --mode gpu-5mm --backend metal`) |
-| --- | --- |
-| ![Elastic Quick Gate](examples/elastic-cuff_2.0.png) | ![Elastic Metal GPU 5mm](examples/elastic-cuff_2.0_gpu5mm.png) |
-
-| Compiled Rust WASM `<=5mm` (`--backend wasm`) | Metal GPU `<=5mm` Smooth Drape (`flare-sleeve --args 2.2 --mode gpu-5mm`) |
-| --- | --- |
-| ![Elastic Rust WASM 5mm](examples/elastic-cuff_2.0_wasm5mm.png) | ![Flare Sleeve GPU 5mm](examples/flare-sleeve_2.2_gpu5mm.png) |
-
-| CPU Quick 4-Up Sweep (`flare-sleeve --args 1.5,1.8,2.2,3.0`) | Classic Trouser Back Crotch (`trouser-crotch --args 5.0`) |
-| --- | --- |
-| ![Flare Sleeve Sweep](examples/flare-sleeve_sweep.png) | ![Trouser Crotch 5.0cm](examples/trouser-crotch_5.0.png) |
-
-| BP 360° Dart Cone (`dart-transfer --args 18`) | Qipao Collar & Side Slit (`evening-qipao --args 28`) |
-| --- | --- |
-| ![Dart Transfer 18 deg](examples/dart-transfer_18.png) | ![Evening Qipao 28cm](examples/evening-qipao_28.png) |
-
----
 
 ## Quick Start
 
@@ -108,7 +89,7 @@ check-garment --name trouser-crotch --args 5.0 --mode gpu-5mm
 # Machine-readable JSON for AI Agents (returns image_path, verdict, particle_distance_mm, backend)
 check-garment --name elastic-cuff --args 2.0 --mode gpu-5mm --json
 
-# List all 19 canonical slugs & detected 5mm backends
+# List all garment blocks, local details and detected 5mm backends
 check-garment --list
 ```
 
@@ -127,7 +108,7 @@ check-garment --bake ./atelier-with-checker.html --base-lite-viewer ./atelier-li
 
 ## Rebuilding Native WASM & Metal GPU Binaries From Source
 
-The precompiled portable `7.3 KB` Rust WASM binary (`src/check_garment/assets/cloth_xpbd_5mm.wasm`) is bundled in the repo. You can rebuild both native accelerators from source at any time:
+The precompiled portable Rust WASM binary (`src/check_garment/assets/cloth_xpbd_5mm.wasm`) is bundled in the repo. You can rebuild both native accelerators from source at any time:
 
 ```bash
 # Rebuild zero-dependency #![no_std] Rust -> wasm32-unknown-unknown binary
@@ -141,7 +122,7 @@ clang -O3 -fobjc-arc -framework Foundation -framework Metal \
 
 ---
 
-## Supported Garment Slugs (19 Canonical + 35 Classic Textbook Aliases)
+## Local structure slugs
 
 - **Local Specials**: `flare-sleeve`, `pleated-collar`, `local-pleat`, `hem-drape`, `elastic-cuff`
 - **Vol.1–2 Classic Specials**: `dart-transfer`, `collar-stand`, `collarless-contour`, `sleeve-setin`, `sleeve-raglan`, `hood-draft`
@@ -150,9 +131,12 @@ clang -O3 -fobjc-arc -framework Foundation -framework Metal \
 ## Verification
 
 ```bash
+python3 tools/build_wardrobe.py --check
 python3 -m unittest discover -s tests -v
 python3 skill/lite-3d-pattern-checker/tests/verify_skill.py
 ```
+
+Run the optional browser check with Playwright and Chrome on a remote test machine. Bake the default gallery to `wardrobe.html` and run `node tests/browser-wardrobe.cjs wardrobe.html`. Set `CHROME` to override the browser path. Set `WEBGPU=1` to exercise the WebGPU path with SwiftShader.
 
 ## License
 

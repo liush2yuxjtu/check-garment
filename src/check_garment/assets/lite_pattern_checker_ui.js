@@ -35,6 +35,9 @@
     'evening-qipao': { id: 'evening-qipao', group: 'book_v34', label: '旗袍开衩', paramLabel: '衩高', unit: 'cm', min: 15, max: 45, step: 2, defaultVal: 28, sweepVals: [16, 26, 34, 44], cam: [-0.95, 0.16], escalate: false },
   };
 
+  const wardrobe = typeof module !== 'undefined' && module.exports ? require('./wardrobe.js') : window.__WARDROBE__;
+  Object.assign(STRUCTURES, wardrobe.presets);
+  GROUPS.unshift(...Object.entries(wardrobe.groups).map(([id,[label]]) => ({ id, label })));
   const STRUCT_ORDER = Object.keys(STRUCTURES);
 
   const STRETCHES = [
@@ -46,6 +49,7 @@
 
   const CAMERAS = {
     front: { yaw: 0.30, pitch: 0.22, label: '正' },
+    back: { yaw: Math.PI, pitch: .10, label: '背' },
     side: { yaw: 1.38, pitch: 0.18, label: '侧' },
     top: { yaw: 0.35, pitch: 0.96, label: '顶' },
   };
@@ -63,6 +67,7 @@
     @group(0) @binding(3) var<storage, read> rest_v: array<f32>;
     @group(0) @binding(4) var<storage, read> pinned: array<u32>;
     @group(0) @binding(5) var<uniform> u: Uniforms;
+    @group(0) @binding(6) var<storage, read_write> next_pos: array<vec4<f32>>;
 
     @compute @workgroup_size(64)
     fn xpbd_predict(@builtin(global_invocation_id) id: vec3<u32>) {
@@ -120,7 +125,8 @@
       let gid = id.x;
       let row = u.nu + 1u;
       let count = row * (u.nv + 1u);
-      if (gid >= count || pinned[gid] != 0u) { return; }
+      if (gid >= count) { return; }
+      if (pinned[gid] != 0u) { next_pos[gid] = pos[gid]; return; }
       let iv = gid / row;
       let iu = gid % row;
       let vf = f32(iv) / f32(u.nv);
@@ -159,7 +165,7 @@
         let other = pos[iv * row + select(0u, u.nu, iu == 0u)].xyz;
         p = 0.5 * (p + other);
       }
-      pos[gid] = vec4<f32>(p, 1.0);
+      next_pos[gid] = vec4<f32>(p, 1.0);
     }
   `;
 
@@ -292,7 +298,12 @@
     }
   }
 
+  function patchBoundary(mesh, x, y) {
+    return mesh.freeEnd !== undefined && (x === 0 || x === mesh.nu || (y === mesh.nv && !mesh.freeEnd));
+  }
+
   function simulateMeshWithWasm(mesh, slug, val) {
+    if (mesh.probe) return wardrobe.insert(mesh, simulateMeshWithWasm(mesh.probe, slug, val));
     if (!runtime.wasmReady || !runtime.wasmExports) return null;
     const ex = runtime.wasmExports;
     const count = mesh.vertices.length;
@@ -306,11 +317,11 @@
       posView[i * 3 + 1] = mesh.vertices[i][1];
       posView[i * 3 + 2] = mesh.vertices[i][2];
       const iv = Math.floor(i / row);
-      pinView[i] = (iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
+      pinView[i] = (patchBoundary(mesh, i % row, iv) || iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
     }
-    const wrapU = (OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
+    const wrapU = (mesh.freeEnd !== undefined || OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
     const elasticRatio = (slug === 'elastic-cuff' || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op === 'elastic')) ? Math.max(1.3, val) : 0.0;
-    const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
+    const gravity = mesh.dtMs ? 981e-6 * mesh.dtMs**2 / (.55*90/36) : 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const n = ex.simulate_xpbd_5mm(mesh.nu, mesh.nv, wrapU, 36, gravity, mesh.stretch.stiff, elasticRatio, 0.72);
     const solveMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
@@ -345,6 +356,7 @@
   }
 
   async function simulateMeshWithWebGPU(mesh, slug, val) {
+    if (mesh.probe) return wardrobe.insert(mesh, await simulateMeshWithWebGPU(mesh.probe, slug, val));
     if (!runtime.webgpuReady || !runtime.webgpuDevice) return null;
     const dev = runtime.webgpuDevice;
     const count = mesh.vertices.length;
@@ -359,7 +371,7 @@
         const i = iv * row + iu;
         const v = mesh.vertices[i];
         posArr[i * 4] = v[0]; posArr[i * 4 + 1] = v[1]; posArr[i * 4 + 2] = v[2]; posArr[i * 4 + 3] = 1;
-        pinArr[i] = (iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
+        pinArr[i] = (patchBoundary(mesh, iu, iv) || iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
         if (iu < mesh.nu) {
           const nb = mesh.vertices[i + 1];
           const d = Math.hypot(nb[0] - v[0], nb[1] - v[1], nb[2] - v[2]);
@@ -382,6 +394,7 @@
     const S_RW = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
     const bufPos = mkBuf(posArr, S_RW);
     const bufPrev = mkBuf(posArr, S_RW);
+    const bufNext = mkBuf(posArr, S_RW);
     const bufRU = mkBuf(restU, GPUBufferUsage.STORAGE);
     const bufRV = mkBuf(restV, GPUBufferUsage.STORAGE);
     const bufPin = mkBuf(pinArr, GPUBufferUsage.STORAGE);
@@ -393,27 +406,28 @@
       entries: [
         { binding: 0, resource: { buffer: bufPos } },
         { binding: 1, resource: { buffer: bufPrev } },
-        { binding: 2, resource: { buffer: bufRU } },
-        { binding: 3, resource: { buffer: bufRV } },
         { binding: 4, resource: { buffer: bufPin } },
         { binding: 5, resource: { buffer: bufUni } },
       ],
     });
-    const bgRelax = dev.createBindGroup({
+    // Read neighbours from an immutable input for each Jacobi pass.
+    const relaxGroup = (source, dest) => dev.createBindGroup({
       layout: runtime.webgpuRelaxPipe.getBindGroupLayout(0),
       entries: [
-        { binding: 0, resource: { buffer: bufPos } },
-        { binding: 1, resource: { buffer: bufPrev } },
+        { binding: 0, resource: { buffer: source } },
         { binding: 2, resource: { buffer: bufRU } },
         { binding: 3, resource: { buffer: bufRV } },
         { binding: 4, resource: { buffer: bufPin } },
         { binding: 5, resource: { buffer: bufUni } },
+        { binding: 6, resource: { buffer: dest } },
       ],
     });
 
-    const wrapU = (OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
+    const bgRelax = relaxGroup(bufPos,bufNext);
+    const bgReverse = relaxGroup(bufNext,bufPos);
+    const wrapU = (mesh.freeEnd !== undefined || OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
     const elasticRatio = (slug === 'elastic-cuff' || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op === 'elastic')) ? Math.max(1.3, val) : 0.0;
-    const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
+    const gravity = mesh.dtMs ? 981e-6 * mesh.dtMs**2 : 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
     const substeps = 36;
     const wg = Math.ceil(count / 64);
     const uBuf = new ArrayBuffer(48);
@@ -434,6 +448,7 @@
       pass.setPipeline(runtime.webgpuRelaxPipe);
       pass.setBindGroup(0, bgRelax);
       pass.dispatchWorkgroups(wg);
+      pass.setBindGroup(0, bgReverse);
       pass.dispatchWorkgroups(wg);
       pass.end();
       dev.queue.submit([enc.finish()]);
@@ -447,7 +462,7 @@
     readBuf.unmap();
     const solveMs = performance.now() - t0;
 
-    bufPos.destroy(); bufPrev.destroy(); bufRU.destroy(); bufRV.destroy(); bufPin.destroy(); bufUni.destroy(); readBuf.destroy();
+    bufPos.destroy(); bufNext.destroy(); bufPrev.destroy(); bufRU.destroy(); bufRV.destroy(); bufPin.destroy(); bufUni.destroy(); readBuf.destroy();
 
     const newVerts = new Array(count);
     const strain = new Float32Array(count);
@@ -489,7 +504,7 @@
     return Math.abs(s) * 0.5;
   }
 
-  function normalizeImportedPiece(name, ptsRaw, fmt) {
+  function normalizeImportedPiece(name, ptsRaw, fmt, unit) {
     const clean = [];
     for (let i = 0; i < ptsRaw.length; i += 1) {
       const p = ptsRaw[i];
@@ -506,7 +521,7 @@
     }
     let w = maxX - minX; let h = maxY - minY;
     if (w < 0.5 || h < 0.5) return null;
-    const scale = Math.max(w, h) > 140 ? 0.1 : 1.0;
+    const scale = unit !== 'cm' && Math.max(w, h) > 140 ? 0.1 : 1.0;
     w *= scale; h *= scale;
     const ptsCm = clean.map((p) => [(p[0] - minX) * scale, (p[1] - minY) * scale]);
     const low = String(name || '').toLowerCase();
@@ -813,7 +828,7 @@
     if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
       const data = JSON.parse(trimmed);
       if (Array.isArray(data)) { const pc = normalizeImportedPiece(file.name.replace(/\.[^.]+$/, ''), data, '坐标'); return pc ? [pc] : []; }
-      if (data.pieces) return data.pieces.map((p, idx) => normalizeImportedPiece(p.name || `裁片_${idx + 1}`, p.points_cm || p.points || [], '坐标')).filter(Boolean);
+      if (data.pieces) return data.pieces.map((p, idx) => normalizeImportedPiece(p.name || `裁片_${idx + 1}`, p.points_cm || p.points || [], '坐标', data.unit)).filter(Boolean);
       const pc = normalizeImportedPiece(data.name || '裁片', data.points_cm || data.points || [], '坐标');
       return pc ? [pc] : [];
     }
@@ -831,7 +846,7 @@
     const rawStr = String(raw).trim();
     if (CUSTOM_PIECES[rawStr]) return rawStr;
     const k = rawStr.toLowerCase().replace(/_/g, '-');
-    return STRUCTURES[k] ? k : 'flare-sleeve';
+    return Object.hasOwn(STRUCTURES, k) ? k : wardrobe.resolve(k) || 'flare-sleeve';
   }
 
   function getStretch(id) {
@@ -884,6 +899,7 @@
       ...(extra || {}),
     });
 
+    if (wardrobe.styles[id]) return wardrobe.evaluate(id, val, stretchId, is5mm, out);
     if (CUSTOM_PIECES[id]) {
       const cp = CUSTOM_PIECES[id];
       const dropCm = +((cp.hCm * st.dropPct) / 100).toFixed(1);
@@ -1033,6 +1049,7 @@
     const id = normalizeSlug(rawId);
     const st = getStretch(stretchId);
     const hi = precisionMode === 'gpu-5mm';
+    if (wardrobe.styles[id]) return wardrobe.build(id, val, st, hi);
     const vertices = [];
     const quads = [];
     let nu = hi ? 84 : 44;
@@ -1524,7 +1541,7 @@
 
     const frontBase = hexToRgb(opts && opts.rejected ? '#E7DADA' : mesh.stretch.fill);
     const backBase = hexToRgb(opts && opts.rejected ? '#CCB8B8' : mesh.stretch.back);
-    const fillFrac = opts && opts.compact ? 0.64 : 0.72;
+    const fillFrac = opts?.compact ? .64 : .72;
     const npix = ex.render_rgba_zbuf(
       w, h, mesh.nu, mesh.nv,
       Math.cos(cam.yaw), Math.sin(cam.yaw), Math.cos(cam.pitch), Math.sin(cam.pitch),
@@ -1548,18 +1565,19 @@
 
   function renderMeshToCanvas(canvas, mesh, cam, opts) {
     /* Use compiled WASM Z-buffer rasterizer (~0.57ms, ~79x faster) for dense 5mm meshes when WebGPU is absent */
-    if (mesh.precisionMode === 'gpu-5mm' && !(opts && opts.structure === 'elastic-cuff' && !mesh.strain)) {
+    const garment = mesh.scope === 'garment';
+    if (!garment && mesh.precisionMode === 'gpu-5mm' && !(opts && opts.structure === 'elastic-cuff' && !mesh.strain)) {
       if (renderMeshWithWasmZBuf(canvas, mesh, cam, opts)) return;
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, garment ? 1.4 : 1), 2);
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(120, Math.round(rect.width));
-    const h = Math.max(120, Math.round(rect.height));
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
     }
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
@@ -1584,17 +1602,17 @@
     const midX = (minX + maxX) * 0.5;
     const midY = (minY + maxY) * 0.5;
     const zoom = cam.zoom || 1.0;
-    const fillFrac = opts && opts.compact ? 0.64 : 0.72;
-    const scale = Math.min((w * fillFrac) / spanX, (h * fillFrac) / spanY) * zoom;
+    const fillFrac = garment ? (opts?.compact ? .69 : w < 560 ? .68 : .75) : (opts?.compact ? .64 : .72);
+    const scale = Math.min((w * (garment ? (opts?.gallery ? .76 : .86) : fillFrac)) / (opts?.spanX || spanX), (h * fillFrac) / (opts?.spanY || spanY)) * zoom;
     const cx = w * 0.5;
-    const cy = h * 0.49;
+    const cy = h * (garment && !opts?.compact && w < 550 ? .46 : .49);
     const fov = 96;
 
     const proj = new Array(rot.length);
     let maxSy = 0;
     for (let i = 0; i < rot.length; i += 1) {
       const [rx, ry, rz] = rot[i];
-      const persp = fov / Math.max(24, fov - rz);
+      const persp = garment ? 1 : fov / Math.max(24, fov - rz);
       const sx = cx + (rx - midX) * scale * persp;
       const sy = cy - (ry - midY) * scale * persp;
       proj[i] = [sx, sy, rz, rx, ry, rz];
@@ -1612,6 +1630,10 @@
     ctx.ellipse(cx, shadowY, shadowRx, shadowRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    if (garment) {
+      wardrobe.paint(ctx, proj, mesh, hexToRgb(mesh.color), dpr);
+      return;
+    }
     const frontBase = hexToRgb(opts && opts.rejected ? '#E7DADA' : mesh.stretch.fill);
     const backBase = hexToRgb(opts && opts.rejected ? '#CCB8B8' : mesh.stretch.back);
     const keyL = [-0.46, 0.66, 0.59];
@@ -1671,6 +1693,7 @@
   function build2DPipSvg(rawId, val, stretchId) {
     const id = normalizeSlug(rawId);
     const st = getStretch(stretchId);
+    if (wardrobe.styles[id]) return wardrobe.blueprint(id, val);
     if (CUSTOM_PIECES[id]) {
       const cp = CUSTOM_PIECES[id];
       const s2 = Math.min(132 / cp.wCm, 84 / cp.hCm);
@@ -1736,6 +1759,21 @@
 
   function buildReceipt(state) {
     const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
+    if (wardrobe.styles[state.structure]) {
+      const met = state.telemetry;
+      if (!met || !state.simCacheKey || state.viewMode !== 'single') throw new Error('请先选定单款');
+      return {
+        contract: 'lite_pattern_check.v2', ...wardrobe.block(state.structure, state.value),
+        structure: state.structure, value: ev.value, measurement: ev.measurement,
+        baseline_cm: ev.baseline_cm, grade_cm: ev.grade_cm,
+        stretch_tier: state.stretch, verdict: ev.verdict, precision_mode: state.precisionMode,
+        active_backend: met.activeBackend, particle_distance_mm: met.particleDistanceMm,
+        vertex_count: met.vertexCount, physics_scope: met.scope, part: met.part || null,
+        max_strain_pct: met.maxRestEdgeMm ? met.maxStrainPct : null,
+        time_step_ms: met.timeStepMs ?? null, max_rest_edge_mm: met.maxRestEdgeMm ?? null,
+        created_at: new Date().toISOString(),
+      };
+    }
     return {
       contract: 'lite_pattern_check.v2',
       precision_mode: state.precisionMode,
@@ -1767,7 +1805,7 @@
       value: s0.defaultVal,
       stretch: 'non_stretch',
       precisionMode: cfg.initialPrecision === 'gpu-5mm' ? 'gpu-5mm' : 'quick',
-      viewMode: cfg.initialView === 'sweep' ? 'sweep' : 'single',
+      viewMode: ['sweep','gallery'].includes(cfg.initialView) ? cfg.initialView : 'single',
       cameraKey: 'front',
       yaw: s0.cam[0],
       pitch: s0.cam[1],
@@ -1780,9 +1818,10 @@
     shell.className = 'lpc-shell';
     shell.innerHTML = `
       <header class="lpc-topbar">
-        <div class="lpc-brand"><span class="lpc-brand-dot"></span><span>局部快验</span></div>
+        <div class="lpc-brand"><span class="lpc-brand-dot"></span><span>试版</span></div>
         <div class="lpc-nav-center">
-          <div class="lpc-seg" data-role="group-seg" aria-label="类别"></div>
+          <select class="lpc-select lpc-group" data-role="group-seg" aria-label="选择品类"></select>
+          <input class="lpc-search" type="search" placeholder="找款式" aria-label="按款名搜索" />
           <div class="lpc-picker">
             <button type="button" class="lpc-step-btn" data-role="prev-btn" aria-label="上一款">‹</button>
             <select class="lpc-select" data-role="struct-select" aria-label="选择款式结构"></select>
@@ -1795,21 +1834,27 @@
         </div>
         <div class="lpc-actions">
           <div class="lpc-seg" data-role="mode-seg" aria-label="视图模式">
+            <button type="button" class="lpc-seg-btn" data-mode="gallery">选款</button>
             <button type="button" class="lpc-seg-btn is-active" data-mode="single">单件</button>
-            <button type="button" class="lpc-seg-btn" data-mode="sweep">扫参</button>
+            <button type="button" class="lpc-seg-btn" data-mode="sweep">对比</button>
           </div>
           <button type="button" class="lpc-btn" data-role="import-btn">导入</button>
           <input type="file" data-role="file-input" accept=".dxf,.prj,.zprj,.zpac,.svg,.json,.csv,.txt" style="display:none" />
-          <button type="button" class="lpc-btn is-primary" data-role="export-btn">锁定</button>
+          <button type="button" class="lpc-btn is-primary" data-role="export-btn">导出</button>
           ${cfg.closable ? '<button type="button" class="lpc-btn is-icon" data-role="close-btn" aria-label="关闭">×</button>' : ''}
         </div>
       </header>
       <main class="lpc-stage-wrap">
+        <div class="lpc-gallery">
+          <div class="lpc-tiles"></div>
+          <nav aria-label="翻页"><button type="button" class="lpc-btn" aria-label="上一页">‹</button>
+            <span aria-live="polite"></span><button type="button" class="lpc-btn" aria-label="下一页">›</button></nav>
+        </div>
         <canvas class="lpc-canvas" data-role="hero-canvas"></canvas>
         <canvas class="lpc-canvas-gpu" data-role="gpu-canvas"></canvas>
-        <aside class="lpc-pattern-pip" data-role="pip">
+        <aside class="lpc-pattern-pip" data-role="pip" role="button" tabindex="0" aria-label="放大或缩小裁片">
           <div class="lpc-pip-head"><span>2D 裁片</span><span class="lpc-pip-val" data-role="pip-val"></span></div>
-          <div data-role="pip-svg"></div>
+          <div data-role="pip-svg"></div><div data-role="grade-note"></div>
         </aside>
         <div class="lpc-metric-pill" data-role="metric-pill"></div>
         <div class="lpc-sweep-grid" data-role="sweep-grid"></div>
@@ -1868,10 +1913,16 @@
       toastTimer = setTimeout(() => toastEl.classList.remove('is-show'), 2200);
     }
 
-    function selectStructure(id) {
+    function selectStructure(id, value) {
       const s = STRUCTURES[normalizeSlug(id)];
+      if (s.scope === 'garment' && value != null) wardrobe.block(s.id, value);
+      if (state.viewMode === 'gallery') state.viewMode = 'single';
+      clearTimeout(toastTimer);
+      toastEl.classList.remove('is-show');
+      pipEl.classList.remove('is-expanded');
+      state.zoom = 1; state.cameraKey = 'front';
       state.structure = s.id;
-      state.value = s.defaultVal;
+      state.value = value ?? s.defaultVal;
       state.yaw = s.cam[0];
       state.pitch = s.cam[1];
       state.simCacheKey = '';
@@ -1880,33 +1931,80 @@
     }
 
     function setPrecision(mode) {
+      if (mode === 'gpu-5mm' && !runtime.webgpuReady) initWebGPUEngine().then(ok => { if (ok && state.precisionMode === 'gpu-5mm') { state.simCacheKey = ''; render(); } });
       state.precisionMode = mode === 'gpu-5mm' ? 'gpu-5mm' : 'quick';
       state.simCacheKey = '';
       render();
-      showToast(state.precisionMode === 'gpu-5mm' ? '已切换 5 mm 高精物理' : '已切换快速模式');
+      if (!wardrobe.styles[state.structure]) showToast(state.precisionMode === 'gpu-5mm' ? '已切换局部模拟' : '已切换快速模式');
     }
 
-    GROUPS.forEach((g) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'lpc-seg-btn';
-      b.dataset.group = g.id;
-      b.textContent = g.label;
-      b.addEventListener('click', () => {
-        const first = STRUCT_ORDER.find((k) => STRUCTURES[k].group === g.id);
-        if (first) selectStructure(first);
+    const gallery = shell.querySelector('.lpc-gallery');
+    const tiles = gallery.querySelector('.lpc-tiles');
+    const search = shell.querySelector('.lpc-search');
+    const [prevPage, nextPage] = gallery.querySelectorAll('button');
+    const garmentIds = Object.keys(wardrobe.styles);
+    const featured = ['t-shirt', 'puff-blouse', 'hoodie', 'trench-coat',
+      'pleated-skirt', 'puff-dress', 'wide-leg-pants', 'jumpsuit'];
+    const order = [...featured, ...garmentIds.filter(id => !featured.includes(id))];
+    const allOption = new Option('全部 ' + garmentIds.length + ' 款', 'all');
+    groupSeg.add(allOption);
+    let galleryGroup = 'all', page = 0;
+    function drawGallery() {
+      const q = search.value.trim().toLowerCase().replace(/[_ ]/g, '-');
+      const ids = (galleryGroup === 'all' ? order : garmentIds).filter(id => {
+        const s = wardrobe.styles[id];
+        return (galleryGroup === 'all' || galleryGroup === s.group) &&
+          [id, s.label, s.en, ...s.aliases].some(k => k.toLowerCase().replace(/[_ ]/g,'-').includes(q));
       });
-      groupSeg.appendChild(b);
-
-      const og = document.createElement('optgroup');
-      og.label = g.id === 'local' ? '局部快验' : (g.id === 'book_v12' ? '原理上下册' : '女装上下册');
-      STRUCT_ORDER.filter((k) => STRUCTURES[k].group === g.id).forEach((k) => {
-        const opt = document.createElement('option');
-        opt.value = k;
-        opt.textContent = STRUCTURES[k].label;
-        og.appendChild(opt);
-      });
-      structSelect.appendChild(og);
+      const pages = Math.ceil(ids.length / 8);
+      page = Math.max(0, Math.min(page, pages-1));
+      tiles.replaceChildren();
+      prevPage.disabled = page === 0;
+      nextPage.disabled = page+1 >= pages;
+      gallery.querySelector('nav').hidden = pages <= 1;
+      gallery.querySelector('nav span').textContent = (page+1) + ' / ' + pages;
+      if (!ids.length) tiles.textContent = '未找到款式';
+      for (const id of ids.slice(page*8,page*8+8)) {
+        const s = STRUCTURES[id];
+        const card = document.createElement('button');
+        card.type='button'; card.dataset.design=id;
+        const canvas = document.createElement('canvas');
+        const label = document.createElement('span');
+        label.textContent=s.label;
+        card.append(canvas,label);
+        card.addEventListener('click', () => selectStructure(id));
+        tiles.appendChild(card);
+        if (!document.hidden) requestAnimationFrame(() => {
+          if (!card.isConnected || document.hidden || state.viewMode !== 'gallery') return;
+          const mesh=buildLocalMesh(id, s.defaultVal, 'non_stretch', 'quick');
+          renderMeshToCanvas(canvas, mesh, {yaw:s.cam[0],pitch:s.cam[1],zoom:1.15}, {compact:true,gallery:true,structure:id});
+        });
+      }
+    }
+    prevPage.onclick = () => { page--; drawGallery(); };
+    nextPage.onclick = () => { page++; drawGallery(); };
+    search.oninput = () => { page = 0; drawGallery(); };
+    groupSeg.addEventListener('change', () => {
+      if (state.viewMode === 'gallery' && (groupSeg.value === 'all' || wardrobe.groups[groupSeg.value])) {
+        galleryGroup=groupSeg.value; page=0; search.value=''; drawGallery(); return;
+      }
+      const first = STRUCT_ORDER.find(k => STRUCTURES[k].group === groupSeg.value);
+      if (first) selectStructure(first);
+    });
+    GROUPS.forEach(g => groupSeg.add(new Option(g.label, g.id)));
+    function refreshPicker(group) {
+      if (structSelect.dataset.group === group && group !== 'custom') return;
+      structSelect.dataset.group = group;
+      structSelect.replaceChildren();
+      for (const key of STRUCT_ORDER) {
+        const s = STRUCTURES[key];
+        if (s.group === group) structSelect.add(new Option(s.label, key));
+      }
+    }
+    const expandPip = () => pipEl.classList.toggle('is-expanded');
+    pipEl.addEventListener('click', expandPip);
+    pipEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); expandPip(); }
     });
 
     structSelect.addEventListener('change', () => selectStructure(structSelect.value));
@@ -1944,7 +2042,7 @@
         state.cameraKey = k;
         state.yaw = k === 'front' ? STRUCTURES[state.structure].cam[0] : c.yaw;
         state.pitch = k === 'front' ? STRUCTURES[state.structure].cam[1] : c.pitch;
-        drawHeroOnly();
+        render();
       });
       camSeg.appendChild(b);
     });
@@ -1967,9 +2065,11 @@
     });
 
     const handleExport = () => {
+      if (state.viewMode !== 'single') { showToast('请先选定单款'); return; }
+      if (wardrobe.styles[state.structure] && !state.telemetry) { showToast('请等待局部计算完成'); return; }
       const r = buildReceipt(state);
       downloadReceipt(r);
-      showToast(r.requires_5mm_physics ? '已导出转交单' : `已锁定 ${STRUCTURES[state.structure].label} ${fmtVal(r.value, STRUCTURES[state.structure].unit)}`);
+      showToast(r.requires_5mm_physics ? '已导出转交单' : `已导出 ${STRUCTURES[state.structure].label} ${fmtVal(r.value, STRUCTURES[state.structure].unit)}`);
     };
     shell.querySelector('[data-role="export-btn"]').addEventListener('click', handleExport);
     shell.querySelector('[data-role="escalate-export"]').addEventListener('click', handleExport);
@@ -1983,9 +2083,8 @@
         const imported = await parseUploadedPatternFile(fileList[0]);
         if (!imported.length) { showToast('未识别到闭合裁片'); return; }
         if (!customGroup) {
-          customGroup = document.createElement('optgroup');
-          customGroup.label = '已导入裁片';
-          structSelect.prepend(customGroup);
+          customGroup = new Option('我的裁片', 'custom');
+          groupSeg.add(customGroup);
         }
         let firstKey = null;
         imported.forEach((pc, idx) => {
@@ -2001,9 +2100,7 @@
             cam: [0.32, 0.20], escalate: pc.op === 'elastic',
           };
           STRUCT_ORDER.unshift(key);
-          const opt = document.createElement('option');
-          opt.value = key; opt.textContent = `${pc.name} (${pc.wCm}×${pc.hCm}cm)`;
-          customGroup.appendChild(opt);
+
           if (!firstKey) firstKey = key;
         });
         if (firstKey) selectStructure(firstKey);
@@ -2050,7 +2147,8 @@
     function paintActiveMesh(mesh, ev) {
       const cam = { yaw: state.yaw, pitch: state.pitch, zoom: state.zoom };
       const opts = { structure: state.structure, rejected: ev.rejected };
-      if (state.precisionMode === 'gpu-5mm' && runtime.webgpuReady) {
+      if (!mesh.panels && state.precisionMode === 'gpu-5mm' && runtime.webgpuReady) {
+        gpuCanvas.classList.add('is-active');
         const ok = renderMeshWebGPU(gpuCanvas, mesh, cam, opts);
         if (ok) {
           gpuCanvas.classList.add('is-active');
@@ -2074,6 +2172,7 @@
     }
 
     async function computeAndDrawHero() {
+      const mySeq = ++simSeq;
       const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
       const cacheKey = `${state.structure}|${state.value}|${state.stretch}|${state.precisionMode}`;
       if (state.simCacheKey === cacheKey && state.simMeshCache) {
@@ -2081,6 +2180,8 @@
         return;
       }
 
+      state.telemetry = null;
+      state.simMeshCache = null;
       const rawMesh = buildLocalMesh(state.structure, state.value, state.stretch, state.precisionMode);
       if (state.precisionMode === 'quick') {
         state.simMeshCache = rawMesh;
@@ -2088,25 +2189,27 @@
         runtime.lastTelemetry = {
           precisionMode: 'quick',
           activeBackend: 'cpu-quick',
-          particleDistanceMm: 15.0,
+          particleDistanceMm: rawMesh.panels ? null : 15.0,
+          scope: rawMesh.panels ? 'garment_geometry' : 'local',
           vertexCount: rawMesh.vertices.length,
           solveMs: 0,
           maxStrainPct: 0,
         };
+        state.telemetry = runtime.lastTelemetry;
         paintActiveMesh(rawMesh, ev);
         return;
       }
 
       /* 5mm High-Precision Mode: Prefer WebGPU Compute -> Compiled Rust WASM -> Raw dense mesh */
-      const mySeq = ++simSeq;
       if (!runtime.wasmReady) await initWasmEngine();
+      if (mySeq !== simSeq) return;
       if (runtime.webgpuReady) {
-        const gpuRes = await simulateMeshWithWebGPU(rawMesh, state.structure, state.value);
+        const gpuRes = await simulateMeshWithWebGPU(rawMesh, state.structure, state.value).catch(() => null);
         if (mySeq !== simSeq) return;
-        if (gpuRes) {
+        if (gpuRes && gpuRes.telemetry.vertexCount > 0 && gpuRes.mesh.vertices.every(p=>p.slice(0,3).every(Number.isFinite))) {
           state.simMeshCache = gpuRes.mesh;
           state.simCacheKey = cacheKey;
-          runtime.lastTelemetry = gpuRes.telemetry;
+          state.telemetry = runtime.lastTelemetry = gpuRes.telemetry;
           metricPill.innerHTML = `<span>${ev.metricText} · ${gpuRes.telemetry.particleDistanceMm}mm</span><span class="lpc-badge ${ev.badgeClass}">${ev.badge}</span>`;
           paintActiveMesh(gpuRes.mesh, ev);
           return;
@@ -2118,12 +2221,16 @@
       if (wasmRes) {
         state.simMeshCache = wasmRes.mesh;
         state.simCacheKey = cacheKey;
-        runtime.lastTelemetry = wasmRes.telemetry;
+        state.telemetry = runtime.lastTelemetry = wasmRes.telemetry;
         metricPill.innerHTML = `<span>${ev.metricText} · ${wasmRes.telemetry.particleDistanceMm}mm</span><span class="lpc-badge ${ev.badgeClass}">${ev.badge}</span>`;
         paintActiveMesh(wasmRes.mesh, ev);
         return;
       }
 
+      if (rawMesh.panels) {
+        state.precisionMode = 'quick';
+        render(); showToast('局部精检不可用。已显示轮廓。'); return;
+      }
       state.simMeshCache = rawMesh;
       state.simCacheKey = cacheKey;
       paintActiveMesh(rawMesh, ev);
@@ -2137,9 +2244,11 @@
         ? STRETCHES.map((st) => ({ val: state.value, stretch: st.id, title: st.label }))
         : s.sweepVals.map((v) => ({ val: v, stretch: state.stretch, title: fmtVal(v, s.unit) }));
 
+      const span = {spanX: 0, spanY: 0};
       entries.forEach((item) => {
         const ev = evaluateCandidate(state.structure, item.val, item.stretch, state.precisionMode);
-        const card = document.createElement('div');
+        const card = document.createElement('button');
+        card.type = 'button';
         const isSel = s.compareStretches ? item.stretch === state.stretch : Math.abs(item.val - state.value) < 0.05;
         card.className = `lpc-sweep-card${isSel ? ' is-selected' : ''}${ev.rejected ? ' is-rejected' : ''}`;
         card.innerHTML = `
@@ -2161,9 +2270,22 @@
           const wr = simulateMeshWithWasm(mesh, state.structure, item.val);
           if (wr) mesh = wr.mesh;
         }
-        requestAnimationFrame(() => {
-          renderMeshToCanvas(c, mesh, { yaw: state.yaw, pitch: state.pitch, zoom: 0.94 }, {
-            compact: true, structure: state.structure, rejected: ev.rejected,
+        if (mesh.panels && state.precisionMode === 'gpu-5mm' && !mesh.probe.strain) {
+          card.disabled = true; card.textContent = '局部精检不可用'; return;
+        }
+        if (mesh.panels) {
+          const xs = [], ys = [];
+          for (const [x,y,z] of mesh.vertices) {
+            xs.push(x*Math.cos(state.yaw) - z*Math.sin(state.yaw));
+            ys.push(y*Math.cos(state.pitch)-(x*Math.sin(state.yaw)+z*Math.cos(state.yaw))*Math.sin(state.pitch));
+          }
+          span.spanX = Math.max(span.spanX,Math.max(...xs)-Math.min(...xs));
+          span.spanY = Math.max(span.spanY,Math.max(...ys)-Math.min(...ys));
+        }
+        if (!document.hidden) requestAnimationFrame(() => {
+          if (!c.isConnected || document.hidden) return;
+          renderMeshToCanvas(c, mesh, { yaw: state.yaw, pitch: state.pitch, zoom: 0.98 }, {
+            ...span, compact: true, structure: state.structure, rejected: ev.rejected,
           });
         });
       });
@@ -2174,19 +2296,37 @@
       const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
       const showEscalate = s.escalate && state.precisionMode === 'quick';
 
-      groupSeg.querySelectorAll('.lpc-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.group === s.group));
+      const showGallery = state.viewMode === 'gallery';
+      shell.classList.toggle('is-gallery', showGallery);
+      allOption.hidden = !showGallery;
+      allOption.disabled = !showGallery;
+      shell.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('is-active', b.dataset.mode === state.viewMode));
+      if (showGallery) {
+        simSeq++; state.simCacheKey = ''; state.telemetry = null;
+        groupSeg.value = galleryGroup;
+        drawGallery(); return;
+      }
+      tiles.replaceChildren();
+      groupSeg.value = s.group;
+      refreshPicker(s.group);
+      const isGarment = s.scope === 'garment';
+      shell.querySelector('[data-prec="quick"]').textContent = isGarment ? '轮廓' : '快速';
+      shell.querySelector('[data-prec="gpu-5mm"]').textContent = isGarment ? '局部 5mm' : '5mm';
+      const delta = ev.value - ev.baseline_cm;
+      shell.querySelector('[data-role="grade-note"]').textContent = isGarment
+        ? '基准 ' + ev.baseline_cm + ' cm' + (delta ? '  ·  ' + (delta>0?'+':'') + +delta.toFixed(2) + ' cm' : '') : '';
       structSelect.value = state.structure;
       shell.querySelectorAll('[data-prec]').forEach((b) => b.classList.toggle('is-active', b.dataset.prec === state.precisionMode));
       stretchSeg.querySelectorAll('.lpc-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.stretch === state.stretch));
       camSeg.querySelectorAll('.lpc-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.cam === state.cameraKey));
-      shell.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === state.viewMode));
+
 
       paramLabel.textContent = s.paramLabel;
       paramSlider.min = String(s.min); paramSlider.max = String(s.max); paramSlider.step = String(s.step);
       paramSlider.value = String(state.value);
       paramVal.textContent = fmtVal(state.value, s.unit);
 
-      pipVal.textContent = `${s.label} ${fmtVal(state.value, s.unit)}`;
+      pipVal.textContent = isGarment ? '' : fmtVal(state.value, s.unit);
       pipSvg.innerHTML = build2DPipSvg(state.structure, state.value, state.stretch);
       metricPill.innerHTML = `<span>${ev.metricText}</span><span class="lpc-badge ${ev.badgeClass}">${ev.badge}</span>`;
 
@@ -2197,14 +2337,26 @@
       metricPill.style.display = isSweep ? 'none' : 'inline-flex';
       capsule.style.display = isSweep || showEscalate ? 'none' : 'flex';
 
-      if (isSweep) renderSweepGrid();
+      shell.querySelector('[data-role="export-btn"]').disabled = isSweep;
+      if (isSweep) {
+        simSeq++; state.simCacheKey=''; state.telemetry=null;
+        if (state.precisionMode === 'gpu-5mm' && !runtime.wasmReady) {
+          const token = simSeq;
+          initWasmEngine().then(ok => {
+            if (token !== simSeq) return;
+            if (ok) renderSweepGrid();
+            else { state.precisionMode='quick'; render(); showToast('精检不可用。已显示轮廓。'); }
+          });
+        } else renderSweepGrid();
+      }
       else computeAndDrawHero();
     }
 
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && shell.isConnected) render(); });
     window.addEventListener('resize', () => { if (!document.hidden) render(); });
 
     /* Warm up compiled Rust WASM + WebGPU compute pipelines immediately */
-    Promise.all([initWasmEngine(), initWebGPUEngine()]).then(() => {
+    Promise.all([initWasmEngine(), state.precisionMode === 'gpu-5mm' ? initWebGPUEngine() : false]).then(() => {
       if (state.precisionMode === 'gpu-5mm') {
         state.simCacheKey = '';
         render();
@@ -2220,15 +2372,7 @@
         ...runtime.lastTelemetry,
       }),
       setPrecision,
-      setStructure: (id, val) => {
-        const slug = normalizeSlug(id);
-        state.structure = slug;
-        state.value = val != null ? val : STRUCTURES[slug].defaultVal;
-        state.yaw = STRUCTURES[slug].cam[0];
-        state.pitch = STRUCTURES[slug].cam[1];
-        state.simCacheKey = '';
-        render();
-      },
+      setStructure: selectStructure,
       setViewMode: (m) => { state.viewMode = m; render(); },
       evaluate: () => evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode),
       buildReceipt: () => buildReceipt(state),
@@ -2261,7 +2405,7 @@
     function openModal() {
       modal.classList.add('is-open');
       if (!appApi) {
-        appApi = createCheckerApp(modal, {
+        appApi = createCheckerApp(modal, { initialView: 'gallery',
           initialStructure: 'flare-sleeve',
           closable: true,
           onClose: () => modal.classList.remove('is-open'),

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; base-uri 'none'; form-action 'none'" />
-  <title>成衣工坊 · 局部 3D 纸样快验展台</title>
+  <title>成衣工坊 · 选款试版</title>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; }
     #lite-pattern-checker-root { width: 100%; height: 640px; }
@@ -630,10 +630,86 @@
   }
 }
 
+/* Garment picker: a category and its designs stay within one toolbar. */
+.lpc-group { appearance:auto; max-width:112px; }
+.lpc-select:focus-visible, .lpc-pattern-pip:focus-visible { outline:2px solid var(--lpc-accent); }
+.lpc-pattern-pip { pointer-events:auto; cursor:zoom-in; }
+.lpc-pattern-pip [data-role="grade-note"] { font-size:11px; color:var(--lpc-muted); }
+.lpc-pattern-pip.is-expanded {
+  width:min(680px,94%); left:50%; top:45%; transform:translate(-50%,-50%);
+  cursor:zoom-out; background:#fffefa; padding:18px; z-index:5;
+}
+.lpc-pattern-pip.is-expanded .lpc-pip-svg { height:320px; }
+.lpc-badge.is-block { background:#eef0f4; color:#445369; }
+.lpc-btn:disabled { opacity:.46; cursor:default; }
+.lpc-sweep-card { border:0; font:inherit; color:inherit; padding:0; }
+.lpc-sweep-card:not(:disabled):focus-visible { outline:3px solid var(--lpc-accent); outline-offset:-4px; }
+.lpc-card-top { z-index:1; }
+.lpc-picker { min-width:0; }
+.lpc-select { max-width:140px; }
+.lpc-shell .lpc-capsule { width:max-content; }
+@media (max-width: 820px) {
+  .lpc-brand {display:none}
+  .lpc-topbar {flex-basis:auto;}
+  .lpc-metric-pill {left:auto;right:12px;top:14px;}
+  .lpc-pattern-pip {top:14px;width:120px;}
+  .lpc-slider {width:112px;}
+}
+@media (max-width: 620px) {
+  .lpc-topbar {padding:6px 9px;gap:6px;}
+  .lpc-nav-center, .lpc-actions {width:100%;justify-content:space-between;flex-wrap:nowrap;gap:3px;}
+  .lpc-actions > .lpc-seg {margin-right:auto}
+  .lpc-topbar .lpc-seg-btn {padding:5px 6px;}
+  .lpc-picker .lpc-select {max-width:100px;padding:4px 2px;min-width:0;}
+  .lpc-group {padding:3px 1px; max-width:88px;}
+  .lpc-step-btn {flex:none;}
+  .lpc-metric-pill {right:9px;top:10px;font-size:11px;}
+  .lpc-pattern-pip:not(.is-expanded) {left:9px;top:10px;width:76px;padding:8px;}
+  .lpc-pattern-pip:not(.is-expanded) .lpc-pip-head {margin:0;justify-content:center;}
+  .lpc-pattern-pip:not(.is-expanded) :is(.lpc-pip-val,[data-role="pip-svg"],[data-role="grade-note"]) {display:none;}
+  .lpc-shell .lpc-capsule {width:355px;gap:6px;justify-content:space-between;bottom:9px;}
+  .lpc-slider-group {width:100%;justify-content:space-between;}
+  .lpc-slider {flex:1;min-width:60px;}
+  .lpc-capsule .lpc-seg-btn {padding:4px 6px;}
+  .lpc-card-bottom {padding:5px;font-size:10px;}
+  .lpc-card-bottom span:last-child {display:none;}
+  .lpc-card-top {flex-wrap:wrap;}
+  .lpc-topbar .lpc-select {font-size:12px;}
+}
+@media (max-width: 350px) {
+  .lpc-step-btn {display:none;}
+  .lpc-capsule .lpc-seg-btn {padding:4px;}
+}
+
+.lpc-gallery,.lpc-search {display:none;}
+.is-gallery .lpc-stage-wrap > :not(.lpc-gallery),
+.is-gallery .lpc-picker,.is-gallery [data-role="prec-seg"],.is-gallery [data-role="export-btn"] {display:none!important}
+.is-gallery .lpc-search {
+  display:block; border:1px solid var(--lpc-line); background:white; border-radius:16px;
+  width:156px; padding:5px 12px; font:13px var(--lpc-font); color:var(--lpc-ink);
+}
+.is-gallery .lpc-gallery {
+  position:absolute; inset:0; display:flex; flex-direction:column; background:var(--lpc-bg);
+}
+.lpc-gallery nav:not([hidden]) {display:flex; align-items:center; justify-content:center; gap:12px; padding:6px; font-size:12px; font-variant-numeric:tabular-nums;}
+.lpc-gallery nav button {font-size:18px;line-height:1}
+.lpc-tiles {display:grid; flex:1; grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1px; background:#dddeda;}
+.lpc-tiles button {display:block;position:relative;border:0;padding:0;cursor:pointer;background:radial-gradient(ellipse at 50% 36%,#fbfbfa,#edf0f4); color:var(--lpc-ink); }
+.lpc-tiles button:hover, .lpc-tiles button:focus-visible {outline:2px solid #49648e;outline-offset:-2px;}
+.lpc-tiles canvas {position:absolute;top:0;left:0;width:100%;height:calc(100% - 28px);pointer-events:none;}
+.lpc-tiles span {position:absolute;bottom:12px;left:0;right:0;font:600 13px var(--lpc-font);}
+@media (max-width: 620px) {
+  .is-gallery .lpc-nav-center {width:100%;}
+  .is-gallery .lpc-search {flex:1;}
+  .lpc-tiles {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));}
+  .lpc-tiles span {font-size:12px;bottom:5px;}
+  .lpc-tiles canvas {height:calc(100% - 19px);}
+}
+
   </style>
 </head>
 <body>
-  <div id="lite-pattern-checker-root" class="lpc-root" data-structure="flare-sleeve" data-view="single" data-precision="quick"></div>
+  <div id="lite-pattern-checker-root" class="lpc-root" data-structure="t-shirt" data-view="gallery" data-precision="quick"></div>
   <script>
     (function fitTopWindow() {
       if (window.self !== window.top) return;
@@ -645,6 +721,300 @@
   </script>
   <script id="lite-3d-pattern-checker-wasm">window.__CHECK_GARMENT_WASM_B64__ = "AGFzbQEAAAABJwNgAAF/YBJ/f39/fX19fX19f39/f39/f38Bf2AIf39/f319fX0BfwMLCgAAAAAAAAAAAQIFAwEAYgezAQsGbWVtb3J5AgANZ2V0X2ZsYWdzX3B0cgAADmdldF9tYXhfcGl4ZWxzAAENZ2V0X21heF92ZXJ0cwACD2dldF9tZXRyaWNzX3B0cgADDmdldF9waW5uZWRfcHRyAAQLZ2V0X3Bvc19wdHIABQxnZXRfcmdiYV9wdHIABg5nZXRfc3RyYWluX3B0cgAHEHJlbmRlcl9yZ2JhX3pidWYACBFzaW11bGF0ZV94cGJkXzVtbQAJCptCCggAQYCAwIAACwYAQYDAJQsFAEGAMgsIAEGAnISDAAsIAEGAssCAAAsIAEGA5NaBAAsIAEGA5MCAAAsIAEGA1IKDAAu1Gw4Gfwh9BnsDfQZ/AX0BfwF9Bn8BfQJ/BX0BfwF9QQAhEgJAIAEgAGwiE0H/v1pqQYDAWkkNACADQQFqIAJBAWoiFGwiFUGAMksNAEEAIRYCQCATQQJ0IhJFDQBBgOTAgABBACAS/AsACwJAAkAgE0EESQ0AQYDs5IEAIRIgE0H8/z9xIhYhFwNAIBL9DChrbs4oa27OKGtuzihrbs79CwIAIBJBEGohEiAXQXxqIhcNAAsgEyAWRg0BCyATIBZrIRcgFkECdEGA7OSBAGohEgNAIBJBqNa583w2AgAgEkEEaiESIBdBf2oiFw0ACwsCQAJAIBUNAEMoa25OIRhDKGtuziEZQyhrbs4hGkMoa25OIRsMAQtDKGtuziEaQyhrbk4hG0EAIRJBgOTWgQAhFyAVIRZDKGtuTiEYQyhrbs4hGQNAIBJBgJTggQBqIAQgFyoCACIclCAFIBdBCGoqAgAiHZSTIh44AgAgEkGA3OGBAGogBiAXQQRqKgIAIh+UIAcgBSAclCAEIB2UkiIdlJMiHDgCACASQYCk44EAaiAHIB+UIAYgHZSSOAIAIB4gGiAeIBpeGyEaIB4gGyAeIBtdGyEbIBwgGSAcIBleGyEZIBwgGCAcIBhdGyEYIBdBDGohFyASQQRqIRIgFkF/aiIWDQALCwJAIBVFDQAgCSAAsyIclCAaIBuTIh5DAACAPyAeQwAAgD9eG5UiHiAJIAGzIgeUIBkgGJMiBkMAAIA/IAZDAACAP14blSIGIB4gBl0bIR4gGSAYkiEGIBogG5IhGwJAIBVBAnQiEkUNAEGA/P2CAEGApOOBACAS/AoAAAsgCCAelCEeIAdDSOH6PpQhGCAcQwAAAD+UIRkgBkMAAAA/lCEaIBtDAAAAP5QhG0EAIRYCQCAVQQRJDQAgGP0TISAgGv0TISEgGf0TISIgHv0TISMgG/0TISRBACESIBVB/D9xIhYhFwNAIBJBgOz6ggBqICIgIyASQYCU4IEAav0AAgAgJP3lAf3mAf0MAADAQgAAwEIAAMBCAADAQiIl/QwAAMBBAADAQQAAwEEAAMBBICUgEkGApOOBAGr9AAIA/eUB/esB/ecBIiX95gH95AH9CwIAIBJBgLT8ggBqICAgIyASQYDc4YEAav0AAgAgIf3lAf3mASAl/eYB/eUB/QsCACASQRBqIRIgF0F8aiIXDQALIBUgFkYNAQsgFkECdCESIBUgFmshFwNAIBJBgOz6ggBqIBkgHiASQYCU4IEAaioCACAbk5RDAADAQkMAAMBCIBJBgKTjgQBqKgIAkyIcQwAAwEEgHEMAAMBBXhuVIhyUkjgCACASQYC0/IIAaiAYIB4gEkGA3OGBAGoqAgAgGpOUIByUkzgCACASQQRqIRIgF0F/aiIXDQALCwJAIANFDQAgAkUNAEMAACVDQwAAbkMgEBshJkMAACVDQwAASkMgEBshJ0MAAGFDQwAANkMgEBshKCAAQQJ0ISlBACEqQQAhKwNAICogFGwhLEEAIS0DQAJAIC0gLGoiFkEBakECdCIXKgKAlOCBACAWQQJ0IhIqAoCU4IEAIh6TIhggFiAUaiIWQQJ0Ii4qAoDc4YEAIBIqAoDc4YEAIhyTIhmUIBcqAoDc4YEAIByTIhwgLioCgJTggQAgHpMiGpSTIh4gHpQgHCAuKgKApOOBACASKgKApOOBACIbkyIHlCAXKgKApOOBACAbkyIbIBmUkyIcIByUIBsgGpQgGCAHlJMiGCAYlJKSIhlDAAAAAF8NACAZkSIZQ703hjVeRQ0AIB5DAACAPyAZlSIZlCEeIBggGZQhGCAcIBmUIRwLIBZBAWohFUMpXI8/QwAAAAAgHiAejCAeQwAAAABgIhYbIh5DzcxMP5QgGCAYjCAWGyIYQz0K1z6UIhqSIhkgGSAZXBsiGUMAAAAAIBlDAAAAAF4bIhkgGZQiGSAZlCIZIBmUQylcDz6UQwAAAAAgHCAcjCAWGyIcQwrXoz2UIBqSIB5DZmZmv5SSIhkgGSAZXBsiGUMAAAAAIBlDAAAAAF4bQ4/C9T2UQwAAAAAgHkOPwvU+lCAcQ+F6FD+UIBhD7FE4PpSTkiIZIBkgGVwbIhlDAAAAACAZQwAAAABeG0PsUTg+lEMAAAAAIB5DPQoXP5QgGEPD9Sg/lCAcQx+F6z6Uk5IiHiAeIB5cGyIeQwAAAAAgHkMAAAAAXhtDKVwPP5RDH4XrPpKSkpIiHiAeIB5cGyIeQylcjz8gHkMpXI8/XRshHiAoIRggJyEZICYhHAJAICstAICAwIAAQf8BcUEBRg0AIAogDSAWG7MhGCALIA4gFhuzIRkgDCAPIBYbsyEcIBFFDQAgEioCgNSCgwAiGkMAAOBAXkUNAEMAAIA/IBpDAADAwJJDAACwQZUiGiAaIBpcGyIaQwAAgD8gGkMAAIA/XRsiGkMAAPxBlCAaQzMzs76UQwAAgD+SIhsgHJSSIRwgGkMAAChClCAbIBmUkiEZIBpDAAChQpQgGyAYlJIhGAsgEioCgLT8ggAiLyAvXCEwIBVBAnQiFioCgLT8ggAiMSAxXCEyQQBDAAB/QyAeIByUIhwgHCAcXBsiHEMAAH9DIBxDAAB/Q10bIhxDAAAAAJdDAAB/Q5b8ASAcIBxcGyEQQQBDAAB/QyAeIBmUIhwgHCAcXBsiHEMAAH9DIBxDAAB/Q10bIhxDAAAAAJdDAAB/Q5b8ASAcIBxcGyEzQQBDAAB/QyAeIBiUIh4gHiAeXBsiHkMAAH9DIB5DAAB/Q10bIh5DAAAAAJdDAAB/Q5b8ASAeIB5cGyE0IC4qAoDs+oIAIQggFioCgPz9ggAhBiASKgKA/P2CACEFAkAgFioCgOz6ggAiGiAXKgKA7PqCACIfIBIqAoDs+oIAIhggGCAYXCI1GyIeIB4gHyAfIB9cGyIcIB4gHF0bIhkgGSAZXBsiGSAZIBogGiAaXCI2GyIbIBkgG10b/AAiEkEAIBJBAEobIjcgGiAeIBwgHiAcXhsiHiAeIB5cGyIeIB4gGiA2GyIcIB4gHF4b/ABBAWoiEiAAIBIgAEgbIhZODQAgMSAXKgKAtPyCACI4IC8gMBsiHiAeIDggOCA4XBsiHCAeIBxdGyIZIBkgGVwbIhkgGSAxIDIbIhsgGSAbXRv8ACISQQAgEkEAShsiOSAxIB4gHCAeIBxeGyIeIB4gHlwbIh4gHiAxIDIbIhwgHiAcXhv8AEEBaiISIAEgEiABSBsiOk4NACAfIBiTIjsgMSAvk5QgOCAvkyIEIBogGJOUkyIei0MXt9E4XQ0AIBcqAoD8/YIAITwgLyAxkyE9IBggGpMhPiAxIDiTIQkgGiAfkyE/QwAAgD8gHpUhHiA3IAAgOWxqQQJ0IUADQCA7IDmzQwAAAD+SIhwgL5OUIQcgPiAcIDGTlCFBID8gHCA4k5QhHSBAIRIgNyEXA0ACQCAeIAcgBCAXs0MAAAA/kiIcIBiTlJOUIhlDF7fRuGBFDQAgHiAdIAkgHCAfk5STlCIbQxe30bhgRQ0AIB4gQSA9IBwgGpOUk5QiHEMXt9G4YEUNACAGIBmUIAUgG5QgPCAclJKSIhwgEkGA7OSBAGoiFSoCAF5FDQAgEkGD5MCAAGpB/wE6AAAgEkGC5MCAAGogEDoAACASQYHkwIAAaiAzOgAAIBJBgOTAgABqIDQ6AAAgFSAcOAIACyASQQRqIRIgFiAXQQFqIhdHDQALIEAgKWohQCA5QQFqIjkgOkcNAAsLAkAgCCAaIBggNRsiHiAeIBogNhsiHCAeIBxdGyIZIBkgGVwbIhkgGSAIIAggCFwiEhsiGyAZIBtdG/wAIhdBACAXQQBKGyI3IAggHiAcIB4gHF4bIh4gHiAeXBsiHiAeIAggEhsiHCAeIBxeG/wAQQFqIhIgACASIABIGyIWTg0AIC4qAoC0/IIAIjwgMSAvIDAbIh4gHiAxIDIbIhwgHiAcXRsiGSAZIBlcGyIZIBkgPCA8IDxcIhIbIhsgGSAbXRv8ACIXQQAgF0EAShsiOSA8IB4gHCAeIBxeGyIeIB4gHlwbIh4gHiA8IBIbIhwgHiAcXhv8AEEBaiISIAEgEiABSBsiOk4NACAaIBiTIjggPCAvk5QgMSAvkyIEIAggGJOUkyIei0MXt9E4XQ0AIC4qAoD8/YIAIT0gLyA8kyFBIBggCJMhOyA8IDGTIR8gCCAakyE+QwAAgD8gHpUhHiA3IAAgOWxqQQJ0IUADQCA4IDmzQwAAAD+SIhwgL5OUIQcgOyAcIDyTlCEJID4gHCAxk5QhHSBAIRIgNyEXA0ACQCAeIAcgBCAXs0MAAAA/kiIcIBiTlJOUIhlDF7fRuGBFDQAgHiAdIB8gHCAak5STlCIbQxe30bhgRQ0AIB4gCSBBIBwgCJOUk5QiHEMXt9G4YEUNACA9IBmUIAUgG5QgBiAclJKSIhwgEkGA7OSBAGoiFSoCAF5FDQAgEkGD5MCAAGpB/wE6AAAgEkGC5MCAAGogEDoAACASQYHkwIAAaiAzOgAAIBJBgOTAgABqIDQ6AAAgFSAcOAIACyASQQRqIRIgFiAXQQFqIhdHDQALIEAgKWohQCA5QQFqIjkgOkcNAAsLICtBAWohKyAtQQFqIi0gAkcNAAsgKkEBaiIqIANHDQALCyATIRILIBILniYTA38DfQN7An8CewN9Cn8BfQJ/A30BfwJ9AX8DfQF/A30Bfwh9BH9BACEIAkAgAEEBaiIJQaABSw0AIAFBAkkNACAAQQJJDQAgAUEBaiAJbCIKQf9NakGATkkNACABsyELAkACQCAGQwrXIzxeRQ0AQwAAgD8gALOVIQwgBkMAAIBAlEMAAGBBkiENQQAhCAJAIABBfWpBe0sNACAM/RMhDiAN/RMhD/0MAAAAAAEAAAACAAAAAwAAACEQQZCchIMAIREgCUH8AXEiCCESA0AgESAPIA4gEP37Af3mAf0M2w/JQNsPyUDbD8lA2w/JQCIT/eYB/eYBIhQgFCAT/ecB/fgB/foBIBP95gH95QEiFCAT/eQBIBT9DNsPycDbD8nA2w/JwNsPycD95AEgFCAU/QzbD0lA2w9JQNsPSUDbD0lA/UT9UiAU/QzbD0nA2w9JwNsPScDbD0nA/UP9UiIUIBQgFP3mASIU/QwAAMDAAADAwAAAwMAAAMDA/ecBIBT9DAAAoMEAAKDBAACgwQAAoMH95wEgFP0MAAAowgAAKMIAACjCAAAowv3nAf0MAACAPwAAgD8AAIA/AACAPyIU/eQB/eYBIBT95AH95gEgFP3kAf3mAf0LAgAgEUEQaiERIBD9DAQAAAAEAAAABAAAAAQAAAD9rgEhECASQXxqIhINAAsgCSAIRg0BCyAIQQJ0QZCchIMAaiERA0ACQAJAIA0gDCAIs5RD2w/JQJSUIhUgFUPbD8lAlfwAskPbD8lAlJMiFUPbD0lAXg0AIBVD2w9JwF1FDQEgFUPbD8lAkiEVDAELIBVD2w/JwJIhFQsgESAVIBUgFZQiFkMAAMDAlSAWQwAAoMGVIBZDAAAowpVDAACAP5KUQwAAgD+SlEMAAIA/kpQ4AgAgEUEEaiERIAhBAWoiCCAATQ0ACyAKRQ0BC0EAIQgCQCAKQQJ0IhFFDQBBgNSCgwBBACAR/AsACyAKIREDQCAIQYC824EAaiAIQYDk1oEAaikCADcCACAIQYi824EAaiAIQYjk1oEAaioCADgCACAIQQxqIQggEUF/aiIRDQALC0MAAIA/IAuVIRcgAEEDbEEDaiEYIABBDGwiGUEMaiEaIABBAnRBBGohG/0MAAAAAAAAAAAAAAAAAAAAACEUQYDk1oEAIRxBACEdQQAhHkGAxP+CACEfQQAhCANAAkACQCAIIiAgAUkNAEEAIREgHCEIIB8hEgNAAkAgESAATw0AIBJDAAAAACAIQQxq/V0CACAI/V0CAP3lASITIBP95gEiE/0fACAT/R8BkiAIQRRqKgIAIAhBCGoqAgCTIhUgFZSSIhWRIBVDAAAAAF8bIhU4AgAgFP0MAAAAAAAAgD8AAAAAAAAAACAV/SAA/eQBIRQLIAhBDGohCCASQQRqIRIgCSARQQFqIhFGDQIMAAsLQQAhEiAcIQggHSERA0AgCEEIaioCACEVIAhBBGoqAgAhFiAIKgIAIQwCQCASIABPDQAgEUGAxP+CAGpDAAAAACAIQQxqKgIAIAyTIg0gDZQgCEEQaioCACAWkyINIA2UkiAIQRRqKgIAIBWTIg0gDZSSIg2RIA1DAAAAAF8bIg04AgAgFP0MAAAAAAAAgD8AAAAAAAAAACAN/SAA/eQBIRQLIBFBgIyBgwBqQwAAAAAgCCAZaiIhQQxqKgIAIAyTIgwgDJQgIUEQaioCACAWkyIWIBaUkiAhQRRqKgIAIBWTIhUgFZSSIhWRIBVDAAAAAF8bIhU4AgAgFP0MAAAAAAAAgD8AAAAAAAAAACAV/SAA/eQBIRQgCEEMaiEIIBFBBGohESAJIBJBAWoiEkcNAAsLICBBAWohCCAdIBtqIR0gHiAYaiEeIBwgGmohHCAfIBtqIR8gICABRw0AC0MzM3M/IAVDmpmZPpRDUrgeP5IiFSAVIBVcGyIVQzMzcz8gFUMzM3M/XRshIkEAISMgACAAQQBHayIIQQEgCEEBSxshJCAGQwAAgL+SQwAAAAAgBkMAAIA/XhsiFUNmZuY+lEMAAKA/kiElIBVDKVwPPpRDKVyPPpIhJiAVQ83MDD+UQzMzcz+SISdDAAC0QkEkIANBCCADQQhLGyADQShLGyIosyIplSEqIABBAnRBBGohKyAAQQxsIhtBDGohAyAFQwrXoz6UQwrXIz6SISxDAACAPyAFk0PsUTg9lEMAAIA/kiEtQwAAQD8gBkPNzIw/IAZDzcyMP14blUNmZjZAkiEuA0BDzcwMPyAjIi9BAWoiI7MgKZUiMEOPwnU+lCIVIBUgFVwbIhVDzcwMPyAVQ83MDD9dGyExQQAhH0EAIRJBACEIA0AgKiAEIBcgCCIes5QiFZSUIRYgFUOF61G/koshDEMAAAAAITICQAJAIAZDCtcjPF4iM0EBcyAVQ4/C9T5dciIIRQ0AQQAhGQwBCwJAIAxDCtejPV1FDQBBASEZDAELAkAgFUOkcD0/XQ0AQQMhGQwBCwJAAkAgFUOPwvW+kkO4HoU+lUPbD0lAlCINIA1D2w/JQJX8ALJD2w/JQJSTIg1D2w9JQF4NACANQ9sPScBdRQ0BIA1D2w/JQJIhDQwBCyANQ9sPycCSIQ0LIA0gDSANlCIFQwAAwMCVIAVDAACgwZUgBUMAACjClUMAAIA/kpRDAACAP5KUQwAAgD+SlCEyQQIhGQsgFkPNzAw/lCENAkACQCAIDQBDZmbmPiAwIDJD7FE4PpSUIhYgFiAWXBsiFkNmZuY+IBZDZmbmPl0bITRDZmYmPyAwIAxDAABIwZRDAACAP5IiNUMpXI8+lJQiFiAWIBZcGyIWQ2ZmJj8gFkNmZiY/XRshNiAnIDKUQ5qZoUCSITcgFUOuR2G/kkOPwvU9lSIVQ83MDD+UITggJSAVlEMzM2NAkiE5QQAhEUGQnISDACEhIBlBf2ohGCAfIQgDQAJAIBIgEWpBgLLAgABqLQAADQAgCEGIvNuBAGoiGSoCACEFIBkgCEGI5NaBAGoiHCoCACIWOAIAIAhBhLzbgQBqIhkqAgAhCyAZIAhBhOTWgQBqIiAqAgAiFTgCACAIQYC824EAaiIZKgIAITogGSAIQYDk1oEAaiIdKgIAIgw4AgAgFSAVIAuTQz0KVz+UkiANkyELAkAgDCAMIDqTQz0KVz+UkiIVIBWUIBYgFiAFk0M9Clc/lJIiFiAWlJIiDEMAAAAAXw0AIAyRIgxDzcxMPl5FDQBDAACAPyAMlSEFICEqAgAhOgJAAkACQAJAIBgOAgABAgsgLiA1ICYgOpSUkiE6IDYhOwwCCyA3IDIgOkMK1yM+lJSSITogNCE7DAELIDkgOCA6lJIhOiAxITsLIBYgFiAFlCA7IDogDJOUIgyUkiEWIBUgFSAFlCAMlJIhFQsgHCAWOAIAICAgCzgCACAdIBU4AgALIAhBDGohCCAhQQRqISEgCSARQQFqIhFGDQIMAAsLQQAhESAfIQgDQAJAIBIgEWpBgLLAgABqLQAADQAgCEGIvNuBAGoiISoCACEFICEgCEGI5NaBAGoiGSoCACIVOAIAIAhBhLzbgQBqIiEqAgAhCyAhIAhBhOTWgQBqIhwqAgAiFjgCACAIQYC824EAaiIhKgIAITogISAIQYDk1oEAaiIgKgIAIgw4AgAgGSAVIBUgBZNDPQpXP5SSOAIAICAgDCAMIDqTQz0KVz+UkjgCACAcIBYgFiALk0M9Clc/lJIgDZM4AgALIAhBDGohCCAJIBFBAWoiEUcNAAsLIB5BAWohCCAfIANqIR8gEiAJaiESIB4gAUcNAAtBACEaQYDE/4IAITxBgOTWgQAhPUEAIRgDQEMAAIA/ITYCQCAzRQ0AIBcgGrOUQ4XrUb+SiyIVQwrXoz1dRQ0AIDAgFUMAAEjBlEMAAIA/kkPsUbi+lJRDAACAP5IhNgsgGiAJbCE+IBpBAWohP0EAIREgPSEhIDwhEgNAAkAgISIIQQxqIiEqAgAiBSAIKgIAIjuTIhUgFZQgCEEQaiIZKgIAIgsgCEEEaiIgKgIAIjKTIhYgFpSSIAhBFGoiHCoCACI6IAhBCGoiHSoCACI0kyIMIAyUkiINQ//m2y5dDQAgEioCACE1IBggEWoiH0GBssCAAGotAAAhHgJAIB9BgLLAgABqLQAAIh9FDQAgHkH/AXENAQsgIiANkSINIDYgNZSTIA2VlCENAkAgHw0AAkAgHkH/AXENACAcIDogDCANQwAAAD+UIg2UIgyTOAIAIBkgCyAWIA2UIhaTOAIAICEgBSAVIA2UIhWTOAIAIB0gNCAMkjgCACAgIDIgFpI4AgAgCCA7IBWSOAIADAILIB0gNCAMIA2UkjgCACAgIDIgFiANlJI4AgAgCCA7IBUgDZSSOAIADAELIBwgOiAMIA2UkzgCACAZIAsgFiANlJM4AgAgISAFIBUgDZSTOAIACyASQQRqIRIgACARQQFqIhFHDQALAkAgAkUNACA+IABqQQxsIgj9XQKA5NaBACETID5BDGwiESARKgKI5NaBACAIKgKI5NaBAJJDAAAAP5QiFTgCiOTWgQAgESATIBH9XQKA5NaBAP3kAf0MAAAAPwAAAD8AAAA/AAAAP/3mASIT/VsCgOTWgQAAIAggFTgCiOTWgQAgCCAT/VsCgOTWgQAACyA9IANqIT0gPCAraiE8IBggCWohGCAaIAFHIQggPyEaIAgNAAtBgIyBgwAhPUGA5NaBACE8QQAhGkEAIT4DQCAaIRIgPCEIID0hISAJIRkDQAJAIAggG2oiEUEMaiIgKgIAIgUgCCoCACI7kyIVIBWUIBFBEGoiHCoCACILIAhBBGoiHSoCACIykyIWIBaUkiARQRRqIhEqAgAiOiAIQQhqIh8qAgAiNJMiDCAMlJIiDUP/5tsuXQ0AICEqAgAhNSASQYCywIAAaiIeIAlqLQAAIRgCQCAeLQAAIh5FDQAgGEH/AXENAQsgIiANkSINIC0gNZSTIA2VlCENAkAgHg0AAkAgGEH/AXENACAfIDQgDCANQwAAAD+UIg2UIgySOAIAIB0gMiAWIA2UIhaSOAIAIAggOyAVIA2UIhWSOAIAICAgICoCACAVkzgCACAcIBwqAgAgFpM4AgAgESARKgIAIAyTOAIADAILIB8gNCAMIA2UkjgCACAdIDIgFiANlJI4AgAgCCA7IBUgDZSSOAIADAELIBwgCyAWIA2UkzgCACAgIAUgFSANlJM4AgAgESA6IAwgDZSTOAIACyASQQFqIRIgCEEMaiEIICFBBGohISAZQX9qIhkNAAsgGiAJaiEaIDwgA2ohPCA9ICtqIT0gPkEBaiI+IAFHDQALAkAgL0EBcQ0AQQAhGkGA5NaBACE8QYDE/4IAIT1BACEIA0AgCCE+ICQhISA9IRIgPCEIIBohEQNAIBIiGUEEaiESAkAgCEEYaiIcKgIAIgUgCCoCACI7kyIVIBWUIAhBHGoiICoCACILIAhBBGoiHyoCACIykyIWIBaUkiAIQSBqIh0qAgAiOiAIQQhqIh4qAgAiNJMiDCAMlJIiDUP/5tsuXQ0AIBIqAgAhNSAZKgIAITYgEUGCssCAAGotAAAhGQJAIBFBgLLAgABqLQAAIhhFDQAgGUH/AXENAQsgLCANkSINIDYgNZJD9ih8P5STIA2VlCENAkAgGA0AAkAgGUH/AXENACAdIDogDCANQwAAAD+UIg2UIgyTOAIAICAgCyAWIA2UIhaTOAIAIBwgBSAVIA2UIhWTOAIAIB4gNCAMkjgCACAfIDIgFpI4AgAgCCA7IBWSOAIADAILIB4gNCAMIA2UkjgCACAfIDIgFiANlJI4AgAgCCA7IBUgDZSSOAIADAELIB0gOiAMIA2UkzgCACAgIAsgFiANlJM4AgAgHCAFIBUgDZSTOAIACyAIQQxqIQggEUEBaiERICFBf2oiIQ0ACyA9ICtqIT0gPCADaiE8IBogCWohGiA+QQFqIQggPiABRw0ACwsgIyAoRw0ACyAAQQxsQQxqIRggAEEDbEEDaiEeIABBAnRBBGohG0EAIRxBgOTWgQAhGUEAIR1BACEfQwAAAAAhFUEAISADQCAAIRIgGSEIIBwhEQNAIBFBgNSCgwBqQwAAAAAgCEEMaiIh/V0CACAI/V0CAP3lASITIBP95gEiE/0fACAT/R8BkiAIQRRqKgIAIAhBCGoqAgCTIhYgFpSSIhaRIBZDAAAAAF8bIBFBgMT/ggBqKgIAIhZDF7fROCAWQxe30TheGyIWk4sgFpVDAADIQpQiFjgCACAWIBUgFiAVXhshFSARQQRqIREgISEIIBJBf2oiEg0ACyAZIBhqIRkgHSAeaiEdIB8gCWohHyAcIBtqIRwgICABRiEIICBBAWohICAIRQ0AC0MAAKBAIRYCQCAU/R8BIgxDAAAAAF5FDQAgFP0fACAMlUMAACBBlCEWC0EAQYCAgPwDNgKMnISDAEEAICk4AoichIMAQQAgFTgChJyEgwBBACAWOAKAnISDACAKIQgLIAgLAL4BBG5hbWUAFBNjbG90aF94cGJkXzVtbS53YXNtAaABCgANZ2V0X2ZsYWdzX3B0cgEOZ2V0X21heF9waXhlbHMCDWdldF9tYXhfdmVydHMDD2dldF9tZXRyaWNzX3B0cgQOZ2V0X3Bpbm5lZF9wdHIFC2dldF9wb3NfcHRyBgxnZXRfcmdiYV9wdHIHDmdldF9zdHJhaW5fcHRyCBByZW5kZXJfcmdiYV96YnVmCRFzaW11bGF0ZV94cGJkXzVtbQBOCXByb2R1Y2VycwIIbGFuZ3VhZ2UBBFJ1c3QADHByb2Nlc3NlZC1ieQEFcnVzdGMeMS4xMDAuMSAoMjBkZGQwMTcxIDIwMjYtMTEtMjUpAJ0BD3RhcmdldF9mZWF0dXJlcwkrC2J1bGstbWVtb3J5Kw9idWxrLW1lbW9yeS1vcHQrFmNhbGwtaW5kaXJlY3Qtb3ZlcmxvbmcrCm11bHRpdmFsdWUrD211dGFibGUtZ2xvYmFscysTbm9udHJhcHBpbmctZnB0b2ludCsPcmVmZXJlbmNlLXR5cGVzKwhzaWduLWV4dCsHc2ltZDEyOA==";</script>
   <script id="lite-3d-pattern-checker-js">
+window.__GARMENT_BLOCKS__={"groups":{"tops":["基础上衣","Tops"],"shirts":["衬衫罩衫","Shirts"],"knits":["针织卫衣","Knitwear"],"outerwear":["外套大衣","Outerwear"],"skirts":["半裙","Skirts"],"dresses":["连衣裙","Dresses"],"pants":["长裤短裤","Trousers"],"onepiece":["连体裤","One-pieces"]},"measures":{"chest":["胸围","Chest",4],"hem":["下摆围","Hem",4],"leg":["单腿脚口围","Leg opening",2],"cuff":["袖口围","Cuff",2],"waist":["腰围","Waist",4],"length":["衣长","Length",1],"inseam":["内长","Inseam",1],"skirt":["裙长","Skirt length",1],"sleeve":["袖长","Sleeve length",1]},"styles":{"t-shirt":{"group":"tops","label":"圆领短袖","en":"Crew tee","measure":"chest","default":100,"sweep":[88,94,100,128],"aliases":["tee","tshirt","T恤","短袖T恤"],"parts":[["body",8,"",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,[80.5904,117.2224],0.39,0,0,0,0,4.68,0,0],[13.2,[83.6,121.6],0.57,0,0,0,0,0,0,0],[22,[88,128],0.68,0,0,0,0,0,0,0],[41,98,0.73,0,0,0.1,0,0,0,0],[65,100,0.72,0,0,0.052,0,0,0,0]]],["sleeve",8,"",[[2,5,0.96,[15.72,23.32],0,0,0,0,0,0],[3.1899,18.9,0.96,[16.3888,23.9888],0,0.12,-1.6721,0,0,0],[5.2951,31.15,0.96,[17.5722,25.1722],0,0.24,-3.0108,0,0,0],[7.858,35,0.96,[19.0128,26.6128],0,0.4,-2.5992,0,0,0],[20.3062,32,0.96,[26.01,33.61],0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[[16.72,24.32],2],[[15.72,23.32],12.54],[[19,29],20],[[22,32],22],[24.5,41],[25,65],[-25,65],[-24.5,41],[[-22,-32],22],[[-19,-29],20],[[-15.72,-23.32],12.54],[[-16.72,-24.32],2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[[16.72,24.32],2],[[15.72,23.32],12.54],[[19,29],20],[[22,32],22],[24.5,41],[25,65],[-25,65],[-24.5,41],[[-22,-32],22],[[-19,-29],20],[[-15.72,-23.32],12.54],[[-16.72,-24.32],2],[-7.7,0]]],["sleeve",2,[[0,0],[6.65,1.176],[12.25,6.216],[17.5,8.4],[16,21],[-16,21],[-17.5,8.4],[-12.25,6.216],[-6.65,1.176]]]],"cm":{"chest":[88,128],"waist":98,"length":65,"hem":100,"sleeve":21,"cuff":32},"focus":["body",3]},"v-neck-tee":{"group":"tops","label":"V 领长袖","en":"V-neck tee","measure":"sleeve","default":57,"sweep":[32,44,57,68],"aliases":[],"parts":[["body",8,"",[[0,45.58,0.79,0,-0.3,0,0,0,1.38,0],[3,86.0852,0.39,0,0,0,0,0,0.33,0],[13.64,89.3,0.57,0,0,0,0,0,0.14,0],[19,91.18,0.61,0,0,0,0,0,0,0],[22,94,0.68,0,0,0,0,0,0,0],[41,86,0.73,0,0,0.1,0,0,0,0],[62,96,0.72,0,0,0.26,0,0,0,0]]],["sleeve",8,"",[[2,5,0.96,16.86,0,0,0,0,0,0],[[3.8132,6.2796],16.2,0.96,[17.8792,17.965],0,0.12,-2.0586,0,0,0],[[7.0211,13.8513],26.7,0.96,[19.6824,19.92],0,0.24,-3.88,0,0,0],[[10.9264,23.069],30,0.96,[21.8776,22.3],0,0.4,-3.32,0,0,0],[[29.8951,67.8407],19,0.96,[32.54,33.86],0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[0,19],[8.6,0],[17.86,2],[16.86,12.54],[20.5,20],[23.5,22],[21.5,41],[24,62],[-24,62],[-21.5,41],[-23.5,22],[-20.5,20],[-16.86,12.54],[-17.86,2],[-8.6,0]]],["back",1,[[-6.364,1.46],[0,2],[6.364,1.46],[8.6,0],[17.86,2],[16.86,12.54],[20.5,20],[23.5,22],[21.5,41],[24,62],[-24,62],[-21.5,41],[-23.5,22],[-20.5,20],[-16.86,12.54],[-17.86,2],[-8.6,0]]],["sleeve",2,[[0,0],[5.7,[1.792,1.82]],[10.5,[9.472,9.62]],[15,[12.8,13]],[9.5,[32,68]],[-9.5,[32,68]],[-15,[12.8,13]],[-10.5,[9.472,9.62]],[-5.7,[1.792,1.82]]]]],"cm":{"chest":94,"waist":86,"length":62,"hem":96,"sleeve":[32,68],"cuff":19},"focus":["sleeve",4]},"oversized-tee":{"group":"tops","label":"落肩宽衫","en":"Oversized tee","measure":"chest","default":124,"sweep":[104,114,124,152],"aliases":[],"parts":[["body",8,"drop",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,[95.2432,125.32],0.39,0,0,0,0,4.68,0,0],[13.2,[98.8,144.4],0.57,0,0,0,0,0,0,0],[22,[104,152],0.68,0,0,0,0,0,0,0],[41,121,0.73,0,0,0.1,0,0,0,0],[74,122,0.72,0,0,0.026,0,0,0,0]]],["sleeve",8,"drop",[[2,5,0.96,[18.76,25],0,0,0,0,0,0],[3.6999,24.84,0.96,[19.7155,25.9555],0,0.12,-2.0586,0,0,0],[6.7073,40.94,0.96,[21.406,27.646],0,0.24,-3.88,0,0,0],[10.3685,46,0.96,[23.464,29.704],0,0.4,-3.32,0,0,0],[28.1517,44,0.96,[33.46,39.7],0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[[19.76,26],2],[[18.76,25],12.54],[[23,35],20],[[26,38],22],[30.25,41],[30.5,74],[-30.5,74],[-30.25,41],[[-26,-38],22],[[-23,-35],20],[[-18.76,-25],12.54],[[-19.76,-26],2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[[19.76,26],2],[[18.76,25],12.54],[[23,35],20],[[26,38],22],[30.25,41],[30.5,74],[-30.5,74],[-30.25,41],[[-26,-38],22],[[-23,-35],20],[[-18.76,-25],12.54],[[-19.76,-26],2],[-7.7,0]]],["sleeve",2,[[0,0],[8.74,1.68],[16.1,8.88],[23,12],[22,30],[-22,30],[-23,12],[-16.1,8.88],[-8.74,1.68]]]],"cm":{"chest":[104,152],"waist":121,"length":74,"hem":122,"sleeve":30,"cuff":44},"focus":["body",3]},"crop-top":{"group":"tops","label":"短款上衣","en":"Crop top","measure":"length","default":42,"sweep":[32,37,42,54],"aliases":[],"parts":[["body",8,"",[[0,55.65,0.79,0,-0.3,0,0,0,1.38,0],[3,84.2536,0.39,0,0,0,0,0,0.47,0],[[9.5232,11.3],87.4,0.57,0,0,0,0,0,0.43,0],[12,89.24,0.61,0,0,0,0,0,0.012,0],[[15.36,22],92,0.68,0,0,0,0,0,0,0],[[24,40.5],81,0.73,0,0,0.1,0,0,0,0],[[32,54],82,0.72,0,0,0.026,0,0,0,0]]],["sleeve",8,"",[[2,5,0.96,16.48,0,0,0,0,0,0],[2.7366,16.74,0.96,16.8941,0,0.12,-1.2637,0,0,0],[4.0398,27.59,0.96,17.6266,0,0.24,-2.0924,0,0,0],[5.6264,31,0.96,18.5184,0,0.4,-1.8376,0,0,0],[13.3324,32,0.96,22.85,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[-10.5,12],[10.5,12],[10.5,0],[17.48,2],[16.48,[8.7552,12.54]],[20,[13.36,20]],[23,[15.36,22]],[20.25,[24,40.5]],[20.5,[32,54]],[-20.5,[32,54]],[-20.25,[24,40.5]],[-23,[15.36,22]],[-20,[13.36,20]],[-16.48,[8.7552,12.54]],[-17.48,2],[-10.5,0]]],["back",1,[[-10.5,2],[10.5,2],[10.5,0],[17.48,2],[16.48,[8.7552,12.54]],[20,[13.36,20]],[23,[15.36,22]],[20.25,[24,40.5]],[20.5,[32,54]],[-20.5,[32,54]],[-20.25,[24,40.5]],[-23,[15.36,22]],[-20,[13.36,20]],[-16.48,[8.7552,12.54]],[-17.48,2],[-10.5,0]]],["sleeve",2,[[0,0],[5.89,0.728],[10.85,3.848],[15.5,5.2],[16,13],[-16,13],[-15.5,5.2],[-10.85,3.848],[-5.89,0.728]]]],"cm":{"chest":92,"waist":81,"length":[32,54],"hem":82,"sleeve":13,"cuff":32},"focus":["body",6]},"tank-top":{"group":"tops","label":"工字背心","en":"Tank top","measure":"chest","default":88,"sweep":[76,82,88,106],"aliases":["tank"],"parts":[["strap",0,"",[[13,10,0.31,11.3,[6.232,8.692],0,0,0,0,0],[6,10,0.31,11.3,6,0,0,0,0,0],[1,10,0.31,11.3,3.5,0,0,0,0,0],[0,10,0.31,11.3,0,0,0,0,0,0],[1,10,0.31,11.3,-3.5,0,0,0,0,0],[6,10,0.31,11.3,-6,0,0,0,0,0],[13,10,0.31,11.3,[-6.232,-8.692],0,0,0,0,0]]],["body",8,"",[[12,[66.88,93.28],0.62,0,0,0,0,2,0,0],[14,[71.44,99.64],0.65,0,0,0,0,1,0,0],[22,[76,106],0.68,0,0,0,0,0,0,0],[41,79,0.73,0,0,0.1,0,0,0,0],[59,92,0.72,0,0,0.338,0,0,0,0]]]],"pieces":[["front",1,[[-9.2,14],[9.2,14],[9.2,0],[14.7,2],[13.7,12.54],[[16,23.5],20],[[19,26.5],22],[19.75,41],[23,59],[-23,59],[-19.75,41],[[-19,-26.5],22],[[-16,-23.5],20],[-13.7,12.54],[-14.7,2],[-9.2,0]]],["back",1,[[-9.2,2],[9.2,2],[9.2,0],[14.7,2],[13.7,12.54],[[16,23.5],20],[[19,26.5],22],[19.75,41],[23,59],[-23,59],[-19.75,41],[[-19,-26.5],22],[[-16,-23.5],20],[-13.7,12.54],[-14.7,2],[-9.2,0]]]],"cm":{"chest":[76,106],"waist":79,"length":59,"hem":92},"focus":["body",2]},"camisole":{"group":"tops","label":"细带吊衫","en":"Camisole","measure":"hem","default":110,"sweep":[85,98,110,145],"aliases":["cami"],"parts":[["strap",0,"",[[17,3.4,0.31,12.5,7.38,0,0,0,0,0],[6,3.4,0.31,12.5,6,0,0,0,0,0],[1,3.4,0.31,12.5,3.5,0,0,0,0,0],[0,3.4,0.31,12.5,0,0,0,0,0,0],[1,3.4,0.31,12.5,-3.5,0,0,0,0,0],[6,3.4,0.31,12.5,-6,0,0,0,0,0],[17,3.4,0.31,12.5,-7.38,0,0,0,0,0]]],["body",8,"",[[16,79.2,0.62,0,0,0,0,2,0,0],[18,84.6,0.65,0,0,0,0,1,0,0],[22,90,0.68,0,0,0,0,0,0,0],[40.5,89,0.73,0,0,0.1,0,0,0,0],[54,[85,145],0.72,0,0,[0,1.456],0,0,0,0]]]],"pieces":[["front",1,[[-12.5,17],[12.5,17],[12.5,0],[14.4,2],[13.4,12.54],[19.5,20],[22.5,22],[22.25,40.5],[[21.25,36.25],54],[[-21.25,-36.25],54],[-22.25,40.5],[-22.5,22],[-19.5,20],[-13.4,12.54],[-14.4,2],[-12.5,0]]],["back",1,[[-12.5,2],[12.5,2],[12.5,0],[14.4,2],[13.4,12.54],[19.5,20],[22.5,22],[22.25,40.5],[[21.25,36.25],54],[[-21.25,-36.25],54],[-22.25,40.5],[-22.5,22],[-19.5,20],[-13.4,12.54],[-14.4,2],[-12.5,0]]]],"cm":{"chest":90,"waist":89,"length":54,"hem":[85,145]},"focus":["body",4]},"polo-shirt":{"group":"tops","label":"翻领球衫","en":"Polo shirt","measure":"chest","default":104,"sweep":[88,96,104,132],"aliases":["polo"],"parts":[["body",8,"polo",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,[80.5904,120.8856],0.39,0,0,0,0,4.68,0,0],[13.2,[83.6,125.4],0.57,0,0,0,0,0,0,0],[22,[88,132],0.68,0,0,0,0,0,0,0],[41,100,0.73,0,0,0.1,0,0,0,0],[68,104,0.72,0,0,0.104,0,0,0,0]]],["collar",0,"",[[-4.5,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,59,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"polo",[[2,5,0.96,[15.72,24.08],0,0,0,0,0,0],[3.4165,18.9,0.96,[16.5162,24.8763],0,0.12,-1.8763,0,0,0],[5.9228,31.15,0.96,[17.925,26.285],0,0.24,-3.47,0,0,0],[8.9738,35,0.96,[19.64,28],0,0.4,-2.98,0,0,0],[23.7931,32,0.96,[27.97,36.33],0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[[16.72,25.08],2],[[15.72,24.08],12.54],[[19,30],20],[[22,33],22],[25,41],[26,68],[-26,68],[-25,41],[[-22,-33],22],[[-19,-30],20],[[-15.72,-24.08],12.54],[[-16.72,-25.08],2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[[16.72,25.08],2],[[15.72,24.08],12.54],[[19,30],20],[[22,33],22],[25,41],[26,68],[-26,68],[-25,41],[[-22,-33],22],[[-19,-30],20],[[-15.72,-24.08],12.54],[[-16.72,-25.08],2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,4.5],[-2,4.5]]],["sleeve",2,[[0,0],[6.65,1.4],[12.25,7.4],[17.5,10],[16,25],[-16,25],[-17.5,10],[-12.25,7.4],[-6.65,1.4]]]],"cm":{"chest":[88,132],"waist":100,"length":68,"hem":104,"sleeve":25,"cuff":32},"focus":["body",3]},"peplum-top":{"group":"tops","label":"荷叶摆衫","en":"Peplum","measure":"hem","default":158,"sweep":[108,133,158,214],"aliases":[],"parts":[["body",12,"peplum",[[0,55.65,0.79,0,-0.3,0,0,0,1.38,0],[3,86.0852,0.39,0,0,0,0,0,0.47,0],[11.3,89.3,0.57,0,0,0,0,0,0.43,0],[12,91.18,0.61,0,0,0,0,0,0.012,0],[22,94,0.68,0,0,0,0,0,0,0],[41,74,0.73,0,0,0.35,0,0,0,0],[59,[108,214],0.72,0,0,[0.884,3.64],0,0,0,0]]],["sleeve",8,"peplum",[[2,5,0.96,16.86,0,0,0,0,0,0],[2.8499,16.74,0.96,17.3377,0,0.12,-1.3658,0,0,0],[4.3537,27.59,0.96,18.183,0,0.24,-2.322,0,0,0],[6.1843,31,0.96,19.212,0,0.4,-2.028,0,0,0],[15.0758,32,0.96,24.21,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[-10.5,12],[10.5,12],[10.5,0],[17.86,2],[16.86,12.54],[20.5,20],[23.5,22],[18.5,41],[[27,53.5],59],[[-27,-53.5],59],[-18.5,41],[-23.5,22],[-20.5,20],[-16.86,12.54],[-17.86,2],[-10.5,0]]],["back",1,[[-10.5,2],[10.5,2],[10.5,0],[17.86,2],[16.86,12.54],[20.5,20],[23.5,22],[18.5,41],[[27,53.5],59],[[-27,-53.5],59],[-18.5,41],[-23.5,22],[-20.5,20],[-16.86,12.54],[-17.86,2],[-10.5,0]]],["sleeve",2,[[0,0],[5.89,0.84],[10.85,4.44],[15.5,6],[16,15],[-16,15],[-15.5,6],[-10.85,4.44],[-5.89,0.84]]]],"cm":{"chest":94,"waist":74,"length":59,"hem":[108,214],"sleeve":15,"cuff":32},"focus":["body",6]},"shirt":{"group":"shirts","label":"长袖衬衫","en":"Button shirt","measure":"chest","default":108,"sweep":[92,100,108,136],"aliases":["button-down","衬衫"],"parts":[["body",8,"button",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,[84.2536,124.5488],0.39,0,0,0,0,4.68,0,0],[13.2,[87.4,129.2],0.57,0,0,0,0,0,0,0],[22,[92,136],0.68,0,0,0,0,0,0,0],[41,102,0.73,0,0,0.1,0,0,0,0],[73,110,0.72,0,0,0.208,0,0,0,0]]],["collar",0,"",[[-5.2,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,59,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"button",[[2,5,0.96,[16.48,24.84],0,0,0,0,0,0],[5.7762,21.06,0.96,[17.455,25.815],0,0.12,-2.0586,0,0,0],[12.4571,34.71,0.96,[19.18,27.54],0,0.24,-3.88,0,0,0],[20.5903,39,0.96,[21.28,29.64],0,0.4,-3.32,0,0,0],[47.3139,31.98,0.96,[28.18,36.54],0,0.32,-1.48,0,0,0],[54.8662,23,0.96,[30.13,38.49],0,0,-0.96,0,0,0],[60.0948,23,0.96,[31.48,39.84],0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[[17.48,25.84],2],[[16.48,24.84],12.54],[[20,31],20],[[23,34],22],[25.5,41],[27.5,73],[-27.5,73],[-25.5,41],[[-23,-34],22],[[-20,-31],20],[[-16.48,-24.84],12.54],[[-17.48,-25.84],2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[[17.48,25.84],2],[[16.48,24.84],12.54],[[20,31],20],[[23,34],22],[25.5,41],[27.5,73],[-27.5,73],[-25.5,41],[[-23,-34],22],[[-20,-31],20],[[-16.48,-24.84],12.54],[[-17.48,-25.84],2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,5.2],[-2,5.2]]],["sleeve",2,[[0,0],[7.41,1.82],[13.65,9.62],[19.5,13],[15.99,46.8],[11.5,54.6],[19.5,60],[-19.5,60],[-11.5,54.6],[-15.99,46.8],[-19.5,13],[-13.65,9.62],[-7.41,1.82]]],["cuff",2,[[0,0],[23,0],[23,4],[0,4]]]],"cm":{"chest":[92,136],"waist":102,"length":73,"hem":110,"sleeve":60,"cuff":23},"focus":["body",3]},"camp-shirt":{"group":"shirts","label":"古巴领衬衫","en":"Camp shirt","measure":"length","default":66,"sweep":[50,58,66,80],"aliases":[],"parts":[["body",8,"button",[[0,42.4,0.79,0,-0.3,0,0,0,1.38,0],[3,106.2328,0.39,0,0,0,0,0,0.33,0],[13.64,110.2,0.57,0,0,0,0,0,0.14,0],[20,112.52,0.61,0,0,0,0,0,0,0],[22,116,0.68,0,0,0,0,0,0,0],[[37.5,41],114,0.73,0,0,0.1,0,0,0,0],[[50,80],116,0.72,0,0,0.052,0,0,0,0]]],["collar",0,"",[[-5,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,64,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"button",[[2,5,0.96,21.04,0,0,0,0,0,0],[3.3599,24.84,0.96,21.8044,0,0.12,-1.8252,0,0,0],[5.7658,40.94,0.96,23.1568,0,0.24,-3.3552,0,0,0],[8.6948,46,0.96,24.8032,0,0.4,-2.8848,0,0,0],[22.9213,44,0.96,32.8,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[0,20],[8,0],[22.04,2],[21.04,12.54],[26,20],[29,22],[28.5,[37.5,41]],[29,[50,80]],[-29,[50,80]],[-28.5,[37.5,41]],[-29,22],[-26,20],[-21.04,12.54],[-22.04,2],[-8,0]]],["back",1,[[-5.92,1.46],[0,2],[5.92,1.46],[8,0],[22.04,2],[21.04,12.54],[26,20],[29,22],[28.5,[37.5,41]],[29,[50,80]],[-29,[50,80]],[-28.5,[37.5,41]],[-29,22],[-26,20],[-21.04,12.54],[-22.04,2],[-8,0]]],["collar",1,[[0,0],[42,0],[44,5],[-2,5]]],["sleeve",2,[[0,0],[8.74,1.344],[16.1,7.104],[23,9.6],[22,24],[-22,24],[-23,9.6],[-16.1,7.104],[-8.74,1.344]]]],"cm":{"chest":116,"waist":114,"length":[50,80],"hem":116,"sleeve":24,"cuff":44},"focus":["body",6]},"tunic":{"group":"shirts","label":"长款罩衫","en":"Tunic","measure":"length","default":86,"sweep":[69,78,86,108],"aliases":[],"parts":[["body",8,"split",[[0,37.1,0.79,0,-0.3,0,0,5,0,0],[3,101.6538,0.39,0,0,0,0,3.9,0,0],[13.2,105.45,0.57,0,0,0,0,0,0,0],[22,111,0.68,0,0,0,0,0,0,0],[41,112,0.73,0,0,0.1,0,0,0,0],[[69,108],131,0.72,0,0,0.494,0,0,0.18,0]]],["collar",0,"",[[-4,44,0.8,0,0,0,0,0,0.02,0],[-1,46,0.77,0,0,0,0,3,0.02,1]]],["sleeve",8,"split",[[2,5,0.96,20.09,0,0,0,0,0,0],[4.6433,28.08,0.96,20.7725,0,0.12,-2.0586,0,0,0],[9.3199,46.28,0.96,21.98,0,0.24,-3.88,0,0,0],[15.0132,52,0.96,23.45,0,0.4,-3.32,0,0,0],[42.6663,56,0.96,30.59,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[-5.18,3.65],[0,5],[5.18,3.65],[7,0],[21.09,2],[20.09,12.54],[24.75,20],[27.75,22],[28,41],[32.75,[69,108]],[-32.75,[69,108]],[-28,41],[-27.75,22],[-24.75,20],[-20.09,12.54],[-21.09,2],[-7,0]]],["back",1,[[-5.18,1.46],[0,2],[5.18,1.46],[7,0],[21.09,2],[20.09,12.54],[24.75,20],[27.75,22],[28,41],[32.75,[69,108]],[-32.75,[69,108]],[-28,41],[-27.75,22],[-24.75,20],[-20.09,12.54],[-21.09,2],[-7,0]]],["collar",1,[[0,0],[42,0],[44,4],[-2,4]]],["sleeve",2,[[0,0],[9.88,1.82],[18.2,9.62],[26,13],[28,42],[-28,42],[-26,13],[-18.2,9.62],[-9.88,1.82]]]],"cm":{"chest":111,"waist":112,"length":[69,108],"hem":131,"sleeve":42,"cuff":56},"focus":["body",5]},"blouse":{"group":"shirts","label":"灯笼袖衫","en":"Bishop blouse","measure":"cuff","default":22,"sweep":[17,20,22,38],"aliases":["bishop-blouse"],"parts":[["body",8,"button",[[0,37.1,0.79,0,-0.3,0,0,5,0,0],[3,94.3274,0.39,0,0,0,0,3.9,0,0],[13.2,97.85,0.57,0,0,0,0,0,0,0],[22,103,0.68,0,0,0,0,0,0,0],[41,98,0.73,0,0,0.1,0,0,0,0],[63,107,0.72,0,0,0.234,0,0,0,0]]],["collar",0,"",[[-4,44,0.8,0,0,0,0,0,0.02,0],[-1,46,0.77,0,0,0,0,3,0.02,1]]],["sleeve",8,"button",[[2,5,0.96,18.57,0,0,0,0,0,0],[5.7762,25.38,0.96,19.545,0,0.12,-2.0586,0,0,0],[12.4571,41.83,0.96,21.27,0,0.24,-3.88,0,0,0],[20.5903,47,0.96,23.37,0,0.4,-3.32,0,0,0],[34.5331,44.18,0.96,26.97,0,0.85,-2.36,0,0,0],[48.4758,48.88,0.96,30.57,0,0.76,-1.4,0,0,0],[53.7043,[21.93,49.02],0.96,31.92,0,0.66,-1.04,0,0,0],[56.0281,[17,38],0.96,32.52,0,0.04,-0.88,0,0,0],[60.0948,[17,38],0.96,33.57,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.18,3.65],[0,5],[5.18,3.65],[7,0],[19.57,2],[18.57,12.54],[22.75,20],[25.75,22],[24.5,41],[26.75,63],[-26.75,63],[-24.5,41],[-25.75,22],[-22.75,20],[-18.57,12.54],[-19.57,2],[-7,0]]],["back",1,[[-5.18,1.46],[0,2],[5.18,1.46],[7,0],[19.57,2],[18.57,12.54],[22.75,20],[25.75,22],[24.5,41],[26.75,63],[-26.75,63],[-24.5,41],[-25.75,22],[-22.75,20],[-18.57,12.54],[-19.57,2],[-7,0]]],["collar",1,[[0,0],[42,0],[44,4],[-2,4]]],["sleeve",2,[[0,0],[8.93,1.82],[16.45,9.62],[23.5,13],[22.09,33.6],[24.44,48],[[10.965,24.51],53.4],[23.5,60],[-23.5,60],[[-10.965,-24.51],53.4],[-24.44,48],[-22.09,33.6],[-23.5,13],[-16.45,9.62],[-8.93,1.82]]],["cuff",2,[[0,0],[[17,38],0],[[17,38],4],[0,4]]]],"cm":{"chest":103,"waist":98,"length":63,"hem":107,"sleeve":60,"cuff":[17,38]},"focus":["sleeve",8]},"puff-blouse":{"group":"shirts","label":"泡泡袖衫","en":"Puff blouse","measure":"cuff","default":28,"sweep":[22,25,28,41],"aliases":["puff-sleeve-blouse","泡泡袖上衣"],"parts":[["body",8,"",[[0,55.65,0.79,0,-0.3,0,0,0,1.38,0],[3,87.9168,0.39,0,0,0,0,0,0.47,0],[11.3,91.2,0.57,0,0,0,0,0,0.43,0],[12,93.12,0.61,0,0,0,0,0,0.012,0],[22,96,0.68,0,0,0,0,0,0,0],[39,78,0.73,0,0,0.1,0,0,0,0],[52,90,0.72,0,0,0.312,0,0,0,0]]],["sleeve",8,"",[[2,5,0.96,17.24,0,0,0,0,0,0],[3.5865,26.46,0.96,18.1318,0,0.12,-2.0294,0,0,0],[6.3935,43.61,0.96,19.7096,0,0.24,-3.8144,0,0,0],[9.8106,49,0.96,21.6304,0,0.4,-3.2656,0,0,0],[15.6686,55.37,0.96,24.9232,0,0.85,-2.3248,0,0,0],[21.5266,50.96,0.96,28.216,0,0.76,-1.384,0,0,0],[23.7233,[28.38,52.89],0.96,29.4508,0,0.66,-1.0312,0,0,0],[24.6997,[22,41],0.96,29.9996,0,0.04,-0.8744,0,0,0],[26.4082,[22,41],0.96,30.96,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-10.5,12],[10.5,12],[10.5,0],[18.24,2],[17.24,12.54],[21,20],[24,22],[19.5,39],[22.5,52],[-22.5,52],[-19.5,39],[-24,22],[-21,20],[-17.24,12.54],[-18.24,2],[-10.5,0]]],["back",1,[[-10.5,2],[10.5,2],[10.5,0],[18.24,2],[17.24,12.54],[21,20],[24,22],[19.5,39],[22.5,52],[-22.5,52],[-19.5,39],[-24,22],[-21,20],[-17.24,12.54],[-18.24,2],[-10.5,0]]],["sleeve",2,[[0,0],[9.31,1.568],[17.15,8.288],[24.5,11.2],[27.685,15.68],[25.48,22.4],[[14.19,26.445],24.92],[24.5,28],[-24.5,28],[[-14.19,-26.445],24.92],[-25.48,22.4],[-27.685,15.68],[-24.5,11.2],[-17.15,8.288],[-9.31,1.568]]],["cuff",2,[[0,0],[[22,41],0],[[22,41],4],[0,4]]]],"cm":{"chest":96,"waist":78,"length":52,"hem":90,"sleeve":28,"cuff":[22,41]},"focus":["sleeve",8]},"bell-blouse":{"group":"shirts","label":"喇叭袖衫","en":"Bell blouse","measure":"cuff","default":69,"sweep":[38,54,69,98],"aliases":[],"parts":[["body",8,"",[[0,68.9,0.79,0,-0.3,0,0,5,0,0],[3,91.58,0.39,0,0,0,0,3.9,0,1],[13.2,95,0.57,0,0,0,0,0,0,0],[22,100,0.68,0,0,0,0,0,0,0],[41,91,0.73,0,0,0.1,0,0,0,0],[60,108,0.72,0,0,0.442,0,0,0,0]]],["sleeve",8,"",[[2,5,0.96,18,0,0,0,0,0,0],[5.0839,19.44,0.96,18.7963,0,0.12,-2.0586,0,0,0],[10.5399,32.04,0.96,20.205,0,0.24,-3.88,0,0,0],[17.1821,36,0.96,21.92,0,0.4,-3.32,0,0,0],[28.5687,34.56,0.96,24.86,0,0.23,-2.36,0,0,0],[41.853,[37.06,68.86],0.96,28.29,0,0.89,-1.24,0,0,0],[49.444,[38,98],0.96,30.25,0,1.32,-0.6,0,0,0]]]],"pieces":[["front",1,[[-9.62,3.65],[0,5],[9.62,3.65],[13,0],[19,2],[18,12.54],[22,20],[25,22],[22.75,41],[27,60],[-27,60],[-22.75,41],[-25,22],[-22,20],[-18,12.54],[-19,2],[-13,0]]],["back",1,[[-9.62,1.46],[0,2],[9.62,1.46],[13,0],[19,2],[18,12.54],[22,20],[25,22],[22.75,41],[27,60],[-27,60],[-22.75,41],[-25,22],[-22,20],[-18,12.54],[-19,2],[-13,0]]],["sleeve",2,[[0,0],[6.84,1.82],[12.6,9.62],[18,13],[17.28,27.44],[[18.53,34.43],41.16],[[19,49],49],[[-19,-49],49],[[-18.53,-34.43],41.16],[-17.28,27.44],[-18,13],[-12.6,9.62],[-6.84,1.82]]]],"cm":{"chest":100,"waist":91,"length":60,"hem":108,"sleeve":49,"cuff":[38,98]},"focus":["sleeve",6]},"wrap-top":{"group":"shirts","label":"裹身上衣","en":"Wrap top","measure":"waist","default":76,"sweep":[62,69,76,98],"aliases":[],"parts":[["body",8,"wrap",[[0,45.58,0.79,0,-0.3,0,0,0,1.38,0],[3,87.9168,0.39,0,0,0,0,0,0.33,0],[13.64,91.2,0.57,0,0,0,0,0,0.14,0],[19,93.12,0.61,0,0,0,0,0,0,0],[22,96,0.68,0,0,0,0,0,0,0],[41,[62,98],0.73,0,0,0.1,0,0,0,0],[55,104,0.72,0,0,[1.092,0.156],0,0,0,0]]],["sleeve",8,"wrap",[[2,5,0.96,17.24,0,0,0,0,0,0],[4.8951,16.2,0.96,17.9875,0,0.12,-2.0586,0,0,0],[10.0171,26.7,0.96,19.31,0,0.24,-3.88,0,0,0],[16.2526,30,0.96,20.92,0,0.4,-3.32,0,0,0],[46.5393,19,0.96,28.74,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[0,19],[8.6,0],[18.24,2],[17.24,12.54],[21,20],[24,22],[[15.5,24.5],41],[26,55],[-26,55],[[-15.5,-24.5],41],[-24,22],[-21,20],[-17.24,12.54],[-18.24,2],[-8.6,0]]],["back",1,[[-6.364,1.46],[0,2],[6.364,1.46],[8.6,0],[18.24,2],[17.24,12.54],[21,20],[24,22],[[15.5,24.5],41],[26,55],[-26,55],[[-15.5,-24.5],41],[-24,22],[-21,20],[-17.24,12.54],[-18.24,2],[-8.6,0]]],["sleeve",2,[[0,0],[5.7,1.82],[10.5,9.62],[15,13],[9.5,46],[-9.5,46],[-15,13],[-10.5,9.62],[-5.7,1.82]]]],"cm":{"chest":96,"waist":[62,98],"length":55,"hem":104,"sleeve":46,"cuff":19},"focus":["body",5]},"smock":{"group":"shirts","label":"宽摆罩衣","en":"Smock","measure":"hem","default":184,"sweep":[132,158,184,242],"aliases":[],"parts":[["body",8,"yoke",[[0,48.76,0.79,0,-0.3,0,0,8,0,0],[3,104.4012,0.39,0,0,0,0,7.8,0,0],[13.2,108.3,0.57,0,0,0,0,0,0,0],[22,114,0.68,0,0,0,0,0,0,0],[41,140,0.73,0,0,0.1,0,0,0,0],[77,[132,242],0.72,0,0,[0,2.652],0,0,0,0]]],["sleeve",8,"yoke",[[2,5,0.96,20.66,0,0,0,0,0,0],[4.7062,30.24,0.96,21.3588,0,0.12,-2.0586,0,0,0],[9.4942,49.84,0.96,22.595,0,0.24,-3.88,0,0,0],[15.3231,56,0.96,24.1,0,0.4,-3.32,0,0,0],[25.3154,63.28,0.96,26.68,0,0.85,-2.36,0,0,0],[35.3077,58.24,0.96,29.26,0,0.76,-1.4,0,0,0],[39.0548,30.96,0.96,30.2275,0,0.66,-1.04,0,0,0],[40.7202,24,0.96,30.6575,0,0.04,-0.88,0,0,0],[43.6346,24,0.96,31.41,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-6.808,7.3],[0,10],[6.808,7.3],[9.2,0],[21.66,2],[20.66,12.54],[25.5,20],[28.5,22],[35,41],[[33,60.5],77],[[-33,-60.5],77],[-35,41],[-28.5,22],[-25.5,20],[-20.66,12.54],[-21.66,2],[-9.2,0]]],["back",1,[[-6.808,1.46],[0,2],[6.808,1.46],[9.2,0],[21.66,2],[20.66,12.54],[25.5,20],[28.5,22],[35,41],[[33,60.5],77],[[-33,-60.5],77],[-35,41],[-28.5,22],[-25.5,20],[-20.66,12.54],[-21.66,2],[-9.2,0]]],["sleeve",2,[[0,0],[10.64,1.82],[19.6,9.62],[28,13],[31.64,24.08],[29.12,34.4],[15.48,38.27],[28,43],[-28,43],[-15.48,38.27],[-29.12,34.4],[-31.64,24.08],[-28,13],[-19.6,9.62],[-10.64,1.82]]],["cuff",2,[[0,0],[24,0],[24,4],[0,4]]]],"cm":{"chest":114,"waist":140,"length":77,"hem":[132,242],"sleeve":43,"cuff":24},"focus":["body",5]},"hoodie":{"group":"knits","label":"连帽卫衣","en":"Hoodie","measure":"chest","default":120,"sweep":[96,108,120,150],"aliases":["pullover-hoodie","卫衣"],"parts":[["body",8,"pouch",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,[87.9168,125.32],0.39,0,0,0,0,4.68,0,0],[13.2,[91.2,142.5],0.57,0,0,0,0,0,0,0],[22,[96,150],0.68,0,0,0,0,0,0,0],[41,117,0.73,0,0,0.1,0,0,0,0],[64,108.26,0.68,0,0,0.5,0,0,0,0],[69,98,0.72,0,0,0,0,0,0,1]]],["hood",0,"",[[-27,7,1,0,-6,0,0,0,0.12,0],[-24,51,1.1,0,-5,0,0,0,0.65,0],[-17,81,1.2,0,-4,0,0,0,0.84,0],[-6,89,1.2,0,-4,0,0,0,0.83,0],[3,70,1.1,0,-4,0,0,0,0.44,0],[6,49,1,0,-3,0,0,0,0.13,1]]],["sleeve",8,"pouch",[[2,5,0.96,[17.24,25],0,0,0,0,0,0],[5.965,24.3,0.96,[18.2638,26.0237],0,0.12,-2.0586,0,0,0],[12.9799,40.05,0.96,[20.075,27.835],0,0.24,-3.88,0,0,0],[21.5198,45,0.96,[22.28,30.04],0,0.4,-3.32,0,0,0],[49.5796,36.9,0.96,[29.525,37.285],0,0.32,-1.48,0,0,0],[57.5095,22,0.96,[31.5725,39.3325],0,0,-0.96,0,0,0],[62.9995,22,0.96,[32.99,40.75],0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[[18.24,26],2],[[17.24,25],12.54],[[21,34.5],20],[[24,37.5],22],[29.25,41],[24.5,69],[-24.5,69],[-29.25,41],[[-24,-37.5],22],[[-21,-34.5],20],[[-17.24,-25],12.54],[[-18.24,-26],2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[[18.24,26],2],[[17.24,25],12.54],[[21,34.5],20],[[24,37.5],22],[29.25,41],[24.5,69],[-24.5,69],[-29.25,41],[[-24,-37.5],22],[[-21,-34.5],20],[[-17.24,-25],12.54],[[-18.24,-26],2],[-7.7,0]]],["hood",2,[[0,0],[19,0],[26,5],[28,15],[24,31],[0,33]]],["sleeve",2,[[0,0],[8.55,1.82],[15.75,9.62],[22.5,13],[18.45,49.14],[11,57.33],[22.5,63],[-22.5,63],[-11,57.33],[-18.45,49.14],[-22.5,13],[-15.75,9.62],[-8.55,1.82]]],["cuff",2,[[0,0],[22,0],[22,4],[0,4]]]],"cm":{"chest":[96,150],"waist":117,"length":69,"hem":98,"sleeve":63,"cuff":22},"focus":["body",3]},"zip-hoodie":{"group":"knits","label":"拉链卫衣","en":"Zip hoodie","measure":"length","default":64,"sweep":[46,55,64,83],"aliases":[],"parts":[["body",8,"zip",[[0,40.81,0.79,0,-0.3,0,0,6,0.08,0],[3,104.4012,0.39,0,0,0,0,4.68,0.08,0],[13.2,108.3,0.57,0,0,0,0,0,0.0416,0],[22,114,0.68,0,0,0,0,0,0.0104,0],[[34.5,41],110,0.73,0,0,0.1,0,0,0,0],[[41,78],103.56,0.68,0,0,0.5,0,0,0,0],[[46,83],96,0.72,0,0,0,0,0,0,1]]],["hood",0,"",[[-27,7,1,0,-6,0,0,0,0.12,0],[-24,51,1.1,0,-5,0,0,0,0.65,0],[-17,81,1.2,0,-4,0,0,0,0.84,0],[-6,89,1.2,0,-4,0,0,0,0.83,0],[3,70,1.1,0,-4,0,0,0,0.44,0],[6,49,1,0,-3,0,0,0,0.13,1]]],["sleeve",8,"zip",[[2,5,0.96,20.66,0,0,0,0,0,0],[5.7762,24.3,0.96,21.635,0,0.12,-2.0586,0,0,0],[12.4571,40.05,0.96,23.36,0,0.24,-3.88,0,0,0],[20.5903,45,0.96,25.46,0,0.4,-3.32,0,0,0],[47.3139,36.9,0.96,32.36,0,0.32,-1.48,0,0,0],[54.8662,22,0.96,34.31,0,0,-0.96,0,0,0],[60.0948,22,0.96,35.66,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[21.66,2],[20.66,12.54],[25.5,20],[28.5,22],[27.5,[34.5,41]],[24,[46,83]],[-24,[46,83]],[-27.5,[34.5,41]],[-28.5,22],[-25.5,20],[-20.66,12.54],[-21.66,2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[21.66,2],[20.66,12.54],[25.5,20],[28.5,22],[27.5,[34.5,41]],[24,[46,83]],[-24,[46,83]],[-27.5,[34.5,41]],[-28.5,22],[-25.5,20],[-20.66,12.54],[-21.66,2],[-7.7,0]]],["hood",2,[[0,0],[19,0],[26,5],[28,15],[24,31],[0,33]]],["sleeve",2,[[0,0],[8.55,1.82],[15.75,9.62],[22.5,13],[18.45,46.8],[11,54.6],[22.5,60],[-22.5,60],[-11,54.6],[-18.45,46.8],[-22.5,13],[-15.75,9.62],[-8.55,1.82]]],["cuff",2,[[0,0],[22,0],[22,4],[0,4]]]],"cm":{"chest":114,"waist":110,"length":[46,83],"hem":96,"sleeve":60,"cuff":22},"focus":["body",6]},"sweatshirt":{"group":"knits","label":"圆领卫衣","en":"Sweatshirt","measure":"hem","default":97,"sweep":[78,88,97,126],"aliases":[],"parts":[["body",8,"rib",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,106.2328,0.39,0,0,0,0,4.68,0,0],[13.2,110.2,0.57,0,0,0,0,0,0,0],[22,116,0.68,0,0,0,0,0,0,0],[41,112,0.73,0,0,0.1,0,0,0,0],[60,[96.36,118.44],0.68,0,0,0.5,0,0,0,0],[65,[78,126],0.72,0,0,[0,0.364],0,0,0,1]]],["sleeve",8,"rib",[[2,5,0.96,21.04,0,0,0,0,0,0],[5.8391,24.3,0.96,22.0312,0,0.12,-2.0586,0,0,0],[12.6313,40.05,0.96,23.785,0,0.24,-3.88,0,0,0],[20.9002,45,0.96,25.92,0,0.4,-3.32,0,0,0],[48.0691,36.9,0.96,32.935,0,0.32,-1.48,0,0,0],[55.7473,22,0.96,34.9175,0,0,-0.96,0,0,0],[61.063,22,0.96,36.29,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[22.04,2],[21.04,12.54],[26,20],[29,22],[28,41],[[19.5,31.5],65],[[-19.5,-31.5],65],[-28,41],[-29,22],[-26,20],[-21.04,12.54],[-22.04,2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[22.04,2],[21.04,12.54],[26,20],[29,22],[28,41],[[19.5,31.5],65],[[-19.5,-31.5],65],[-28,41],[-29,22],[-26,20],[-21.04,12.54],[-22.04,2],[-7.7,0]]],["sleeve",2,[[0,0],[8.55,1.82],[15.75,9.62],[22.5,13],[18.45,47.58],[11,55.51],[22.5,61],[-22.5,61],[-11,55.51],[-18.45,47.58],[-22.5,13],[-15.75,9.62],[-8.55,1.82]]],["cuff",2,[[0,0],[22,0],[22,4],[0,4]]]],"cm":{"chest":116,"waist":112,"length":65,"hem":[78,126],"sleeve":61,"cuff":22},"focus":["body",6]},"turtleneck":{"group":"knits","label":"高领毛衫","en":"Turtleneck","measure":"chest","default":96,"sweep":[78,87,96,120],"aliases":[],"parts":[["body",8,"rib",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,[71.4324,109.896],0.39,0,0,0,0,4.68,0,0],[13.2,[74.1,114],0.57,0,0,0,0,0,0,0],[22,[78,120],0.68,0,0,0,0,0,0,0],[41,83,0.73,0,0,0.1,0,0,0,0],[58,88.06,0.68,0,0,0.5,0,0,0,0],[63,94,0.72,0,0,0.286,0,0,0,1]]],["collar",0,"",[[-13,44,0.8,0,0,0,0,0,0.02,0],[-1,46,0.77,0,0,0,0,3,0.02,1]]],["sleeve",8,"rib",[[2,5,0.96,[13.82,21.8],0,0,0,0,0,0],[5.7762,18.36,0.96,[14.795,22.775],0,0.12,-2.0586,0,0,0],[12.4571,30.26,0.96,[16.52,24.5],0,0.24,-3.88,0,0,0],[20.5903,34,0.96,[18.62,26.6],0,0.4,-3.32,0,0,0],[47.3139,27.88,0.96,[25.52,33.5],0,0.32,-1.48,0,0,0],[54.8662,18,0.96,[27.47,35.45],0,0,-0.96,0,0,0],[60.0948,18,0.96,[28.82,36.8],0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[[14.82,22.8],2],[[13.82,21.8],12.54],[[16.5,27],20],[[19.5,30],22],[20.75,41],[23.5,63],[-23.5,63],[-20.75,41],[[-19.5,-30],22],[[-16.5,-27],20],[[-13.82,-21.8],12.54],[[-14.82,-22.8],2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[[14.82,22.8],2],[[13.82,21.8],12.54],[[16.5,27],20],[[19.5,30],22],[20.75,41],[23.5,63],[-23.5,63],[-20.75,41],[[-19.5,-30],22],[[-16.5,-27],20],[[-13.82,-21.8],12.54],[[-14.82,-22.8],2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,13],[-2,13]]],["sleeve",2,[[0,0],[6.46,1.82],[11.9,9.62],[17,13],[13.94,46.8],[9,54.6],[17,60],[-17,60],[-9,54.6],[-13.94,46.8],[-17,13],[-11.9,9.62],[-6.46,1.82]]],["cuff",2,[[0,0],[18,0],[18,4],[0,4]]]],"cm":{"chest":[78,120],"waist":83,"length":63,"hem":94,"sleeve":60,"cuff":18},"focus":["body",3]},"sweater":{"group":"knits","label":"落肩毛衣","en":"Pullover","measure":"sleeve","default":54,"sweep":[34,44,54,69],"aliases":["pullover","毛衣"],"parts":[["body",8,"rib",[[0,68.9,0.79,0,-0.3,0,0,5,0,0],[3,114.475,0.39,0,0,0,0,3.9,0,1],[13.2,118.75,0.57,0,0,0,0,0,0,0],[22,125,0.68,0,0,0,0,0,0,0],[41,117,0.73,0,0,0.1,0,0,0,0],[56,110.56,0.68,0,0,0.5,0,0,0,0],[61,103,0.72,0,0,0,0,0,0,1]]],["sleeve",8,"rib",[[2,5,0.96,22.75,0,0,0,0,0,0],[[4.1398,6.3426],30.24,0.96,[23.3025,23.8712],0,0.12,-2.0586,0,0,0],[[7.9257,14.0256],49.84,0.96,[24.28,25.855],0,0.24,-3.88,0,0,0],[[12.5345,23.3789],56,0.96,[25.47,28.27],0,0.4,-3.32,0,0,0],[[20.4354,39.413],63.28,0.96,[27.51,32.41],0,0.85,-2.36,0,0,0],[[28.3363,55.4472],58.24,0.96,[29.55,36.55],0,0.76,-1.4,0,0,0],[[31.2991,61.46],30.96,0.96,[30.315,38.1025],0,0.66,-1.04,0,0,0],[[32.6159,64.1323],24,0.96,[30.655,38.7925],0,0.04,-0.88,0,0,0],[[34.9204,68.809],24,0.96,[31.25,40],0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-9.62,3.65],[0,5],[9.62,3.65],[13,0],[23.75,2],[22.75,12.54],[28.25,20],[31.25,22],[29.25,41],[25.75,61],[-25.75,61],[-29.25,41],[-31.25,22],[-28.25,20],[-22.75,12.54],[-23.75,2],[-13,0]]],["back",1,[[-9.62,1.46],[0,2],[9.62,1.46],[13,0],[23.75,2],[22.75,12.54],[28.25,20],[31.25,22],[29.25,41],[25.75,61],[-25.75,61],[-29.25,41],[-31.25,22],[-28.25,20],[-22.75,12.54],[-23.75,2],[-13,0]]],["sleeve",2,[[0,0],[10.64,1.82],[19.6,9.62],[28,13],[31.64,[19.04,38.64]],[29.12,[27.2,55.2]],[15.48,[30.26,61.41]],[28,[34,69]],[-28,[34,69]],[-15.48,[30.26,61.41]],[-29.12,[27.2,55.2]],[-31.64,[19.04,38.64]],[-28,13],[-19.6,9.62],[-10.64,1.82]]],["cuff",2,[[0,0],[24,0],[24,4],[0,4]]]],"cm":{"chest":125,"waist":117,"length":61,"hem":103,"sleeve":[34,69],"cuff":24},"focus":["sleeve",8]},"cardigan":{"group":"knits","label":"V 领开衫","en":"Cardigan","measure":"length","default":63,"sweep":[44,54,63,95],"aliases":["针织开衫"],"parts":[["body",8,"button",[[0,45.58,0.79,0,-0.3,0,0,0,1.38,0],[3,95.2432,0.39,0,0,0,0,0,0.33,0],[[13.0944,13.64],98.8,0.57,0,0,0,0,0,0.14,0],[19,100.88,0.61,0,0,0,0,0,0,0],[[21.12,22],104,0.68,0,0,0,0,0,0,0],[[33,41],100,0.73,0,0,0.1,0,0,0,0],[[44,95],91,0.72,0,0,0,0,0,0,0]]],["sleeve",8,"button",[[2,5,0.96,18.76,0,0,0,0,0,0],[5.7132,18.36,0.96,19.7188,0,0.12,-2.0586,0,0,0],[12.2828,30.26,0.96,21.415,0,0.24,-3.88,0,0,0],[20.2805,34,0.96,23.48,0,0.4,-3.32,0,0,0],[46.5587,27.88,0.96,30.265,0,0.32,-1.48,0,0,0],[53.9851,18,0.96,32.1825,0,0,-0.96,0,0,0],[59.1265,18,0.96,33.51,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[0,19],[8.6,0],[19.76,2],[18.76,[12.0384,12.54]],[23,[19.12,20]],[26,[21.12,22]],[25,[33,41]],[22.75,[44,95]],[-22.75,[44,95]],[-25,[33,41]],[-26,[21.12,22]],[-23,[19.12,20]],[-18.76,[12.0384,12.54]],[-19.76,2],[-8.6,0]]],["back",1,[[-6.364,1.46],[0,2],[6.364,1.46],[8.6,0],[19.76,2],[18.76,[12.0384,12.54]],[23,[19.12,20]],[26,[21.12,22]],[25,[33,41]],[22.75,[44,95]],[-22.75,[44,95]],[-25,[33,41]],[-26,[21.12,22]],[-23,[19.12,20]],[-18.76,[12.0384,12.54]],[-19.76,2],[-8.6,0]]],["sleeve",2,[[0,0],[6.46,1.82],[11.9,9.62],[17,13],[13.94,46.02],[9,53.69],[17,59],[-17,59],[-9,53.69],[-13.94,46.02],[-17,13],[-11.9,9.62],[-6.46,1.82]]],["cuff",2,[[0,0],[18,0],[18,4],[0,4]]]],"cm":{"chest":104,"waist":100,"length":[44,95],"hem":91,"sleeve":59,"cuff":18},"focus":["body",6]},"sweater-vest":{"group":"knits","label":"针织背心","en":"Sweater vest","measure":"hem","default":88,"sweep":[72,80,88,116],"aliases":[],"parts":[["body",8,"rib",[[0,45.58,0.79,0,-0.3,0,0,0,1.38,0],[3,92.4958,0.39,0,0,0,0,0,0.33,0],[13.64,95.95,0.57,0,0,0,0,0,0.14,0],[19,97.97,0.61,0,0,0,0,0,0,0],[22,101,0.68,0,0,0,0,0,0,0],[41,96,0.73,0,0,0.1,0,0,0,0],[52,[84.96,105.2],0.68,0,0,0.5,0,0,0,0],[57,[72,116],0.72,0,0,[0,0.52],0,0,0,1]]]],"pieces":[["front",1,[[0,19],[8.6,0],[19.19,2],[18.19,12.54],[22.25,20],[25.25,22],[24,41],[[18,29],57],[[-18,-29],57],[-24,41],[-25.25,22],[-22.25,20],[-18.19,12.54],[-19.19,2],[-8.6,0]]],["back",1,[[-6.364,1.46],[0,2],[6.364,1.46],[8.6,0],[19.19,2],[18.19,12.54],[22.25,20],[25.25,22],[24,41],[[18,29],57],[[-18,-29],57],[-24,41],[-25.25,22],[-22.25,20],[-18.19,12.54],[-19.19,2],[-8.6,0]]]],"cm":{"chest":101,"waist":96,"length":57,"hem":[72,116]},"focus":["body",7]},"poncho":{"group":"knits","label":"披肩斗篷","en":"Poncho","measure":"hem","default":254,"sweep":[175,214,254,328],"aliases":["cape"],"parts":[["body",8,"cape",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[4,96,0.53,0,0,0,0,0,0,0],[13,123,0.56,0,0,0.4,0,0,0,0],[22,148,0.68,0,0,0,0,0,0,0],[41,194,0.73,0,0,0.1,0,0,0,0],[72,[175,328],0.72,0,0,[0,3.484],0,0,0,0]]],["collar",0,"",[[-13,44,0.8,0,0,0,0,0,0.02,0],[-1,46,0.77,0,0,0,0,3,0.02,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[26,2],[25,12.54],[34,20],[37,22],[48.5,41],[[43.75,82],72],[[-43.75,-82],72],[-48.5,41],[-37,22],[-34,20],[-25,12.54],[-26,2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[26,2],[25,12.54],[34,20],[37,22],[48.5,41],[[43.75,82],72],[[-43.75,-82],72],[-48.5,41],[-37,22],[-34,20],[-25,12.54],[-26,2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,13],[-2,13]]]],"cm":{"chest":148,"waist":194,"length":72,"hem":[175,328]},"focus":["body",5]},"blazer":{"group":"outerwear","label":"西装外套","en":"Blazer","measure":"waist","default":90,"sweep":[74,82,90,115],"aliases":["suit-jacket","西服","西装"],"parts":[["body",8,"tailored",[[0,42.4,0.79,0,-0.3,0,0,0,1.38,0],[3,96.159,0.39,0,0,0,0,0,0.33,0],[13.64,99.75,0.57,0,0,0,0,0,0.14,0],[20,101.85,0.61,0,0,0,0,0,0,0],[22,105,0.68,0,0,0,0,0,0,0],[41,[74,115],0.73,0,0,0.1,0,0,0,0],[72,109,0.72,0,0,[0.91,0],0,0,0,0]]],["collar",0,"",[[-5,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,64,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"tailored",[[2,5,0.96,18.95,0,0,0,0,0,0],[5.7762,20.52,0.96,19.925,0,0.12,-2.0586,0,0,0],[12.4571,33.82,0.96,21.65,0,0.24,-3.88,0,0,0],[20.5903,38,0.96,23.75,0,0.4,-3.32,0,0,0],[60.0948,27,0.96,33.95,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[0,20],[8,0],[19.95,2],[18.95,12.54],[23.25,20],[26.25,22],[[18.5,28.75],41],[27.25,72],[-27.25,72],[[-18.5,-28.75],41],[-26.25,22],[-23.25,20],[-18.95,12.54],[-19.95,2],[-8,0]]],["back",1,[[-5.92,1.46],[0,2],[5.92,1.46],[8,0],[19.95,2],[18.95,12.54],[23.25,20],[26.25,22],[[18.5,28.75],41],[27.25,72],[-27.25,72],[[-18.5,-28.75],41],[-26.25,22],[-23.25,20],[-18.95,12.54],[-19.95,2],[-8,0]]],["collar",1,[[0,0],[42,0],[44,5],[-2,5]]],["sleeve",2,[[0,0],[7.22,1.82],[13.3,9.62],[19,13],[13.5,60],[-13.5,60],[-19,13],[-13.3,9.62],[-7.22,1.82]]]],"cm":{"chest":105,"waist":[74,115],"length":72,"hem":109,"sleeve":60,"cuff":27},"focus":["body",5]},"trench-coat":{"group":"outerwear","label":"系带风衣","en":"Trench coat","measure":"length","default":112,"sweep":[80,96,112,139],"aliases":["trench","风衣"],"parts":[["body",8,"belt",[[0,42.4,0.79,0,-0.3,0,0,0,1.38,0],[3,106.2328,0.39,0,0,0,0,0,0.33,0],[13.64,110.2,0.57,0,0,0,0,0,0.14,0],[20,112.52,0.61,0,0,0,0,0,0,0],[22,116,0.68,0,0,0,0,0,0,0],[41,96,0.73,0,0,0.1,0,0,0,0],[59,117,0.74,0,0,0.4,0,0,0,0],[[80,139],163,0.72,0,0,1.742,0,0,0,0]]],["collar",0,"",[[-5,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,64,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"belt",[[2,5,0.96,21.04,0,0,0,0,0,0],[5.902,24.3,0.96,22.0475,0,0.12,-2.0586,0,0,0],[12.8056,40.05,0.96,23.83,0,0.24,-3.88,0,0,0],[21.21,45,0.96,26,0,0.4,-3.32,0,0,0],[62.0312,33,0.96,36.54,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[0,20],[8,0],[22.04,2],[21.04,12.54],[26,20],[29,22],[24,41],[29.25,59],[40.75,[80,139]],[-40.75,[80,139]],[-29.25,59],[-24,41],[-29,22],[-26,20],[-21.04,12.54],[-22.04,2],[-8,0]]],["back",1,[[-5.92,1.46],[0,2],[5.92,1.46],[8,0],[22.04,2],[21.04,12.54],[26,20],[29,22],[24,41],[29.25,59],[40.75,[80,139]],[-40.75,[80,139]],[-29.25,59],[-24,41],[-29,22],[-26,20],[-21.04,12.54],[-22.04,2],[-8,0]]],["collar",1,[[0,0],[42,0],[44,5],[-2,5]]],["sleeve",2,[[0,0],[8.55,1.82],[15.75,9.62],[22.5,13],[16.5,62],[-16.5,62],[-22.5,13],[-15.75,9.62],[-8.55,1.82]]]],"cm":{"chest":116,"waist":96,"length":[80,139],"hem":163,"sleeve":62,"cuff":33},"focus":["body",7]},"overcoat":{"group":"outerwear","label":"双排扣大衣","en":"Overcoat","measure":"chest","default":121,"sweep":[103,112,121,147],"aliases":["coat","大衣"],"parts":[["body",8,"double",[[0,42.4,0.79,0,-0.3,0,0,0,1.38,0],[3,[94.3274,125.32],0.39,0,0,0,0,0,0.33,0],[13.64,[97.85,139.65],0.57,0,0,0,0,0,0.14,0],[20,[99.91,142.59],0.61,0,0,0,0,0,0,0],[22,[103,147],0.68,0,0,0,0,0,0,0],[41,114,0.73,0,0,0.1,0,0,0,0],[59,135,0.74,0,0,0.4,0,0,0,0],[115,137,0.72,0,0,0.598,0,0,0,0]]],["collar",0,"",[[-5,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,64,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"double",[[2,5,0.96,[18.57,25],0,0,0,0,0,0],[5.965,24.3,0.96,[19.5938,26.0237],0,0.12,-2.0586,0,0,0],[12.9799,40.05,0.96,[21.405,27.835],0,0.24,-3.88,0,0,0],[21.5198,45,0.96,[23.61,30.04],0,0.4,-3.32,0,0,0],[62.9995,33,0.96,[34.32,40.75],0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[0,20],[8,0],[[19.57,26],2],[[18.57,25],12.54],[[22.75,33.75],20],[[25.75,36.75],22],[28.5,41],[33.75,59],[34.25,115],[-34.25,115],[-33.75,59],[-28.5,41],[[-25.75,-36.75],22],[[-22.75,-33.75],20],[[-18.57,-25],12.54],[[-19.57,-26],2],[-8,0]]],["back",1,[[-5.92,1.46],[0,2],[5.92,1.46],[8,0],[[19.57,26],2],[[18.57,25],12.54],[[22.75,33.75],20],[[25.75,36.75],22],[28.5,41],[33.75,59],[34.25,115],[-34.25,115],[-33.75,59],[-28.5,41],[[-25.75,-36.75],22],[[-22.75,-33.75],20],[[-18.57,-25],12.54],[[-19.57,-26],2],[-8,0]]],["collar",1,[[0,0],[42,0],[44,5],[-2,5]]],["sleeve",2,[[0,0],[8.55,1.82],[15.75,9.62],[22.5,13],[16.5,63],[-16.5,63],[-22.5,13],[-15.75,9.62],[-8.55,1.82]]]],"cm":{"chest":[103,147],"waist":114,"length":115,"hem":137,"sleeve":63,"cuff":33},"focus":["body",4]},"bomber-jacket":{"group":"outerwear","label":"飞行夹克","en":"Bomber","measure":"hem","default":93,"sweep":[77,85,93,122],"aliases":["bomber","夹克","jacket"],"parts":[["body",8,"zip",[[0,37.1,0.79,0,-0.3,0,0,5,0.08,0],[3,117.2224,0.39,0,0,0,0,3.9,0.08,0],[13.2,121.6,0.57,0,0,0,0,0,0.0416,0],[22,128,0.68,0,0,0,0,0,0.0104,0],[41,125,0.73,0,0,0.1,0,0,0,0],[54,[102.92,123.62],0.68,0,0,0.5,0,0,0,0],[59,[77,122],0.72,0,0,0,0,0,0,1]]],["collar",0,"",[[-4,44,0.8,0,0,0,0,0,0.02,0],[-1,46,0.77,0,0,0,0,3,0.02,1]]],["sleeve",8,"zip",[[2,5,0.96,23.32,0,0,0,0,0,0],[5.902,30.24,0.96,24.3275,0,0.12,-2.0586,0,0,0],[12.8056,49.84,0.96,26.11,0,0.24,-3.88,0,0,0],[21.21,56,0.96,28.28,0,0.4,-3.32,0,0,0],[35.6175,63.28,0.96,32,0,0.85,-2.36,0,0,0],[50.025,58.24,0.96,35.72,0,0.76,-1.4,0,0,0],[55.4278,30.96,0.96,37.115,0,0.66,-1.04,0,0,0],[57.8291,24,0.96,37.735,0,0.04,-0.88,0,0,0],[62.0312,24,0.96,38.82,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.18,3.65],[0,5],[5.18,3.65],[7,0],[24.32,2],[23.32,12.54],[29,20],[32,22],[31.25,41],[[19.25,30.5],59],[[-19.25,-30.5],59],[-31.25,41],[-32,22],[-29,20],[-23.32,12.54],[-24.32,2],[-7,0]]],["back",1,[[-5.18,1.46],[0,2],[5.18,1.46],[7,0],[24.32,2],[23.32,12.54],[29,20],[32,22],[31.25,41],[[19.25,30.5],59],[[-19.25,-30.5],59],[-31.25,41],[-32,22],[-29,20],[-23.32,12.54],[-24.32,2],[-7,0]]],["collar",1,[[0,0],[42,0],[44,4],[-2,4]]],["sleeve",2,[[0,0],[10.64,1.82],[19.6,9.62],[28,13],[31.64,34.72],[29.12,49.6],[15.48,55.18],[28,62],[-28,62],[-15.48,55.18],[-29.12,49.6],[-31.64,34.72],[-28,13],[-19.6,9.62],[-10.64,1.82]]],["cuff",2,[[0,0],[24,0],[24,4],[0,4]]]],"cm":{"chest":128,"waist":125,"length":59,"hem":[77,122],"sleeve":62,"cuff":24},"focus":["body",6]},"denim-jacket":{"group":"outerwear","label":"牛仔夹克","en":"Denim jacket","measure":"length","default":57,"sweep":[41,49,57,76],"aliases":[],"parts":[["body",8,"denim",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,103.4854,0.39,0,0,0,0,4.68,0,0],[[11.808,13.2],107.35,0.57,0,0,0,0,0,0,0],[[19.68,22],113,0.68,0,0,0,0,0,0,0],[[30.75,41],108,0.73,0,0,0.1,0,0,0,0],[[41,76],103,0.72,0,0,0,0,0,0,0]]],["collar",0,"",[[-5.2,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,59,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"denim",[[2,5,0.96,20.47,0,0,0,0,0,0],[5.7132,21.06,0.96,21.4287,0,0.12,-2.0586,0,0,0],[12.2828,34.71,0.96,23.125,0,0.24,-3.88,0,0,0],[20.2805,39,0.96,25.19,0,0.4,-3.32,0,0,0],[46.5587,31.98,0.96,31.975,0,0.32,-1.48,0,0,0],[53.9851,23,0.96,33.8925,0,0,-0.96,0,0,0],[59.1265,23,0.96,35.22,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[21.47,2],[20.47,[11.2176,12.54]],[25.25,[17.68,20]],[28.25,[19.68,22]],[27,[30.75,41]],[25.75,[41,76]],[-25.75,[41,76]],[-27,[30.75,41]],[-28.25,[19.68,22]],[-25.25,[17.68,20]],[-20.47,[11.2176,12.54]],[-21.47,2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[21.47,2],[20.47,[11.2176,12.54]],[25.25,[17.68,20]],[28.25,[19.68,22]],[27,[30.75,41]],[25.75,[41,76]],[-25.75,[41,76]],[-27,[30.75,41]],[-28.25,[19.68,22]],[-25.25,[17.68,20]],[-20.47,[11.2176,12.54]],[-21.47,2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,5.2],[-2,5.2]]],["sleeve",2,[[0,0],[7.41,1.82],[13.65,9.62],[19.5,13],[15.99,46.02],[11.5,53.69],[19.5,59],[-19.5,59],[-11.5,53.69],[-15.99,46.02],[-19.5,13],[-13.65,9.62],[-7.41,1.82]]],["cuff",2,[[0,0],[23,0],[23,4],[0,4]]]],"cm":{"chest":113,"waist":108,"length":[41,76],"hem":103,"sleeve":59,"cuff":23},"focus":["body",5]},"parka":{"group":"outerwear","label":"连帽派克服","en":"Parka","measure":"hem","default":138,"sweep":[108,123,138,176],"aliases":[],"parts":[["body",8,"field",[[0,40.81,0.79,0,-0.3,0,0,6,0.08,0],[3,114.475,0.39,0,0,0,0,4.68,0.08,0],[13.2,118.75,0.57,0,0,0,0,0,0.0416,0],[22,125,0.68,0,0,0,0,0,0.0104,0],[41,119,0.73,0,0,0.1,0,0,0,0],[87,[108,176],0.72,0,0,[0,1.482],0,0,0,0]]],["hood",0,"",[[-27,7,1,0,-6,0,0,0,0.12,0],[-24,51,1.1,0,-5,0,0,0,0.65,0],[-17,81,1.2,0,-4,0,0,0,0.84,0],[-6,89,1.2,0,-4,0,0,0,0.83,0],[3,70,1.1,0,-4,0,0,0,0.44,0],[6,49,1,0,-3,0,0,0,0.13,1]]],["sleeve",8,"field",[[2,5,0.96,22.75,0,0,0,0,0,0],[6.0908,24.3,0.96,23.8062,0,0.12,-2.0586,0,0,0],[13.3285,40.05,0.96,25.675,0,0.24,-3.88,0,0,0],[22.1395,45,0.96,27.95,0,0.4,-3.32,0,0,0],[64.936,33,0.96,39,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[23.75,2],[22.75,12.54],[28.25,20],[31.25,22],[29.75,41],[[27,44],87],[[-27,-44],87],[-29.75,41],[-31.25,22],[-28.25,20],[-22.75,12.54],[-23.75,2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[23.75,2],[22.75,12.54],[28.25,20],[31.25,22],[29.75,41],[[27,44],87],[[-27,-44],87],[-29.75,41],[-31.25,22],[-28.25,20],[-22.75,12.54],[-23.75,2],[-7.7,0]]],["hood",2,[[0,0],[19,0],[26,5],[28,15],[24,31],[0,33]]],["sleeve",2,[[0,0],[8.55,1.82],[15.75,9.62],[22.5,13],[16.5,65],[-16.5,65],[-22.5,13],[-15.75,9.62],[-8.55,1.82]]]],"cm":{"chest":125,"waist":119,"length":87,"hem":[108,176],"sleeve":65,"cuff":33},"focus":["body",5]},"puffer-jacket":{"group":"outerwear","label":"绗缝棉服","en":"Puffer jacket","measure":"chest","default":129,"sweep":[104,116,129,158],"aliases":["puffer","羽绒服"],"parts":[["body",8,"quilt",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,[95.2432,125.32],0.39,0,0,0,0,4.68,0,0],[6.3,[108,162],0.76,0,0,0,0,0,0,0],[9.6,[100,154],0.76,0,0,0,0,0,0,2],[12.9,[108,162],0.76,0,0,0,0,0,0,0],[16.2,[100,154],0.76,0,0,0,0,0,0,2],[19.5,[108,162],0.76,0,0,0,0,0,0,0],[22.8,[100,154],0.76,0,0,0,0,0,0,2],[26.1,[108,162],0.76,0,0,0,0,0,0,0],[29.4,[100,154],0.76,0,0,0,0,0,0,2],[32.7,[108.8333,158.3333],0.76,0,0,0,0,0,0,0],[36,[101.6667,146.6667],0.76,0,0,0,0,0,0,2],[39.3,[110.5,151],0.76,0,0,0,0,0,0,0],[42.6,[103.3333,139.3333],0.76,0,0,0,0,0,0,2],[45.9,[112.1667,143.6667],0.76,0,0,0,0,0,0,0],[49.2,[105,132],0.76,0,0,0,0,0,0,2],[52.5,[113.8333,136.3333],0.76,0,0,0,0,0,0,0],[55.8,[106.6667,124.6667],0.76,0,0,0,0,0,0,2],[59.1,[115.5,129],0.76,0,0,0,0,0,0,0],[62.4,[108.3333,117.3333],0.76,0,0,0,0,0,0,2],[65.7,[117.1667,121.6667],0.76,0,0,0,0,0,0,0],[69,110,0.76,0,0,0,0,0,0,2]]],["collar",0,"",[[-13,44,0.8,0,0,0,0,0,0.02,0],[-1,46,0.77,0,0,0,0,3,0.02,1]]],["sleeve",8,"quilt",[[2,5,0.96,[18.76,25],0,0,0,0,0,0],[6.0279,30.24,0.96,[19.8,26.04],0,0.12,-2.0586,0,0,0],[13.1542,49.84,0.96,[21.64,27.88],0,0.24,-3.88,0,0,0],[21.8297,56,0.96,[23.88,30.12],0,0.4,-3.32,0,0,0],[36.7019,63.28,0.96,[27.72,33.96],0,0.85,-2.36,0,0,0],[51.5742,58.24,0.96,[31.56,37.8],0,0.76,-1.4,0,0,0],[57.1513,30.96,0.96,[33,39.24],0,0.66,-1.04,0,0,0],[59.63,24,0.96,[33.64,39.88],0,0.04,-0.88,0,0,0],[63.9677,24,0.96,[34.76,41],0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[[19.76,26],2],[[18.76,25],12.54],[[23,36.5],20],[[26,39.5],22],[31,41],[28.5,69],[-28.5,69],[-31,41],[[-26,-39.5],22],[[-23,-36.5],20],[[-18.76,-25],12.54],[[-19.76,-26],2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[[19.76,26],2],[[18.76,25],12.54],[[23,36.5],20],[[26,39.5],22],[31,41],[28.5,69],[-28.5,69],[-31,41],[[-26,-39.5],22],[[-23,-36.5],20],[[-18.76,-25],12.54],[[-19.76,-26],2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,13],[-2,13]]],["sleeve",2,[[0,0],[10.64,1.82],[19.6,9.62],[28,13],[31.64,35.84],[29.12,51.2],[15.48,56.96],[28,64],[-28,64],[-15.48,56.96],[-29.12,51.2],[-31.64,35.84],[-28,13],[-19.6,9.62],[-10.64,1.82]]],["cuff",2,[[0,0],[24,0],[24,4],[0,4]]]],"cm":{"chest":[104,158],"waist":124,"length":69,"hem":114,"sleeve":64,"cuff":24},"focus":["body",7]},"waistcoat":{"group":"outerwear","label":"西装马甲","en":"Waistcoat","measure":"waist","default":84,"sweep":[71,78,84,108],"aliases":["vest","马甲"],"parts":[["body",8,"tailored",[[0,45.58,0.79,0,-0.3,0,0,0,1.38,0],[3,87.9168,0.39,0,0,0,0,0,0.33,0],[13.64,91.2,0.57,0,0,0,0,0,0.14,0],[19,93.12,0.61,0,0,0,0,0,0,0],[22,96,0.68,0,0,0,0,0,0,0],[41,[71,108],0.73,0,0,0.1,0,0,0,0],[55,94,0.72,0,0,[0.598,0],0,0,0,0]]]],"pieces":[["front",1,[[0,19],[8.6,0],[18.24,2],[17.24,12.54],[21,20],[24,22],[[17.75,27],41],[23.5,55],[-23.5,55],[[-17.75,-27],41],[-24,22],[-21,20],[-17.24,12.54],[-18.24,2],[-8.6,0]]],["back",1,[[-6.364,1.46],[0,2],[6.364,1.46],[8.6,0],[18.24,2],[17.24,12.54],[21,20],[24,22],[[17.75,27],41],[23.5,55],[-23.5,55],[[-17.75,-27],41],[-24,22],[-21,20],[-17.24,12.54],[-18.24,2],[-8.6,0]]]],"cm":{"chest":96,"waist":[71,108],"length":55,"hem":94},"focus":["body",5]},"a-line-skirt":{"group":"skirts","label":"A 字裙","en":"A-line skirt","measure":"hem","default":156,"sweep":[110,133,156,234],"aliases":["aline-skirt","A字裙","skirt","半身裙"],"parts":[["skirt",9,"a",[[0,72,0.68,0,0,0,0,0,0,0],[3.5,73,0.68,0,0,0,0,0,0,1],[20,99,0.74,0,0,0.25,0,0,0,0],[67,[110,234],0.74,0,0,1.2,0,0,0,0]]]],"pieces":[["skirt_panel",2,[[18,0],[18.25,3.5],[24.75,20],[[27.5,58.5],67],[[-27.5,-58.5],67],[-24.75,20],[-18.25,3.5],[-18,0]]],["waistband",1,[[0,0],[72,0],[72,3.5],[0,3.5]]]],"cm":{"waist":72,"skirt":67,"hem":[110,234]},"focus":["skirt",3]},"pencil-skirt":{"group":"skirts","label":"铅笔裙","en":"Pencil skirt","measure":"hem","default":91,"sweep":[77,84,91,112],"aliases":["直筒裙"],"parts":[["skirt",9,"pencil",[[0,72,0.68,0,0,0,0,0,0,0],[3.5,73,0.68,0,0,0,0,0,0,1],[20,97,0.74,0,0,0.25,0,0,0,0],[64,[77,112],0.74,0,0,0.2,0,0,0.15,0]]]],"pieces":[["skirt_panel",2,[[18,0],[18.25,3.5],[24.25,20],[[19.25,28],64],[[-19.25,-28],64],[-24.25,20],[-18.25,3.5],[-18,0]]],["waistband",1,[[0,0],[72,0],[72,3.5],[0,3.5]]]],"cm":{"waist":72,"skirt":64,"hem":[77,112]},"focus":["skirt",3]},"pleated-skirt":{"group":"skirts","label":"百褶裙","en":"Pleated skirt","measure":"skirt","default":68,"sweep":[34,51,68,94],"aliases":["pleats-skirt"],"parts":[["skirt",24,"pleat",[[0,72,0.68,0,0,0,0,0,0,0],[3.5,73,0.68,0,0,0,0,0,0,1],[[17.68,20],112,0.74,0,0,1.3,0,0,0,0],[[34,94],213,0.74,0,0,2.4,0,0,0,0]]]],"pieces":[["skirt_panel",2,[[53.25,0],[53.25,[34,94]],[-53.25,[34,94]],[-53.25,0]]],["waistband",1,[[0,0],[72,0],[72,3.5],[0,3.5]]]],"cm":{"waist":72,"skirt":[34,94],"hem":213},"focus":["skirt",3]},"circle-skirt":{"group":"skirts","label":"圆摆裙","en":"Circle skirt","measure":"skirt","default":55,"sweep":[32,44,55,86],"aliases":["太阳裙"],"parts":[["skirt",9,"circle",[[0,72,0.68,0,0,0,0,0,0,0],[3.5,73,0.68,0,0,0,0,0,0,1],[[9.6,25.8],[132.3186,234.1062],0.83,0,0,[1.3248,3.5604],0,0,0,0],[[20.16,54.18],[198.669,412.423],0.83,0,0,[2.7821,7.4768],0,0,0,0],[[32,86],[273.0619,612.3539],0.83,0,0,[4.416,11.868],0,0,0,0]]]],"pieces":[["half_circle",2,[[[43.4592,97.4592],0],[[43.2211,96.9253],[4.5427,10.1873]],[[42.5095,95.3294],[9.0357,20.2629]],[[41.3321,92.6892],[13.4296,30.1165]],[[39.7019,89.0334],[17.6764,39.6402]],[[37.6367,84.4021],[21.7296,48.7296]],[[35.1592,78.8461],[25.5447,57.2851]],[[32.2964,72.4263],[29.0799,65.2129]],[[29.0799,65.2129],[32.2964,72.4263]],[[25.5447,57.2851],[35.1592,78.8461]],[[21.7296,48.7296],[37.6367,84.4021]],[[17.6764,39.6402],[39.7019,89.0334]],[[13.4296,30.1165],[41.3321,92.6892]],[[9.0357,20.2629],[42.5095,95.3294]],[[4.5427,10.1873],[43.2211,96.9253]],[0,[43.4592,97.4592]],[[-4.5427,-10.1873],[43.2211,96.9253]],[[-9.0357,-20.2629],[42.5095,95.3294]],[[-13.4296,-30.1165],[41.3321,92.6892]],[[-17.6764,-39.6402],[39.7019,89.0334]],[[-21.7296,-48.7296],[37.6367,84.4021]],[[-25.5447,-57.2851],[35.1592,78.8461]],[[-29.0799,-65.2129],[32.2964,72.4263]],[[-32.2964,-72.4263],[29.0799,65.2129]],[[-35.1592,-78.8461],[25.5447,57.2851]],[[-37.6367,-84.4021],[21.7296,48.7296]],[[-39.7019,-89.0334],[17.6764,39.6402]],[[-41.3321,-92.6892],[13.4296,30.1165]],[[-42.5095,-95.3294],[9.0357,20.2629]],[[-43.2211,-96.9253],[4.5427,10.1873]],[[-43.4592,-97.4592],0],[-11.4592,0],[-11.3964,1.1978],[-11.2087,2.3825],[-10.8983,3.5411],[-10.4685,4.6609],[-9.9239,5.7296],[-9.2707,6.7355],[-8.5158,7.6677],[-7.6677,8.5158],[-6.7355,9.2707],[-5.7296,9.9239],[-4.6609,10.4685],[-3.5411,10.8983],[-2.3825,11.2087],[-1.1978,11.3964],[0,11.4592],[1.1978,11.3964],[2.3825,11.2087],[3.5411,10.8983],[4.6609,10.4685],[5.7296,9.9239],[6.7355,9.2707],[7.6677,8.5158],[8.5158,7.6677],[9.2707,6.7355],[9.9239,5.7296],[10.4685,4.6609],[10.8983,3.5411],[11.2087,2.3825],[11.3964,1.1978],[11.4592,0]]],["waistband",1,[[0,0],[72,0],[72,3.5],[0,3.5]]]],"cm":{"waist":72,"skirt":[32,86],"hem":[273.0619,612.3539]},"focus":["skirt",4]},"tiered-skirt":{"group":"skirts","label":"蛋糕裙","en":"Tiered skirt","measure":"hem","default":264,"sweep":[185,224,264,356],"aliases":["层叠裙"],"parts":[["skirt",12,"tier",[[0,74,0.68,0,0,0,0,0,0,0],[3.5,75,0.68,0,0,0,0,0,0,1],[20,114,0.74,0,0,0.25,0,0,0,0],[34.7,[96.6625,186.01],0.68,0,0,1.65,0,0,0,0],[35.7,[101.75,195.8],0.68,0,0,2,0,0,0,1],[58.5,[133.57,257.032],0.68,0,0,1.65,0,0,0,0],[59.5,[140.6,270.56],0.68,0,0,2,0,0,0,1],[85,[185,356],0.74,0,0,4.7,0,0,0,0]]]],"pieces":[["tier_1",2,[[0,0],[[50.875,97.9],0],[[50.875,97.9],35.7],[0,35.7]]],["tier_2",2,[[0,0],[[70.3,135.28],0],[[70.3,135.28],23.8],[0,23.8]]],["tier_3",2,[[0,0],[[92.5,178],0],[[92.5,178],25.5],[0,25.5]]],["waistband",1,[[0,0],[74,0],[74,3.5],[0,3.5]]]],"cm":{"waist":74,"skirt":85,"hem":[185,356]},"focus":["skirt",7]},"mermaid-skirt":{"group":"skirts","label":"鱼尾裙","en":"Mermaid skirt","measure":"hem","default":187,"sweep":[124,156,187,274],"aliases":["fishtail-skirt"],"parts":[["skirt",9,"mermaid",[[0,72,0.68,0,0,0,0,0,0,0],[3.5,73,0.68,0,0,0,0,0,0,1],[20,99,0.74,0,0,0.25,0,0,0,0],[59.8,92,0.72,0,0,0.18,0,0,0,0],[92,[124,274],0.74,0,0,3.1,0,0,0,0]]]],"pieces":[["skirt_panel",2,[[18,0],[18.25,3.5],[24.75,20],[23,59.8],[[31,68.5],92],[[-31,-68.5],92],[-23,59.8],[-24.75,20],[-18.25,3.5],[-18,0]]],["waistband",1,[[0,0],[72,0],[72,3.5],[0,3.5]]]],"cm":{"waist":72,"skirt":92,"hem":[124,274]},"focus":["skirt",4]},"wrap-skirt":{"group":"skirts","label":"裹身裙","en":"Wrap skirt","measure":"waist","default":74,"sweep":[60,67,74,92],"aliases":["一片裙"],"parts":[["skirt",9,"wrap",[[0,[60,92],0.68,0,0,0,0,0,0,0],[3.5,[61,93],0.68,0,0,0,0,0,0,1],[20,106,0.74,0,0,0.25,0,0,0,0],[71,148,0.74,0,0,0.9,0,0,0,0]]]],"pieces":[["skirt_panel",2,[[[15,23],0],[[15.25,23.25],3.5],[26.5,20],[37,71],[-37,71],[-26.5,20],[[-15.25,-23.25],3.5],[[-15,-23],0]]],["waistband",1,[[0,0],[[60,92],0],[[60,92],3.5],[0,3.5]]]],"cm":{"waist":[60,92],"skirt":71,"hem":148},"focus":["skirt",2]},"mini-skirt":{"group":"skirts","label":"短裙","en":"Mini skirt","measure":"skirt","default":41,"sweep":[29,35,41,53],"aliases":["miniskirt"],"parts":[["skirt",9,"mini",[[0,74,0.68,0,0,0,0,0,0,0],[3.5,75,0.68,0,0,0,0,0,0,1],[[15.08,20],101,0.74,0,0,0.25,0,0,0,0],[[29,53],118,0.74,0,0,0.2,0,0,0,0]]]],"pieces":[["skirt_panel",2,[[18.5,0],[18.75,3.5],[25.25,[15.08,20]],[29.5,[29,53]],[-29.5,[29,53]],[-25.25,[15.08,20]],[-18.75,3.5],[-18.5,0]]],["waistband",1,[[0,0],[74,0],[74,3.5],[0,3.5]]]],"cm":{"waist":74,"skirt":[29,53],"hem":118},"focus":["skirt",3]},"a-line-dress":{"group":"dresses","label":"A 字连衣裙","en":"A-line dress","measure":"hem","default":178,"sweep":[125,152,178,274],"aliases":["aline-dress","dress","连衣裙"],"parts":[["body",8,"a",[[0,48.76,0.79,0,-0.3,0,0,8,0,0],[3,86.0852,0.39,0,0,0,0,7.8,0,0],[13.2,89.3,0.57,0,0,0,0,0,0,0],[22,94,0.68,0,0,0,0,0,0,0],[41,77,0.73,0,0,0.1,0,0,0,0],[59,99,0.74,0,0,0.4,0,0,0,0],[106,[125,274],0.72,0,0,[1.248,5],0,0,0,0]]]],"pieces":[["front",1,[[-6.808,7.3],[0,10],[6.808,7.3],[9.2,0],[17.86,2],[16.86,12.54],[20.5,20],[23.5,22],[19.25,41],[24.75,59],[[31.25,68.5],106],[[-31.25,-68.5],106],[-24.75,59],[-19.25,41],[-23.5,22],[-20.5,20],[-16.86,12.54],[-17.86,2],[-9.2,0]]],["back",1,[[-6.808,1.46],[0,2],[6.808,1.46],[9.2,0],[17.86,2],[16.86,12.54],[20.5,20],[23.5,22],[19.25,41],[24.75,59],[[31.25,68.5],106],[[-31.25,-68.5],106],[-24.75,59],[-19.25,41],[-23.5,22],[-20.5,20],[-16.86,12.54],[-17.86,2],[-9.2,0]]]],"cm":{"chest":94,"waist":77,"length":106,"hem":[125,274]},"focus":["body",6]},"shirt-dress":{"group":"dresses","label":"衬衫裙","en":"Shirt dress","measure":"length","default":107,"sweep":[80,94,107,136],"aliases":[],"parts":[["body",8,"button",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,96.159,0.39,0,0,0,0,4.68,0,0],[13.2,99.75,0.57,0,0,0,0,0,0,0],[22,105,0.68,0,0,0,0,0,0,0],[41,88,0.73,0,0,0.1,0,0,0,0],[59,109,0.74,0,0,0.4,0,0,0,0],[[80,136],156,0.72,0,0,1.768,0,0,0,0]]],["collar",0,"",[[-5.2,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,59,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"button",[[2,5,0.96,18.95,0,0,0,0,0,0],[5.4615,21.06,0.96,19.8438,0,0.12,-2.0586,0,0,0],[11.5856,34.71,0.96,21.425,0,0.24,-3.88,0,0,0],[19.0411,39,0.96,23.35,0,0.4,-3.32,0,0,0],[43.5377,31.98,0.96,29.675,0,0.32,-1.48,0,0,0],[50.4607,23,0.96,31.4625,0,0,-0.96,0,0,0],[55.2535,23,0.96,32.7,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[19.95,2],[18.95,12.54],[23.25,20],[26.25,22],[22,41],[27.25,59],[39,[80,136]],[-39,[80,136]],[-27.25,59],[-22,41],[-26.25,22],[-23.25,20],[-18.95,12.54],[-19.95,2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[19.95,2],[18.95,12.54],[23.25,20],[26.25,22],[22,41],[27.25,59],[39,[80,136]],[-39,[80,136]],[-27.25,59],[-22,41],[-26.25,22],[-23.25,20],[-18.95,12.54],[-19.95,2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,5.2],[-2,5.2]]],["sleeve",2,[[0,0],[7.41,1.82],[13.65,9.62],[19.5,13],[15.99,42.9],[11.5,50.05],[19.5,55],[-19.5,55],[-11.5,50.05],[-15.99,42.9],[-19.5,13],[-13.65,9.62],[-7.41,1.82]]],["cuff",2,[[0,0],[23,0],[23,4],[0,4]]]],"cm":{"chest":105,"waist":88,"length":[80,136],"hem":156,"sleeve":55,"cuff":23},"focus":["body",6]},"wrap-dress":{"group":"dresses","label":"裹身连衣裙","en":"Wrap dress","measure":"waist","default":73,"sweep":[58,66,73,94],"aliases":[],"parts":[["body",8,"wrap",[[0,45.58,0.79,0,-0.3,0,0,0,1.38,0],[3,85.1694,0.39,0,0,0,0,0,0.33,0],[13.64,88.35,0.57,0,0,0,0,0,0.14,0],[19,90.21,0.61,0,0,0,0,0,0,0],[22,93,0.68,0,0,0,0,0,0,0],[41,[58,94],0.73,0,0,0.1,0,0,0,0],[59,[99,115],0.74,0,0,0.4,0,0,0,0],[111,164,0.72,0,0,[2.756,1.82],0,0,0,0]]],["sleeve",8,"wrap",[[2,5,0.96,16.67,0,0,0,0,0,0],[4.7692,16.2,0.96,17.385,0,0.12,-2.0586,0,0,0],[9.6685,26.7,0.96,18.65,0,0.24,-3.88,0,0,0],[15.6329,30,0.96,20.19,0,0.4,-3.32,0,0,0],[44.6028,19,0.96,27.67,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[0,19],[8.6,0],[17.67,2],[16.67,12.54],[20.25,20],[23.25,22],[[14.5,23.5],41],[[24.75,28.75],59],[41,111],[-41,111],[[-24.75,-28.75],59],[[-14.5,-23.5],41],[-23.25,22],[-20.25,20],[-16.67,12.54],[-17.67,2],[-8.6,0]]],["back",1,[[-6.364,1.46],[0,2],[6.364,1.46],[8.6,0],[17.67,2],[16.67,12.54],[20.25,20],[23.25,22],[[14.5,23.5],41],[[24.75,28.75],59],[41,111],[-41,111],[[-24.75,-28.75],59],[[-14.5,-23.5],41],[-23.25,22],[-20.25,20],[-16.67,12.54],[-17.67,2],[-8.6,0]]],["sleeve",2,[[0,0],[5.7,1.82],[10.5,9.62],[15,13],[9.5,44],[-9.5,44],[-15,13],[-10.5,9.62],[-5.7,1.82]]]],"cm":{"chest":93,"waist":[58,94],"length":111,"hem":164,"sleeve":44,"cuff":19},"focus":["body",5]},"puff-dress":{"group":"dresses","label":"泡泡袖裙","en":"Puff dress","measure":"cuff","default":29,"sweep":[21,25,29,40],"aliases":["puff-sleeve-dress"],"parts":[["body",12,"gather",[[0,55.65,0.79,0,-0.3,0,0,0,1.38,0],[3,87.9168,0.39,0,0,0,0,0,0.47,0],[11.3,91.2,0.57,0,0,0,0,0,0.43,0],[12,93.12,0.61,0,0,0,0,0,0.012,0],[22,96,0.68,0,0,0,0,0,0,0],[41,75,0.73,0,0,0.35,0,0,0,0],[59,99,0.74,0,0,0.4,0,0,0,0],[98,202,0.72,0,0,3.302,0,0,0,0]]],["sleeve",8,"gather",[[2,5,0.96,17.24,0,0,0,0,0,0],[3.6999,26.46,0.96,18.1955,0,0.12,-2.0586,0,0,0],[6.7073,43.61,0.96,19.886,0,0.24,-3.88,0,0,0],[10.3685,49,0.96,21.944,0,0.4,-3.32,0,0,0],[16.6449,55.37,0.96,25.472,0,0.85,-2.36,0,0,0],[22.9213,50.96,0.96,29,0,0.76,-1.4,0,0,0],[25.275,[27.09,51.6],0.96,30.323,0,0.66,-1.04,0,0,0],[26.3211,[21,40],0.96,30.911,0,0.04,-0.88,0,0,0],[28.1517,[21,40],0.96,31.94,0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-10.5,12],[10.5,12],[10.5,0],[18.24,2],[17.24,12.54],[21,20],[24,22],[18.75,41],[24.75,59],[50.5,98],[-50.5,98],[-24.75,59],[-18.75,41],[-24,22],[-21,20],[-17.24,12.54],[-18.24,2],[-10.5,0]]],["back",1,[[-10.5,2],[10.5,2],[10.5,0],[18.24,2],[17.24,12.54],[21,20],[24,22],[18.75,41],[24.75,59],[50.5,98],[-50.5,98],[-24.75,59],[-18.75,41],[-24,22],[-21,20],[-17.24,12.54],[-18.24,2],[-10.5,0]]],["sleeve",2,[[0,0],[9.31,1.68],[17.15,8.88],[24.5,12],[27.685,16.8],[25.48,24],[[13.545,25.8],26.7],[24.5,30],[-24.5,30],[[-13.545,-25.8],26.7],[-25.48,24],[-27.685,16.8],[-24.5,12],[-17.15,8.88],[-9.31,1.68]]],["cuff",2,[[0,0],[[21,40],0],[[21,40],4],[0,4]]]],"cm":{"chest":96,"waist":75,"length":98,"hem":202,"sleeve":30,"cuff":[21,40]},"focus":["sleeve",8]},"slip-dress":{"group":"dresses","label":"吊带裙","en":"Slip dress","measure":"length","default":117,"sweep":[76,96,117,145],"aliases":[],"parts":[["strap",0,"",[[17,3.4,0.31,12.5,7.462,0,0,0,0,0],[6,3.4,0.31,12.5,6,0,0,0,0,0],[1,3.4,0.31,12.5,3.5,0,0,0,0,0],[0,3.4,0.31,12.5,0,0,0,0,0,0],[1,3.4,0.31,12.5,-3.5,0,0,0,0,0],[6,3.4,0.31,12.5,-6,0,0,0,0,0],[17,3.4,0.31,12.5,-7.462,0,0,0,0,0]]],["body",8,"bias",[[16,80.08,0.62,0,0,0,0,2,0,0],[18,85.54,0.65,0,0,0,0,1,0,0],[22,91,0.68,0,0,0,0,0,0,0],[41,81,0.73,0,0,0.1,0,0,0,0],[59,102,0.74,0,0,0.4,0,0,0,0],[[76,145],144,0.72,0,0,1.638,0,0,0,0]]]],"pieces":[["front",1,[[-12.5,17],[12.5,17],[12.5,0],[14.4,2],[13.4,12.54],[19.75,20],[22.75,22],[20.25,41],[25.5,59],[36,[76,145]],[-36,[76,145]],[-25.5,59],[-20.25,41],[-22.75,22],[-19.75,20],[-13.4,12.54],[-14.4,2],[-12.5,0]]],["back",1,[[-12.5,2],[12.5,2],[12.5,0],[14.4,2],[13.4,12.54],[19.75,20],[22.75,22],[20.25,41],[25.5,59],[36,[76,145]],[-36,[76,145]],[-25.5,59],[-20.25,41],[-22.75,22],[-19.75,20],[-13.4,12.54],[-14.4,2],[-12.5,0]]]],"cm":{"chest":91,"waist":81,"length":[76,145],"hem":144},"focus":["body",5]},"sheath-dress":{"group":"dresses","label":"修身筒裙","en":"Sheath dress","measure":"waist","default":76,"sweep":[61,68,76,93],"aliases":["bodycon-dress"],"parts":[["body",8,"sheath",[[0,68.9,0.79,0,-0.3,0,0,5,0,0],[3,85.1694,0.39,0,0,0,0,3.9,0,1],[13.2,88.35,0.57,0,0,0,0,0,0,0],[22,93,0.68,0,0,0,0,0,0,0],[41,[61,93],0.73,0,0,0.1,0,0,0,0],[59,[99,114],0.74,0,0,0.4,0,0,0,0],[102,99,0.72,0,0,[0.988,0.156],0,0,0,0]]],["sleeve",8,"sheath",[[2,5,0.96,16.67,0,0,0,0,0,0],[2.6799,16.74,0.96,17.0522,0,0.12,-1.2126,0,0,0],[3.8829,27.59,0.96,17.7284,0,0.24,-1.9776,0,0,0],[5.3474,31,0.96,18.5516,0,0.4,-1.7424,0,0,0],[12.4607,32,0.96,22.55,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[-9.62,3.65],[0,5],[9.62,3.65],[13,0],[17.67,2],[16.67,12.54],[20.25,20],[23.25,22],[[15.25,23.25],41],[[24.75,28.5],59],[24.75,102],[-24.75,102],[[-24.75,-28.5],59],[[-15.25,-23.25],41],[-23.25,22],[-20.25,20],[-16.67,12.54],[-17.67,2],[-13,0]]],["back",1,[[-9.62,1.46],[0,2],[9.62,1.46],[13,0],[17.67,2],[16.67,12.54],[20.25,20],[23.25,22],[[15.25,23.25],41],[[24.75,28.5],59],[24.75,102],[-24.75,102],[[-24.75,-28.5],59],[[-15.25,-23.25],41],[-23.25,22],[-20.25,20],[-16.67,12.54],[-17.67,2],[-13,0]]],["sleeve",2,[[0,0],[5.89,0.672],[10.85,3.552],[15.5,4.8],[16,12],[-16,12],[-15.5,4.8],[-10.85,3.552],[-5.89,0.672]]]],"cm":{"chest":93,"waist":[61,93],"length":102,"hem":99,"sleeve":12,"cuff":32},"focus":["body",4]},"maxi-dress":{"group":"dresses","label":"长摆连衣裙","en":"Maxi dress","measure":"hem","default":247,"sweep":[174,210,247,343],"aliases":[],"parts":[["body",12,"tier",[[0,45.58,0.79,0,-0.3,0,0,0,1.38,0],[3,87.001,0.39,0,0,0,0,0,0.33,0],[13.64,90.25,0.57,0,0,0,0,0,0.14,0],[19,92.15,0.61,0,0,0,0,0,0,0],[22,95,0.68,0,0,0,0,0,0,0],[41,80,0.73,0,0,0.1,0,0,0,0],[59,101,0.74,0,0,1.5,0,0,0,0],[94.52,[121.8,240.1],0.74,0,0,1.5,0,0,0,0],[139,[174,343],0.72,0,0,[2.444,5],0,0,0,0]]],["sleeve",8,"tier",[[2,5,0.96,17.05,0,0,0,0,0,0],[4.3286,19.44,0.96,17.6513,0,0.12,-2.0586,0,0,0],[8.4485,32.04,0.96,18.715,0,0.24,-3.88,0,0,0],[13.464,36,0.96,20.01,0,0.4,-3.32,0,0,0],[22.0621,34.56,0.96,22.23,0,0.23,-2.36,0,0,0],[32.0931,53.49,0.96,24.82,0,0.89,-1.24,0,0,0],[37.8251,69,0.96,26.3,0,1.32,-0.6,0,0,0]]]],"pieces":[["front",1,[[0,19],[8.6,0],[18.05,2],[17.05,12.54],[20.75,20],[23.75,22],[20,41],[25.25,59],[[30.45,60.025],94.52],[[43.5,85.75],139],[[-43.5,-85.75],139],[[-30.45,-60.025],94.52],[-25.25,59],[-20,41],[-23.75,22],[-20.75,20],[-17.05,12.54],[-18.05,2],[-8.6,0]]],["back",1,[[-6.364,1.46],[0,2],[6.364,1.46],[8.6,0],[18.05,2],[17.05,12.54],[20.75,20],[23.75,22],[20,41],[25.25,59],[[30.45,60.025],94.52],[[43.5,85.75],139],[[-43.5,-85.75],139],[[-30.45,-60.025],94.52],[-25.25,59],[-20,41],[-23.75,22],[-20.75,20],[-17.05,12.54],[-18.05,2],[-8.6,0]]],["sleeve",2,[[0,0],[6.84,1.82],[12.6,9.62],[18,13],[17.28,20.72],[26.745,31.08],[34.5,37],[-34.5,37],[-26.745,31.08],[-17.28,20.72],[-18,13],[-12.6,9.62],[-6.84,1.82]]]],"cm":{"chest":95,"waist":80,"length":139,"hem":[174,343],"sleeve":37,"cuff":69},"focus":["body",8]},"mermaid-dress":{"group":"dresses","label":"鱼尾礼服","en":"Mermaid gown","measure":"hem","default":209,"sweep":[134,172,209,308],"aliases":["gown","礼服"],"parts":[["strap",0,"",[[17,3.4,0.31,12.5,7.626,0,0,0,0,0],[6,3.4,0.31,12.5,6,0,0,0,0,0],[1,3.4,0.31,12.5,3.5,0,0,0,0,0],[0,3.4,0.31,12.5,0,0,0,0,0,0],[1,3.4,0.31,12.5,-3.5,0,0,0,0,0],[6,3.4,0.31,12.5,-6,0,0,0,0,0],[17,3.4,0.31,12.5,-7.626,0,0,0,0,0]]],["body",8,"mermaid",[[16,81.84,0.62,0,0,0,0,2,0,0],[18,87.42,0.65,0,0,0,0,1,0,0],[22,93,0.68,0,0,0,0,0,0,0],[41,73,0.73,0,0,0.1,0,0,0,0],[59,99,0.74,0,0,0.4,0,0,0,0],[102.95,93,0.74,0,0,0.4,0,0,0,0],[145,[134,308],0.72,0,0,[1.586,5],0,0,0,0]]]],"pieces":[["front",1,[[-12.5,17],[12.5,17],[12.5,0],[14.4,2],[13.4,12.54],[20.25,20],[23.25,22],[18.25,41],[24.75,59],[23.25,102.95],[[33.5,77],145],[[-33.5,-77],145],[-23.25,102.95],[-24.75,59],[-18.25,41],[-23.25,22],[-20.25,20],[-13.4,12.54],[-14.4,2],[-12.5,0]]],["back",1,[[-12.5,2],[12.5,2],[12.5,0],[14.4,2],[13.4,12.54],[20.25,20],[23.25,22],[18.25,41],[24.75,59],[23.25,102.95],[[33.5,77],145],[[-33.5,-77],145],[-23.25,102.95],[-24.75,59],[-18.25,41],[-23.25,22],[-20.25,20],[-13.4,12.54],[-14.4,2],[-12.5,0]]]],"cm":{"chest":93,"waist":73,"length":145,"hem":[134,308]},"focus":["body",6]},"qipao":{"group":"dresses","label":"立领旗袍","en":"Qipao","measure":"length","default":119,"sweep":[91,105,119,143],"aliases":["cheongsam","旗袍"],"parts":[["body",8,"qipao",[[0,37.1,0.79,0,-0.3,0,0,5,0,0],[3,86.0852,0.39,0,0,0,0,3.9,0,0],[13.2,89.3,0.57,0,0,0,0,0,0,0],[22,94,0.68,0,0,0,0,0,0,0],[41,77,0.73,0,0,0.1,0,0,0,0],[59,99,0.74,0,0,0.4,0,0,0,0],[[91,143],100,0.72,0,0,0.598,0,0,0,0]]],["collar",0,"",[[-4,44,0.8,0,0,0,0,0,0.02,0],[-1,46,0.77,0,0,0,0,3,0.02,1]]],["sleeve",8,"qipao",[[2,5,0.96,16.86,0,0,0,0,0,0],[2.9633,16.74,0.96,17.4015,0,0.12,-1.4679,0,0,0],[4.6675,27.59,0.96,18.3594,0,0.24,-2.5516,0,0,0],[6.7422,31,0.96,19.5256,0,0.4,-2.2184,0,0,0],[16.8193,32,0.96,25.19,0,0.08,-0.6,0,0,0]]]],"pieces":[["front",1,[[-5.18,3.65],[0,5],[5.18,3.65],[7,0],[17.86,2],[16.86,12.54],[20.5,20],[23.5,22],[19.25,41],[24.75,59],[25,[91,143]],[-25,[91,143]],[-24.75,59],[-19.25,41],[-23.5,22],[-20.5,20],[-16.86,12.54],[-17.86,2],[-7,0]]],["back",1,[[-5.18,1.46],[0,2],[5.18,1.46],[7,0],[17.86,2],[16.86,12.54],[20.5,20],[23.5,22],[19.25,41],[24.75,59],[25,[91,143]],[-25,[91,143]],[-24.75,59],[-19.25,41],[-23.5,22],[-20.5,20],[-16.86,12.54],[-17.86,2],[-7,0]]],["collar",1,[[0,0],[42,0],[44,4],[-2,4]]],["sleeve",2,[[0,0],[5.89,0.952],[10.85,5.032],[15.5,6.8],[16,17],[-16,17],[-15.5,6.8],[-10.85,5.032],[-5.89,0.952]]]],"cm":{"chest":94,"waist":77,"length":[91,143],"hem":100,"sleeve":17,"cuff":32},"focus":["body",6]},"sweater-dress":{"group":"dresses","label":"针织连衣裙","en":"Knit dress","measure":"chest","default":99,"sweep":[82,90,99,122],"aliases":[],"parts":[["body",8,"rib",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,[75.0956,111.7276],0.39,0,0,0,0,4.68,0,0],[13.2,[77.9,115.9],0.57,0,0,0,0,0,0,0],[22,[82,122],0.68,0,0,0,0,0,0,0],[41,90,0.73,0,0,0.1,0,0,0,0],[59,111,0.74,0,0,0.4,0,0,0,0],[95,98.74,0.68,0,0,0.5,0,0,0,0],[100,109,0.72,0,0,0.494,0,0,0,1]]],["collar",0,"",[[-13,44,0.8,0,0,0,0,0,0.02,0],[-1,46,0.77,0,0,0,0,3,0.02,1]]],["sleeve",8,"rib",[[2,5,0.96,[14.58,22.18],0,0,0,0,0,0],[5.7132,18.36,0.96,[15.5388,23.1387],0,0.12,-2.0586,0,0,0],[12.2828,30.26,0.96,[17.235,24.835],0,0.24,-3.88,0,0,0],[20.2805,34,0.96,[19.3,26.9],0,0.4,-3.32,0,0,0],[46.5587,27.88,0.96,[26.085,33.685],0,0.32,-1.48,0,0,0],[53.9851,18,0.96,[28.0025,35.6025],0,0,-0.96,0,0,0],[59.1265,18,0.96,[29.33,36.93],0,0.08,-0.6,0,0,1]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[[15.58,23.18],2],[[14.58,22.18],12.54],[[17.5,27.5],20],[[20.5,30.5],22],[22.5,41],[27.75,59],[27.25,100],[-27.25,100],[-27.75,59],[-22.5,41],[[-20.5,-30.5],22],[[-17.5,-27.5],20],[[-14.58,-22.18],12.54],[[-15.58,-23.18],2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[[15.58,23.18],2],[[14.58,22.18],12.54],[[17.5,27.5],20],[[20.5,30.5],22],[22.5,41],[27.75,59],[27.25,100],[-27.25,100],[-27.75,59],[-22.5,41],[[-20.5,-30.5],22],[[-17.5,-27.5],20],[[-14.58,-22.18],12.54],[[-15.58,-23.18],2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,13],[-2,13]]],["sleeve",2,[[0,0],[6.46,1.82],[11.9,9.62],[17,13],[13.94,46.02],[9,53.69],[17,59],[-17,59],[-9,53.69],[-13.94,46.02],[-17,13],[-11.9,9.62],[-6.46,1.82]]],["cuff",2,[[0,0],[18,0],[18,4],[0,4]]]],"cm":{"chest":[82,122],"waist":90,"length":100,"hem":109,"sleeve":59,"cuff":18},"focus":["body",3]},"straight-pants":{"group":"pants","label":"直筒西裤","en":"Straight pants","measure":"leg","default":45,"sweep":[34,40,45,61],"aliases":["trousers","pants","西裤","直筒裤"],"parts":[["leg",6,"crease",[[0,76,0.68,0,0,0,0,0,0,0],[4,77,0.68,0,0,0,0,0,0,1],[16.52,100,0.73,0,0,0,0,0,0,0],[28,61,1.04,9.699,0,0.17,0,0,0,0],[69.04,49,1.04,8.493,0,0.17,0,0,0,0],[104,[34,61],1.04,[6.706,10.999],0,0.17,0,0,0,0]]]],"pieces":[["front_leg",2,[[0,0],[17.5,0],[23.5,17.36],[23.5,28],[24,69.04],[[20.25,27],104],[[4.75,-2],104],[1,69.04],[-5.5,28],[-0.7,23.8],[0,17.08]]],["back_leg",2,[[0,0],[20.5,0],[26.5,17.36],[26.5,28],[25.5,69.04],[[21.75,28.5],104],[[3.25,-3.5],104],[-0.5,69.04],[-5.5,28],[-1.4,23.8],[0,17.08]]],["waistband",1,[[0,0],[76,0],[76,4],[0,4]]]],"cm":{"waist":76,"hip":100,"rise":28,"leg":[34,61],"inseam":76},"focus":["leg",5]},"jeans":{"group":"pants","label":"直筒牛仔裤","en":"Jeans","measure":"inseam","default":78,"sweep":[56,67,78,91],"aliases":["denim-pants","牛仔裤"],"parts":[["leg",6,"denim",[[0,74,0.68,0,0,0,0,0,0,0],[4,75,0.68,0,0,0,0,0,0,1],[15.34,97,0.73,0,0,0,0,0,0,0],[26,58,1.04,9.222,0,0.17,0,0,0,0],[[56.24,75.14],43,1.04,7.539,0,0.17,0,0,0,0],[[78.64,111.54],39.5,1.04,7.5025,0,0.17,0,0,0,0],[[82,117],39,1.04,7.501,0,0.17,0,0,0,1]]]],"pieces":[["front_leg",2,[[0,0],[17,0],[22.75,16.12],[22.75,26],[22.125,[56.24,75.14]],[21.25,[78.64,111.54]],[21.125,[82,117]],[3.125,[82,117]],[3,[78.64,111.54]],[2.125,[56.24,75.14]],[-4.75,26],[-0.7,22.1],[0,15.86]]],["back_leg",2,[[0,0],[20,0],[25.75,16.12],[25.75,26],[23.625,[56.24,75.14]],[22.75,[78.64,111.54]],[22.625,[82,117]],[1.625,[82,117]],[1.5,[78.64,111.54]],[0.625,[56.24,75.14]],[-4.75,26],[-1.4,22.1],[0,15.86]]],["waistband",1,[[0,0],[74,0],[74,4],[0,4]]]],"cm":{"waist":74,"hip":97,"rise":26,"leg":39,"inseam":[56,91]},"focus":["leg",6]},"wide-leg-pants":{"group":"pants","label":"阔腿裤","en":"Wide-leg pants","measure":"leg","default":78,"sweep":[52,65,78,109],"aliases":["wide-pants","palazzo","wide-leg-trousers"],"parts":[["leg",6,"wide",[[0,76,0.68,0,0,0,0,0,0,0],[4,77,0.68,0,0,0,0,0,0,1],[18.29,109,0.73,0,0,0,0,0,0,0],[31,72,1.04,11.448,0,0.24,0,0,0,0],[70.96,[62,90.5],1.04,[10.56,15.0915],0,0.5964,0,0,0,0],[105,[52,109],1.04,[9.568,18.631],0,0.9,0,0,0,0]]]],"pieces":[["front_leg",2,[[0,0],[17.5,0],[25.75,19.22],[25.75,31],[[28.375,35.5],70.96],[[25.875,40.125],105],[[1.375,-12.875],105],[[-1.125,-8.25],70.96],[-8.75,31],[-0.7,26.35],[0,18.91]]],["back_leg",2,[[0,0],[20.5,0],[28.75,19.22],[28.75,31],[[29.875,37],70.96],[[27.375,41.625],105],[[-0.125,-14.375],105],[[-2.625,-9.75],70.96],[-8.75,31],[-1.4,26.35],[0,18.91]]],["waistband",1,[[0,0],[76,0],[76,4],[0,4]]]],"cm":{"waist":76,"hip":109,"rise":31,"leg":[52,109],"inseam":74},"focus":["leg",5]},"flare-pants":{"group":"pants","label":"喇叭裤","en":"Flared pants","measure":"leg","default":69,"sweep":[46,58,69,98],"aliases":["bell-bottoms"],"parts":[["leg",6,"flare",[[0,72,0.68,0,0,0,0,0,0,0],[4,73,0.68,0,0,0,0,0,0,1],[16.52,96,0.73,0,0,0,0,0,0,0],[28,56,1.04,8.904,0,0.17,0,0,0,0],[71.2,39,1.04,6.903,0,0.17,0,0,0,0],[108,[46,98],1.04,[8.614,16.882],0,0.17,0,0,0,0]]]],"pieces":[["front_leg",2,[[0,0],[16.5,0],[22.5,17.36],[22.5,28],[21,71.2],[[22.75,35.75],108],[[1.25,-11.75],108],[3,71.2],[-4,28],[-0.7,23.8],[0,17.08]]],["back_leg",2,[[0,0],[19.5,0],[25.5,17.36],[25.5,28],[22.5,71.2],[[24.25,37.25],108],[[-0.25,-13.25],108],[1.5,71.2],[-4,28],[-1.4,23.8],[0,17.08]]],["waistband",1,[[0,0],[72,0],[72,4],[0,4]]]],"cm":{"waist":72,"hip":96,"rise":28,"leg":[46,98],"inseam":80},"focus":["leg",5]},"tapered-pants":{"group":"pants","label":"锥形裤","en":"Tapered pants","measure":"leg","default":34,"sweep":[24,29,34,48],"aliases":["carrot-pants"],"parts":[["leg",6,"crease",[[0,76,0.68,0,0,0,0,0,0,0],[4,77,0.68,0,0,0,0,0,0,1],[19.47,106,0.73,0,0,0,0,0,0,0],[33,69,1.04,10.971,0,0.17,0,0,0,0],[68.64,52,1.04,8.97,0,0.17,0,0,0,0],[99,[24,48],1.04,[5.116,8.932],0,0.17,0,0,0,0]]]],"pieces":[["front_leg",2,[[0,0],[17.5,0],[25,20.46],[25,33],[25.5,68.64],[[18.5,24.5],99],[[8,2],99],[1,68.64],[-8,33],[-0.7,28.05],[0,20.13]]],["back_leg",2,[[0,0],[20.5,0],[28,20.46],[28,33],[27,68.64],[[20,26],99],[[6.5,0.5],99],[-0.5,68.64],[-8,33],[-1.4,28.05],[0,20.13]]],["waistband",1,[[0,0],[76,0],[76,4],[0,4]]]],"cm":{"waist":76,"hip":106,"rise":33,"leg":[24,48],"inseam":66},"focus":["leg",5]},"cargo-pants":{"group":"pants","label":"工装裤","en":"Cargo pants","measure":"leg","default":49,"sweep":[32,40,49,76],"aliases":["cargo"],"parts":[["leg",6,"cargo",[[0,80,0.68,0,0,0,0,0,0,0],[4,81,0.68,0,0,0,0,0,0,1],[18.88,112,0.73,0,0,0,0,0,0,0],[32,72,1.04,11.448,0,0.17,0,0,0,0],[71.42,61,1.04,10.401,0,0.17,0,0,0,0],[105,[32,76],1.04,[6.388,13.384],0,0.17,0,0,0,0]]]],"pieces":[["front_leg",2,[[0,0],[18.5,0],[26.5,19.84],[26.5,32],[28.5,71.42],[[21.25,32.25],105],[[6.75,-4.25],105],[-0.5,71.42],[-8,32],[-0.7,27.2],[0,19.52]]],["back_leg",2,[[0,0],[21.5,0],[29.5,19.84],[29.5,32],[30,71.42],[[22.75,33.75],105],[[5.25,-5.75],105],[-2,71.42],[-8,32],[-1.4,27.2],[0,19.52]]],["waistband",1,[[0,0],[80,0],[80,4],[0,4]]]],"cm":{"waist":80,"hip":112,"rise":32,"leg":[32,76],"inseam":73},"focus":["leg",5]},"joggers":{"group":"pants","label":"束脚裤","en":"Joggers","measure":"leg","default":24,"sweep":[18,21,24,35],"aliases":["sweatpants","运动裤"],"parts":[["leg",6,"rib",[[0,74,0.68,0,0,0,0,0,0,0],[4,75,0.68,0,0,0,0,0,0,1],[17.7,107,0.73,0,0,0,0,0,0,0],[30,67,1.04,10.653,0,0.17,0,0,0,0],[68.34,49,1.04,8.493,0,0.17,0,0,0,0],[92.48,43.61,1.04,8.078,0,0.17,0,0,0,0],[96.03,[18,35],1.04,[4.071,6.774],0,0.17,0,0,0,0],[101,[18,35],1.04,[4.162,6.865],0,0.17,0,0,0,1]]]],"pieces":[["front_leg",2,[[0,0],[17,0],[25.25,18.6],[25.25,30],[24.875,68.34],[23.5275,92.48],[[17.125,21.375],96.03],[[17.125,21.375],101],[[9.625,5.375],101],[[9.625,5.375],96.03],[3.2225,92.48],[1.875,68.34],[-6.75,30],[-0.7,25.5],[0,18.3]]],["back_leg",2,[[0,0],[20,0],[28.25,18.6],[28.25,30],[26.375,68.34],[25.0275,92.48],[[18.625,22.875],96.03],[[18.625,22.875],101],[[8.125,3.875],101],[[8.125,3.875],96.03],[1.7225,92.48],[0.375,68.34],[-6.75,30],[-1.4,25.5],[0,18.3]]],["waistband",1,[[0,0],[74,0],[74,4],[0,4]]]],"cm":{"waist":74,"hip":107,"rise":30,"leg":[18,35],"inseam":71},"focus":["leg",7]},"shorts":{"group":"pants","label":"短裤","en":"Shorts","measure":"inseam","default":12,"sweep":[5,8,12,24],"aliases":["短裤"],"parts":[["leg",6,"short",[[0,76,0.68,0,0,0,0,0,0,0],[4,77,0.68,0,0,0,0,0,0,1],[16.52,102,0.73,0,0,0,0,0,0,0],[28,64,1.04,10.176,0,0.17,0,0,0,0],[[32.7,50.56],64.5,1.04,11.4775,0,0.17,0,0,0,0],[[33,52],64,1.04,11.476,0,0.17,0,0,0,1]]]],"pieces":[["front_leg",2,[[0,0],[17.5,0],[24,17.36],[24,28],[28.125,[32.7,50.56]],[28,[33,52]],[-2.5,[33,52]],[-2.625,[32.7,50.56]],[-6.5,28],[-0.7,23.8],[0,17.08]]],["back_leg",2,[[0,0],[20.5,0],[27,17.36],[27,28],[29.625,[32.7,50.56]],[29.5,[33,52]],[-4,[33,52]],[-4.125,[32.7,50.56]],[-6.5,28],[-1.4,23.8],[0,17.08]]],["waistband",1,[[0,0],[76,0],[76,4],[0,4]]]],"cm":{"waist":76,"hip":102,"rise":28,"leg":64,"inseam":[5,24]},"focus":["leg",5]},"bermuda-shorts":{"group":"pants","label":"百慕大裤","en":"Bermuda shorts","measure":"inseam","default":27,"sweep":[18,22,27,37],"aliases":["bermudas"],"parts":[["leg",6,"crease",[[0,78,0.68,0,0,0,0,0,0,0],[4,79,0.68,0,0,0,0,0,0,1],[18.88,106,0.73,0,0,0,0,0,0,0],[32,69,1.04,10.971,0,0.17,0,0,0,0],[[50,69],63,1.04,11.317,0,0.17,0,0,0,0]]]],"pieces":[["front_leg",2,[[0,0],[18,0],[25,19.84],[25,32],[28.25,[50,69]],[-1.75,[50,69]],[-8,32],[-0.7,27.2],[0,19.52]]],["back_leg",2,[[0,0],[21,0],[28,19.84],[28,32],[29.75,[50,69]],[-3.25,[50,69]],[-8,32],[-1.4,27.2],[0,19.52]]],["waistband",1,[[0,0],[78,0],[78,4],[0,4]]]],"cm":{"waist":78,"hip":106,"rise":32,"leg":63,"inseam":[18,37]},"focus":["leg",4]},"culottes":{"group":"pants","label":"裙裤","en":"Culottes","measure":"leg","default":98,"sweep":[72,85,98,133],"aliases":["裤裙"],"parts":[["leg",6,"wide",[[0,74,0.68,0,0,0,0,0,0,0],[4,75,0.68,0,0,0,0,0,0,1],[18.88,112,0.73,0,0,0,0,0,0,0],[32,78,1.04,12.402,0,0.24,0,0,0,0],[56.3,[75,105.5],1.04,[12.627,17.4765],0,0.5964,0,0,0,0],[77,[72,133],1.04,[12.748,22.447],0,0.9,0,0,0,0]]]],"pieces":[["front_leg",2,[[0,0],[17,0],[26.5,19.84],[26.5,32],[[32,39.625],56.3],[[31.25,46.5],77],[[-3.25,-18.5],77],[[-4,-11.625],56.3],[-11,32],[-0.7,27.2],[0,19.52]]],["back_leg",2,[[0,0],[20,0],[29.5,19.84],[29.5,32],[[33.5,41.125],56.3],[[32.75,48],77],[[-4.75,-20],77],[[-5.5,-13.125],56.3],[-11,32],[-1.4,27.2],[0,19.52]]],["waistband",1,[[0,0],[74,0],[74,4],[0,4]]]],"cm":{"waist":74,"hip":112,"rise":32,"leg":[72,133],"inseam":45},"focus":["leg",5]},"leggings":{"group":"pants","label":"运动紧身裤","en":"Leggings","measure":"inseam","default":66,"sweep":[47,56,66,81],"aliases":["瑜伽裤"],"parts":[["leg",6,"sport",[[0,69,0.68,0,0,0,0,0,0,0],[4,70,0.68,0,0,0,0,0,0,1],[14.75,89,0.73,0,0,0,0,0,0,0],[25,51,1.04,8.109,0,0.17,0,0,0,0],[[50.38,68.74],33,1.04,5.949,0,0.17,0,0,0,0],[[72,106],21,1.04,4.639,0,0.17,0,0,0,0]]]],"pieces":[["front_leg",2,[[0,0],[15.75,0],[20.75,15.5],[20.75,25],[18.625,[50.38,68.74]],[15.625,[72,106]],[6.625,[72,106]],[3.625,[50.38,68.74]],[-3.25,25],[-0.7,21.25],[0,15.25]]],["back_leg",2,[[0,0],[18.75,0],[23.75,15.5],[23.75,25],[20.125,[50.38,68.74]],[17.125,[72,106]],[5.125,[72,106]],[2.125,[50.38,68.74]],[-3.25,25],[-1.4,21.25],[0,15.25]]],["waistband",1,[[0,0],[69,0],[69,4],[0,4]]]],"cm":{"waist":69,"hip":89,"rise":25,"leg":21,"inseam":[47,81]},"focus":["leg",5]},"bike-shorts":{"group":"pants","label":"骑行短裤","en":"Bike shorts","measure":"inseam","default":22,"sweep":[12,17,22,30],"aliases":["cycling-shorts"],"parts":[["leg",6,"sport",[[0,68,0.68,0,0,0,0,0,0,0],[4,69,0.68,0,0,0,0,0,0,1],[14.16,90,0.73,0,0,0,0,0,0,0],[24,52,1.04,8.268,0,0.17,0,0,0,0],[[36,54],39,1.04,7.501,0,0.17,0,0,0,0]]]],"pieces":[["front_leg",2,[[0,0],[15.5,0],[21,14.88],[21,24],[20.25,[36,54]],[2.25,[36,54]],[-3.5,24],[-0.7,20.4],[0,14.64]]],["back_leg",2,[[0,0],[18.5,0],[24,14.88],[24,24],[21.75,[36,54]],[0.75,[36,54]],[-3.5,24],[-1.4,20.4],[0,14.64]]],["waistband",1,[[0,0],[68,0],[68,4],[0,4]]]],"cm":{"waist":68,"hip":90,"rise":24,"leg":39,"inseam":[12,30]},"focus":["leg",4]},"jumpsuit":{"group":"onepiece","label":"长袖连体裤","en":"Jumpsuit","measure":"leg","default":45,"sweep":[31,38,45,65],"aliases":["连体裤"],"parts":[["body",8,"button",[[0,40.81,0.79,0,-0.3,0,0,6,0,0],[3,94.3274,0.39,0,0,0,0,4.68,0,0],[12.096,97.85,0.57,0,0,0,0,0,0,0],[20.16,103,0.68,0,0,0,0,0,0,0],[42,76,0.73,0,0,0.1,0,0,0,0]]],["collar",0,"",[[-5.2,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,59,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"button",[[2,5,0.96,18.57,0,0,0,0,0,0],[5.7132,21.06,0.96,19.5287,0,0.12,-2.0586,0,0,0],[12.2828,34.71,0.96,21.225,0,0.24,-3.88,0,0,0],[20.2805,39,0.96,23.29,0,0.4,-3.32,0,0,0],[46.5587,31.98,0.96,30.075,0,0.32,-1.48,0,0,0],[53.9851,23,0.96,31.9925,0,0,-0.96,0,0,0],[59.1265,23,0.96,33.32,0,0.08,-0.6,0,0,1]]],["leg",6,"crease",[[42,76,0.68,0,0,0,0,0,0,0],[46,77,0.68,0,0,0,0,0,0,1],[58.52,100,0.73,0,0,0,0,0,0,0],[70,61,1.04,9.699,0,0.17,0,0,0,0],[111.04,49,1.04,8.493,0,0.17,0,0,0,0],[146,[31,65],1.04,[6.229,11.635],0,0.17,0,0,0,0]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[19.57,2],[18.57,11.4912],[22.75,18.16],[25.75,20.16],[19,42],[-19,42],[-25.75,20.16],[-22.75,18.16],[-18.57,11.4912],[-19.57,2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[19.57,2],[18.57,11.4912],[22.75,18.16],[25.75,20.16],[19,42],[-19,42],[-25.75,20.16],[-22.75,18.16],[-18.57,11.4912],[-19.57,2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,5.2],[-2,5.2]]],["sleeve",2,[[0,0],[7.41,1.82],[13.65,9.62],[19.5,13],[15.99,46.02],[11.5,53.69],[19.5,59],[-19.5,59],[-11.5,53.69],[-15.99,46.02],[-19.5,13],[-13.65,9.62],[-7.41,1.82]]],["cuff",2,[[0,0],[23,0],[23,4],[0,4]]],["front_leg",2,[[0,0],[17.5,0],[23.5,17.36],[23.5,28],[24,69.04],[[19.5,28],104],[[5.5,-3],104],[1,69.04],[-5.5,28],[-0.7,23.8],[0,17.08]]],["back_leg",2,[[0,0],[20.5,0],[26.5,17.36],[26.5,28],[25.5,69.04],[[21,29.5],104],[[4,-4.5],104],[-0.5,69.04],[-5.5,28],[-1.4,23.8],[0,17.08]]],["waistband",1,[[0,0],[76,0],[76,4],[0,4]]]],"cm":{"chest":103,"waist":76,"length":42,"sleeve":59,"cuff":23,"hip":100,"rise":28,"leg":[31,65],"inseam":76},"focus":["leg",5]},"romper":{"group":"onepiece","label":"连体短裤","en":"Romper","measure":"inseam","default":12,"sweep":[5,8,12,26],"aliases":[],"parts":[["body",8,"",[[0,55.65,0.79,0,-0.3,0,0,0,1.38,0],[3,87.9168,0.39,0,0,0,0,0,0.47,0],[11.3,91.2,0.57,0,0,0,0,0,0.43,0],[12,93.12,0.61,0,0,0,0,0,0.012,0],[19.68,96,0.68,0,0,0,0,0,0,0],[41,76,0.73,0,0,0.1,0,0,0,0]]],["sleeve",8,"",[[2,5,0.96,17.24,0,0,0,0,0,0],[3.2466,26.46,0.96,17.9407,0,0.12,-1.7231,0,0,0],[5.452,43.61,0.96,19.1804,0,0.24,-3.1256,0,0,0],[8.1369,49,0.96,20.6896,0,0.4,-2.6944,0,0,0],[12.7396,55.37,0.96,23.2768,0,0.85,-1.9552,0,0,0],[17.3423,50.96,0.96,25.864,0,0.76,-1.216,0,0,0],[19.0683,34.83,0.96,26.8342,0,0.66,-0.9388,0,0,0],[19.8354,27,0.96,27.2654,0,0.04,-0.8156,0,0,0],[21.1779,27,0.96,28.02,0,0.08,-0.6,0,0,1]]],["leg",6,"short",[[41,76,0.68,0,0,0,0,0,0,0],[45,77,0.68,0,0,0,0,0,0,1],[57.52,102,0.73,0,0,0,0,0,0,0],[69,64,1.04,10.176,0,0.17,0,0,0,0],[[73.7,93.44],64.5,1.04,11.4775,0,0.17,0,0,0,0],[[74,95],64,1.04,11.476,0,0.17,0,0,0,1]]]],"pieces":[["front",1,[[-10.5,12],[10.5,12],[10.5,0],[18.24,2],[17.24,11.2176],[21,17.68],[24,19.68],[19,41],[-19,41],[-24,19.68],[-21,17.68],[-17.24,11.2176],[-18.24,2],[-10.5,0]]],["back",1,[[-10.5,2],[10.5,2],[10.5,0],[18.24,2],[17.24,11.2176],[21,17.68],[24,19.68],[19,41],[-19,41],[-24,19.68],[-21,17.68],[-17.24,11.2176],[-18.24,2],[-10.5,0]]],["sleeve",2,[[0,0],[9.31,1.232],[17.15,6.512],[24.5,8.8],[27.685,12.32],[25.48,17.6],[17.415,19.58],[24.5,22],[-24.5,22],[-17.415,19.58],[-25.48,17.6],[-27.685,12.32],[-24.5,8.8],[-17.15,6.512],[-9.31,1.232]]],["cuff",2,[[0,0],[27,0],[27,4],[0,4]]],["front_leg",2,[[0,0],[17.5,0],[24,17.36],[24,28],[28.125,[32.7,52.44]],[28,[33,54]],[-2.5,[33,54]],[-2.625,[32.7,52.44]],[-6.5,28],[-0.7,23.8],[0,17.08]]],["back_leg",2,[[0,0],[20.5,0],[27,17.36],[27,28],[29.625,[32.7,52.44]],[29.5,[33,54]],[-4,[33,54]],[-4.125,[32.7,52.44]],[-6.5,28],[-1.4,23.8],[0,17.08]]],["waistband",1,[[0,0],[76,0],[76,4],[0,4]]]],"cm":{"chest":96,"waist":76,"length":41,"sleeve":22,"cuff":27,"hip":102,"rise":28,"leg":64,"inseam":[5,26]},"focus":["leg",5]},"wide-jumpsuit":{"group":"onepiece","label":"吊带连体裤","en":"Wide jumpsuit","measure":"leg","default":78,"sweep":[58,68,78,111],"aliases":[],"parts":[["strap",0,"",[[17,3.4,0.31,12.5,7.708,0,0,0,0,0],[6,3.4,0.31,12.5,6,0,0,0,0,0],[1,3.4,0.31,12.5,3.5,0,0,0,0,0],[0,3.4,0.31,12.5,0,0,0,0,0,0],[1,3.4,0.31,12.5,-3.5,0,0,0,0,0],[6,3.4,0.31,12.5,-6,0,0,0,0,0],[17,3.4,0.31,12.5,-7.708,0,0,0,0,0]]],["body",8,"",[[16,82.72,0.62,0,0,0,0,2,0,0],[18,88.36,0.65,0,0,0,0,1,0,0],[19.68,94,0.68,0,0,0,0,0,0,0],[41,76,0.73,0,0,0.1,0,0,0,0]]],["leg",6,"wide",[[41,76,0.68,0,0,0,0,0,0,0],[45,77,0.68,0,0,0,0,0,0,1],[59.29,109,0.73,0,0,0,0,0,0,0],[72,72,1.04,11.448,0,0.24,0,0,0,0],[111.96,[65,91.5],1.04,[11.037,15.2505],0,0.5964,0,0,0,0],[146,[58,111],1.04,[10.522,18.949],0,0.9,0,0,0,0]]]],"pieces":[["front",1,[[-12.5,17],[12.5,17],[12.5,0],[14.4,2],[13.4,11.2176],[20.5,17.68],[23.5,19.68],[19,41],[-19,41],[-23.5,19.68],[-20.5,17.68],[-13.4,11.2176],[-14.4,2],[-12.5,0]]],["back",1,[[-12.5,2],[12.5,2],[12.5,0],[14.4,2],[13.4,11.2176],[20.5,17.68],[23.5,19.68],[19,41],[-19,41],[-23.5,19.68],[-20.5,17.68],[-13.4,11.2176],[-14.4,2],[-12.5,0]]],["front_leg",2,[[0,0],[17.5,0],[25.75,19.22],[25.75,31],[[29.125,35.75],70.96],[[27.375,40.625],105],[[-0.125,-13.375],105],[[-1.875,-8.5],70.96],[-8.75,31],[-0.7,26.35],[0,18.91]]],["back_leg",2,[[0,0],[20.5,0],[28.75,19.22],[28.75,31],[[30.625,37.25],70.96],[[28.875,42.125],105],[[-1.625,-14.875],105],[[-3.375,-10],70.96],[-8.75,31],[-1.4,26.35],[0,18.91]]],["waistband",1,[[0,0],[76,0],[76,4],[0,4]]]],"cm":{"chest":94,"waist":76,"length":41,"hip":109,"rise":31,"leg":[58,111],"inseam":74},"focus":["leg",5]},"coverall":{"group":"onepiece","label":"工装连体服","en":"Coverall","measure":"inseam","default":73,"sweep":[56,64,73,89],"aliases":["boiler-suit"],"parts":[["body",8,"field",[[0,40.81,0.79,0,-0.3,0,0,6,0.08,0],[3,105.317,0.39,0,0,0,0,4.68,0.08,0],[13.2,109.25,0.57,0,0,0,0,0,0.0416,0],[22,115,0.68,0,0,0,0,0,0.0104,0],[46,80,0.73,0,0,0.1,0,0,0,0]]],["collar",0,"",[[-5.2,44,0.8,0,0,0,0,0,0.18,0],[-1,46,0.77,0,0,0,0,3,0.13,1],[3,59,0.72,0,0,0,0,6,0.12,2]]],["sleeve",8,"field",[[2,5,0.96,20.85,0,0,0,0,0,0],[5.8391,24.3,0.96,21.8413,0,0.12,-2.0586,0,0,0],[12.6313,40.05,0.96,23.595,0,0.24,-3.88,0,0,0],[20.9002,45,0.96,25.73,0,0.4,-3.32,0,0,0],[61.063,33,0.96,36.1,0,0.08,-0.6,0,0,0]]],["leg",6,"cargo",[[46,80,0.68,0,0,0,0,0,0,0],[50,81,0.68,0,0,0,0,0,0,1],[64.88,112,0.73,0,0,0,0,0,0,0],[78,72,1.04,11.448,0,0.17,0,0,0,0],[[108.24,126.06],61,1.04,10.401,0,0.17,0,0,0,0],[[134,167],49,1.04,9.091,0,0.17,0,0,0,0]]]],"pieces":[["front",1,[[-5.698,4.38],[0,6],[5.698,4.38],[7.7,0],[21.85,2],[20.85,12.54],[25.75,20],[28.75,22],[20,46],[-20,46],[-28.75,22],[-25.75,20],[-20.85,12.54],[-21.85,2],[-7.7,0]]],["back",1,[[-5.698,1.46],[0,2],[5.698,1.46],[7.7,0],[21.85,2],[20.85,12.54],[25.75,20],[28.75,22],[20,46],[-20,46],[-28.75,22],[-25.75,20],[-20.85,12.54],[-21.85,2],[-7.7,0]]],["collar",1,[[0,0],[42,0],[44,5.2],[-2,5.2]]],["sleeve",2,[[0,0],[8.55,1.82],[15.75,9.62],[22.5,13],[16.5,61],[-16.5,61],[-22.5,13],[-15.75,9.62],[-8.55,1.82]]],["front_leg",2,[[0,0],[18.5,0],[26.5,19.84],[26.5,32],[28.5,[62.24,80.06]],[25.5,[88,121]],[2.5,[88,121]],[-0.5,[62.24,80.06]],[-8,32],[-0.7,27.2],[0,19.52]]],["back_leg",2,[[0,0],[21.5,0],[29.5,19.84],[29.5,32],[30,[62.24,80.06]],[27,[88,121]],[1,[88,121]],[-2,[62.24,80.06]],[-8,32],[-1.4,27.2],[0,19.52]]],["waistband",1,[[0,0],[80,0],[80,4],[0,4]]]],"cm":{"chest":115,"waist":80,"length":46,"sleeve":61,"cuff":33,"hip":112,"rise":32,"leg":49,"inseam":[56,89]},"focus":["leg",5]},"playsuit":{"group":"onepiece","label":"无袖连身裤","en":"Playsuit","measure":"waist","default":78,"sweep":[62,70,78,100],"aliases":[],"parts":[["body",8,"wrap",[[0,45.58,0.79,0,-0.3,0,0,0,1.38,0],[3,89.7484,0.39,0,0,0,0,0,0.33,0],[11.904,93.1,0.57,0,0,0,0,0,0.14,0],[18.24,95.06,0.61,0,0,0,0,0,0,0],[19.2,98,0.68,0,0,0,0,0,0,0],[40,[62,100],0.73,0,0,0.1,0,0,0,0]]],["leg",6,"crease",[[40,[62,100],0.68,0,0,0,0,0,0,0],[44,[63,101],0.68,0,0,0,0,0,0,1],[58.88,106,0.73,0,0,0,0,0,0,0],[72,69,1.04,10.971,0,0.17,0,0,0,0],[99,63,1.04,11.317,0,0.17,0,0,0,0]]]],"pieces":[["front",1,[[0,19],[8.6,0],[18.62,2],[17.62,10.944],[21.5,17.2],[24.5,19.2],[[15.5,25],40],[[-15.5,-25],40],[-24.5,19.2],[-21.5,17.2],[-17.62,10.944],[-18.62,2],[-8.6,0]]],["back",1,[[-6.364,1.46],[0,2],[6.364,1.46],[8.6,0],[18.62,2],[17.62,10.944],[21.5,17.2],[24.5,19.2],[[15.5,25],40],[[-15.5,-25],40],[-24.5,19.2],[-21.5,17.2],[-17.62,10.944],[-18.62,2],[-8.6,0]]],["front_leg",2,[[0,0],[[14,23.5],0],[25,19.84],[25,32],[28.25,59],[-1.75,59],[-8,32],[-0.7,27.2],[0,19.52]]],["back_leg",2,[[0,0],[[17,26.5],0],[28,19.84],[28,32],[29.75,59],[-3.25,59],[-8,32],[-1.4,27.2],[0,19.52]]],["waistband",1,[[0,0],[[62,100],0],[[62,100],4],[0,4]]]],"cm":{"chest":98,"waist":[62,100],"length":40,"hip":106,"rise":32,"leg":63,"inseam":27},"focus":["leg",2]},"unitard":{"group":"onepiece","label":"运动连体衣","en":"Unitard","measure":"chest","default":84,"sweep":[72,78,84,104],"aliases":[],"parts":[["strap",0,"",[[13,10,0.31,11.3,[5.904,8.528],0,0,0,0,0],[6,10,0.31,11.3,6,0,0,0,0,0],[1,10,0.31,11.3,3.5,0,0,0,0,0],[0,10,0.31,11.3,0,0,0,0,0,0],[1,10,0.31,11.3,-3.5,0,0,0,0,0],[6,10,0.31,11.3,-6,0,0,0,0,0],[13,10,0.31,11.3,[-5.904,-8.528],0,0,0,0,0]]],["body",8,"",[[12,[63.36,91.52],0.62,0,0,0,0,2,0,0],[14,[67.68,97.76],0.65,0,0,0,0,1,0,0],[18.72,[72,104],0.68,0,0,0,0,0,0,0],[39,69,0.73,0,0,0.1,0,0,0,0]]],["leg",6,"sport",[[39,69,0.68,0,0,0,0,0,0,0],[43,70,0.68,0,0,0,0,0,0,1],[53.75,89,0.73,0,0,0,0,0,0,0],[64,51,1.04,8.109,0,0.17,0,0,0,0],[99.64,33,1.04,5.949,0,0.17,0,0,0,0],[130,21,1.04,4.639,0,0.17,0,0,0,0]]]],"pieces":[["front",1,[[-9.2,14],[9.2,14],[9.2,0],[14.7,2],[13.7,10.6704],[[15,23],16.72],[[18,26],18.72],[17.25,39],[-17.25,39],[[-18,-26],18.72],[[-15,-23],16.72],[-13.7,10.6704],[-14.7,2],[-9.2,0]]],["back",1,[[-9.2,2],[9.2,2],[9.2,0],[14.7,2],[13.7,10.6704],[[15,23],16.72],[[18,26],18.72],[17.25,39],[-17.25,39],[[-18,-26],18.72],[[-15,-23],16.72],[-13.7,10.6704],[-14.7,2],[-9.2,0]]],["front_leg",2,[[0,0],[15.75,0],[20.75,15.5],[20.75,25],[18.625,60.64],[15.625,91],[6.625,91],[3.625,60.64],[-3.25,25],[-0.7,21.25],[0,15.25]]],["back_leg",2,[[0,0],[18.75,0],[23.75,15.5],[23.75,25],[20.125,60.64],[17.125,91],[5.125,91],[2.125,60.64],[-3.25,25],[-1.4,21.25],[0,15.25]]],["waistband",1,[[0,0],[69,0],[69,4],[0,4]]]],"cm":{"chest":[72,104],"waist":69,"length":39,"hip":89,"rise":25,"leg":21,"inseam":66},"focus":["body",2]}}}
+;
+/* Shared graded controls, in centimetres. Keep in step with wardrobe.py. */
+(function loadWardrobe() {
+  'use strict';
+  const node = typeof module !== 'undefined' && module.exports;
+  const data = node ? require('./wardrobe.json') : window.__GARMENT_BLOCKS__;
+  const { styles, measures, groups } = data;
+  const aliases = new Map();
+  const normalize = key => key.toLowerCase().replace(/[_ ]/g, '-');
+  const presets = {};
+  const color = {
+    tops: '#98bcb8', shirts: '#afbfe0', knits: '#cc9b7d', outerwear: '#ad9c7b',
+    skirts: '#84a1bc', dresses: '#c78a7d', pants: '#728fad', onepiece: '#769e97',
+  };
+  const regions = { sleeve: '袖片', body: '衣身', leg: '裤腿', skirt: '裙片', seat: '上裆' };
+  for (const [id, s] of Object.entries(styles)) {
+    for (const key of [id, s.label, s.en, ...s.aliases]) aliases.set(normalize(key), id);
+    presets[id] = {
+      id, group: s.group, label: s.label, paramLabel: measures[s.measure][0], unit: 'cm',
+      min: s.sweep[0], max: s.sweep[3], step: .5, defaultVal: s.default, sweepVals: s.sweep,
+      cam: [-.22, .105], escalate: false, scope: 'garment',
+    };
+  }
+
+  function gradeFor(s, value) {
+    if (!(value >= s.sweep[0] && value <= s.sweep[3])) throw new RangeError('尺寸超出范围');
+    const t = (value - s.sweep[0]) / (s.sweep[3] - s.sweep[0]);
+    return x => Array.isArray(x) ? x[0] + (x[1] - x[0]) * t : x;
+  }
+
+  function block(id, value) {
+    const s = styles[id], grade = gradeFor(s, value);
+    const pieces = s.pieces.map(([name, cut, points]) => ({
+      name, cut, points_cm: points.map(([x, y]) => [+grade(x).toFixed(4), +(-grade(y)).toFixed(4)]),
+    }));
+    const cm = Object.fromEntries(Object.entries(s.cm).map(([k, v]) => [k, +grade(v).toFixed(3)]));
+    return { slug: id, unit: 'cm', scope: 'illustrative_net_blocks', seam_allowance: false,
+      fit_verified: false, measurements_cm: cm, pieces };
+  }
+
+  function evaluate(id, value, stretch, dense, out) {
+    const s = styles[id], { measurements_cm } = block(id, value);
+    const [label, , divisor] = measures[s.measure];
+    const warn = ['leggings', 'unitard', 'bike-shorts'].includes(id) && ['low_stretch', 'non_stretch'].includes(stretch);
+    return out(warn ? 'WARN_EXTREME' : 'VALID', warn ? '需核弹力' : (dense ? regions[s.focus[0]] + '局部' : '示意'),
+      warn ? 'is-warn' : 'is-block', label + ' ' + value + ' cm',
+      { scope: 'garment', measurement: s.measure, measurements_cm, focus: s.focus[0],
+        baseline_cm: s.default, grade_cm: +((value-s.default)/divisor).toFixed(3), fit_verified: false });
+  }
+
+  function blueprint(id, value) {
+    let offset = 0, height = 0;
+    const shapes = block(id, value).pieces.map(pc => {
+      let pts = pc.points_cm;
+      const span = k => Math.max(...pts.map(p => p[k])) - Math.min(...pts.map(p => p[k]));
+      if (span(0) > 3 * span(1)) pts = pts.map(([x, y]) => [-y, x]);
+      const width = span(0), h = span(1);
+      const left = Math.min(...pts.map(p => p[0])), top = Math.max(...pts.map(p => p[1]));
+      const poly = pts.map(([x, y]) => [x-left+offset, top-y].join(',')).join(' ');
+      const cx = offset+width/2;
+      offset += width+6;
+      height = Math.max(height, h);
+      return '<polygon points="' + poly + '" stroke="#36567e" fill="#dce5f2" vector-effect="non-scaling-stroke"/>' +
+        '<path d="M' + cx + ' ' + h*.3 + ' V' + h*.87 + '" stroke="#748397" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>';
+    });
+    return '<svg class="lpc-pip-svg" viewBox="-3 -3 ' + offset + ' ' + (height+6) + '">' + shapes.join('') + '</svg>';
+  }
+
+  const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+  function section(row, n, waves, stiffness, side, part) {
+    const [y, girth, aspect, x, z, ripple, tilt, drop, gap] = row;
+    if (part==='leg' && x===0) {
+      const r = girth/(Math.PI*(3*(1+aspect)-Math.sqrt((3+aspect)*(1+3*aspect))));
+      return Array.from({length:n+1}, (_,i) => {
+        const u=i/n;
+        if (u>=.625 && u<=.875) return [0,-y,(u-.75)*8*r*aspect];
+        const theta = u<.625 ? (u+.175)*Math.PI/.8 : (u-.875)*Math.PI*1.75;
+        return [side*r*Math.sin(theta),-y,r*aspect*Math.cos(theta)];
+      });
+    }
+    const ring = [], tau = 2*Math.PI;
+    let arc = 0;
+    for (let i=0; i<=n; i++) {
+      const t = gap+(tau-2*gap)*i/n;
+      const co = Math.cos(t), si = -Math.sin(t);
+      const r = 1+ripple*(.8+.2*stiffness)*tau/girth*Math.cos(t*waves);
+      ring.push([si*r, co*aspect*r, tilt*si+drop*Math.max(0, co)**3]);
+      if (i) arc += Math.hypot(ring[i][0]-ring[i-1][0], ring[i][1]-ring[i-1][1]);
+    }
+    const scale = girth*(1-gap/Math.PI)/arc;
+    return ring.map(([rx,rz,dy]) => [(x+(part==='leg'?-scale:scale)*rx)*side, -y-dy, z+scale*rz]);
+  }
+
+  function detail(part, trim, u, v, band) {
+    const f = Math.min(u, 1-u);
+    if (part === 'body') {
+      if (['zip','field','button','denim','double','tailored','quilt','belt'].includes(trim) && f<.019) return 3;
+      if (['belt','wrap'].includes(trim) && .34<v && v<.4) return 2;
+      if (['field','denim','tailored'].includes(trim) && .058<f && f<.161 &&
+          (trim==='denim' ? .32 : .62)<v && v<(trim==='denim' ? .49 : .78)) return 2;
+      if (trim==='pouch' && .55<v && v<.83 && f<.123+.14*(v-.55)) return 2;
+      if (['double','belt'].includes(trim) && .055<f && f<.087 && v<.68 && v*9%1<.31) return 3;
+      if (['wrap','qipao'].includes(trim) && Math.abs(u-(.98-.19*v))<.015) return 3;
+      if (trim==='yoke' && .25<v && v<.31) return 1;
+      if (trim==='polo' && f<.024 && v<.36) return 3;
+    }
+    if (part==='leg' && trim==='cargo' && .12<u && u<.26 && .36<v && v<.55) return 2;
+    if (part==='leg' && trim==='sport' && .22<u && u<.27) return 3;
+    if (part==='skirt' && trim==='wrap' && Math.abs(u-(.96-.11*v))<.018) return 3;
+    return band;
+  }
+
+  // This grid comes from the actual graded garment surface, never a scale-normalized proxy.
+  function probe(mesh, start, first, nu, nv, end, part) {
+    const p = (y,x) => mesh.vertices[start+y*(nu+1)+x];
+    const steps = len => Math.max(1, Math.ceil(len/.49));
+    const left = 1, cols = [], rows = [], removed = new Set();
+    let top = Math.max(0,end-5);
+    for (let i=left; i<nu/4; i++) {
+      let len = 0;
+      for (let j=top; j<=end; j++) len = Math.max(len, dist(p(j,i),p(j,i+1)));
+      const count = steps(len);
+      if (cols.length+count>64) break;
+      for (let k=0; k<count; k++) cols.push([i, k/count]);
+    }
+    const right = cols[cols.length-1][0]+1;
+    for (let j=end-1; j>=top; j--) {
+      let len = 0;
+      for (let i=left; i<=right; i++) len = Math.max(len, dist(p(j,i),p(j+1,i)));
+      const count = steps(len);
+      if (rows.length+count>64) break;
+      for (let k=count-1; k>=0; k--) rows.unshift([j,k/count]);
+    }
+    top = rows[0][0];
+    for (let j=top; j<end; j++) for (let i=left; i<right; i++) removed.add(first+j*nu+i);
+    const w = cols.length, h = rows.length, vertices = [], quads = [];
+    cols.push([right-1,1]); rows.push([end-1,1]);
+    rows.forEach(([j,fy],v) => cols.forEach(([i,fx],u) => {
+      const a=p(j,i), b=p(j,i+1), c=p(j+1,i), d=p(j+1,i+1);
+      const pos = [0,1,2].map(k => (a[k]*(1-fx)+b[k]*fx)*(1-fy)+(c[k]*(1-fx)+d[k]*fx)*fy);
+      vertices.push([...pos,u/w,v/h]);
+      if (u<w && v<h) {
+        const q = v*(w+1)+u;
+        quads.push([q,q+1,q+w+2,q+w+1,u/w,v/h,4]);
+      }
+    }));
+    const lengths = edges(vertices,w+1);
+    if (!(Math.min(...lengths)>1e-6)) throw Error('局部网格有重叠点');
+    const dtMs = Math.sqrt(Math.min(...lengths)/.49);
+    return { part, nu:w, nv:h, vertices, quads, stretch:mesh.stretch, removed, freeEnd:end===nv,
+      dtMs, rest:lengths };
+  }
+
+  function edges(vertices,row) {
+    const lengths = [];
+    vertices.forEach((pt,i) => {
+      if ((i+1)%row) lengths.push(dist(pt,vertices[i+1]));
+      if (i+row<vertices.length) lengths.push(dist(pt,vertices[i+row]));
+    });
+    return lengths;
+  }
+
+  function build(id, value, stretch, dense) {
+    const s = styles[id], grade = gradeFor(s,value);
+    const vertices = [], quads = [], panels = [];
+    const mesh = { vertices, quads, panels, scope:'garment', color:color[s.group], stretch,
+      precisionMode: dense ? 'gpu-5mm' : 'quick' };
+    for (const [part,waves,trim,control] of s.parts) {
+      const rows = control.map(row => row.map(grade));
+      const nu = Math.max(['body','skirt','seat'].includes(part) ? 48 : 32,waves*4);
+      for (const side of (part==='leg'||part==='sleeve'||part==='strap' ? [1,-1] : [1])) {
+        const start = vertices.length, first = quads.length, lines = [];
+        let prev, end;
+        rows.forEach((row,idx) => {
+          const sec = section(row,nu,waves,stretch.stiff,side,part);
+          if (!prev) lines.push([sec,0]);
+          else {
+            const len = Math.max(...sec.map((pt,i) => dist(prev[i],pt)));
+            const count = Math.max(1,Math.ceil(len/4));
+            for (let j=1; j<=count; j++) {
+              lines.push([sec.map((pt,i) => pt.map((x,k) => prev[i][k]+(x-prev[i][k])*j/count)),row[9]]);
+            }
+          }
+          if (part===s.focus[0] && idx===s.focus[1]) end=lines.length-1;
+          prev = sec;
+        });
+        const nv = lines.length-1;
+        panels.push({part,side,first:start,nu,nv});
+        lines.forEach(([line,band],j) => {
+          line.forEach((pt,i) => vertices.push([...pt,i/nu,j/nv]));
+          if (j===0) return;
+          for (let i=0; i<nu; i++) {
+            const a = start+(j-1)*(nu+1)+i, u=(i+.5)/nu, v=(j-.5)/nv;
+            quads.push([a,a+1,a+nu+2,a+nu+1,u,v,detail(part,trim,u,v,band)]);
+          }
+        });
+        if (dense && end && side===1) mesh.probe=probe(mesh,start,first,nu,nv,end,part);
+      }
+    }
+    return mesh;
+  }
+
+  function insert(mesh, result) {
+    if (!result) return null;
+    const patch=result.mesh, offset=mesh.vertices.length;
+    const lengths=edges(patch.vertices,patch.nu+1);
+    const maxStrainPct=100*Math.max(...lengths.map((d,i)=>Math.abs(d/patch.rest[i]-1)));
+    if (!Number.isFinite(maxStrainPct)) return null;
+    const quads=mesh.quads.filter((q,i) => !patch.removed.has(i));
+    for (const [a,b,c,d,u,v,flag] of patch.quads) quads.push([a+offset,b+offset,c+offset,d+offset,u,v,flag]);
+    return { mesh: {...mesh, vertices:mesh.vertices.concat(patch.vertices), quads, probe:patch},
+      telemetry: {...result.telemetry, scope:'local_patch', part:patch.part, contextVertexCount:offset,
+        maxStrainPct:+maxStrainPct.toFixed(2), timeStepMs:+patch.dtMs.toFixed(4),
+        maxRestEdgeMm:+(10*Math.max(...patch.rest)).toFixed(3)} };
+  }
+
+  // A single depth buffer covers body, paired limbs, trims and the solved patch.
+  // Smooth the lighting, never the graded geometry or the simulation output.
+  function paint(ctx, points, mesh, fabric, dpr) {
+    const {width:w, height:h} = ctx.canvas;
+    const image = ctx.getImageData(0,0,w,h), pixels = image.data;
+    const depth = new Float32Array(w*h).fill(-Infinity);
+    const normals = new Float32Array(points.length*3);
+    for (const [i,j,k,l] of mesh.quads) {
+      const a=points[i], b=points[j], c=points[k], d=points[l];
+      const ux=c[3]-a[3], uy=c[4]-a[4], uz=c[5]-a[5];
+      const vx=d[3]-b[3], vy=d[4]-b[4], vz=d[5]-b[5];
+      const x=uy*vz-uz*vy, y=uz*vx-ux*vz, z=ux*vy-uy*vx;
+      const len=Math.hypot(x,y,z)||1;
+      for (const v of [i,j,k,l]) {
+        normals[3*v]+=x/len; normals[3*v+1]+=y/len; normals[3*v+2]+=z/len;
+      }
+    }
+    // At a closed centre seam two UV vertices describe the same position.
+    // Average only their normals, keeping open collars and slits as cut edges.
+    for (const {first,nu,nv} of mesh.panels) {
+      for (let row=0; row<=nv; row++) {
+        const a=first+row*(nu+1), b=a+nu;
+        if (dist(mesh.vertices[a],mesh.vertices[b])>1e-5) continue;
+        for (let k=0;k<3;k++) {
+          const avg=(normals[3*a+k]+normals[3*b+k])*.5;
+          normals[3*a+k]=normals[3*b+k]=avg;
+        }
+      }
+    }
+    const light = new Float32Array(points.length);
+    for (let i=0;i<points.length;i++) {
+      const x=normals[3*i], y=normals[3*i+1], z=normals[3*i+2];
+      const len=(Math.hypot(x,y,z)||1)*(z<0?-1:1);
+      light[i] = .53 + .55*Math.max(0,(-.52*x+.52*y+.67*z)/len)
+        + .13*Math.max(0,(.73*x-.24*y+.49*z)/len) + .09*(1-z/len)**3;
+      points[i][0]*=dpr; points[i][1]*=dpr;
+    }
+    const dyes = [1,.8,.91,.56].map(scale=>fabric.map(x=>x*scale));
+    dyes.push([68,178,201]);
+    function triangle(i,j,k,dye) {
+      const a=points[i], b=points[j], c=points[k];
+      const bx=b[0]-a[0], by=b[1]-a[1], cx=c[0]-a[0], cy=c[1]-a[1];
+      const det=bx*cy-by*cx;
+      if (Math.abs(det)<1e-6) return;
+      const x0=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0])));
+      const x1=Math.min(w-1,Math.floor(Math.max(a[0],b[0],c[0])));
+      const y0=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1])));
+      const y1=Math.min(h-1,Math.floor(Math.max(a[1],b[1],c[1])));
+      for (let y=y0;y<=y1;y++) {
+        for (let x=x0;x<=x1;x++) {
+          const u=((x-a[0])*cy-(y-a[1])*cx)/det;
+          const v=((y-a[1])*bx-(x-a[0])*by)/det;
+          const t=1-u-v;
+          if (u<-.0001 || v<-.0001 || t<-.0001) continue;
+          const idx=y*w+x;
+          const z=t*a[2]+u*b[2]+v*c[2];
+          if (z<=depth[idx]) continue;
+          depth[idx]=z;
+          const shade=t*light[i]+u*light[j]+v*light[k];
+          const px=idx*4;
+          pixels[px]=shade*dye[0]; pixels[px+1]=shade*dye[1]; pixels[px+2]=shade*dye[2];
+          pixels[px+3]=255;
+        }
+      }
+    }
+    for (const [a,b,c,d,,,flag] of mesh.quads) {
+      triangle(a,b,c,dyes[flag]); triangle(a,c,d,dyes[flag]);
+    }
+    ctx.putImageData(image,0,0);
+  }
+
+  const api = { paint, groups, styles, presets, resolve: key => aliases.get(normalize(key)),
+    evaluate, block, blueprint, build, insert };
+  if (node) module.exports = api;
+  else window.__WARDROBE__ = api;
+})();
+
 (function initLite3DPatternChecker() {
   'use strict';
 
@@ -682,6 +1052,9 @@
     'evening-qipao': { id: 'evening-qipao', group: 'book_v34', label: '旗袍开衩', paramLabel: '衩高', unit: 'cm', min: 15, max: 45, step: 2, defaultVal: 28, sweepVals: [16, 26, 34, 44], cam: [-0.95, 0.16], escalate: false },
   };
 
+  const wardrobe = typeof module !== 'undefined' && module.exports ? require('./wardrobe.js') : window.__WARDROBE__;
+  Object.assign(STRUCTURES, wardrobe.presets);
+  GROUPS.unshift(...Object.entries(wardrobe.groups).map(([id,[label]]) => ({ id, label })));
   const STRUCT_ORDER = Object.keys(STRUCTURES);
 
   const STRETCHES = [
@@ -693,6 +1066,7 @@
 
   const CAMERAS = {
     front: { yaw: 0.30, pitch: 0.22, label: '正' },
+    back: { yaw: Math.PI, pitch: .10, label: '背' },
     side: { yaw: 1.38, pitch: 0.18, label: '侧' },
     top: { yaw: 0.35, pitch: 0.96, label: '顶' },
   };
@@ -710,6 +1084,7 @@
     @group(0) @binding(3) var<storage, read> rest_v: array<f32>;
     @group(0) @binding(4) var<storage, read> pinned: array<u32>;
     @group(0) @binding(5) var<uniform> u: Uniforms;
+    @group(0) @binding(6) var<storage, read_write> next_pos: array<vec4<f32>>;
 
     @compute @workgroup_size(64)
     fn xpbd_predict(@builtin(global_invocation_id) id: vec3<u32>) {
@@ -767,7 +1142,8 @@
       let gid = id.x;
       let row = u.nu + 1u;
       let count = row * (u.nv + 1u);
-      if (gid >= count || pinned[gid] != 0u) { return; }
+      if (gid >= count) { return; }
+      if (pinned[gid] != 0u) { next_pos[gid] = pos[gid]; return; }
       let iv = gid / row;
       let iu = gid % row;
       let vf = f32(iv) / f32(u.nv);
@@ -806,7 +1182,7 @@
         let other = pos[iv * row + select(0u, u.nu, iu == 0u)].xyz;
         p = 0.5 * (p + other);
       }
-      pos[gid] = vec4<f32>(p, 1.0);
+      next_pos[gid] = vec4<f32>(p, 1.0);
     }
   `;
 
@@ -939,7 +1315,12 @@
     }
   }
 
+  function patchBoundary(mesh, x, y) {
+    return mesh.freeEnd !== undefined && (x === 0 || x === mesh.nu || (y === mesh.nv && !mesh.freeEnd));
+  }
+
   function simulateMeshWithWasm(mesh, slug, val) {
+    if (mesh.probe) return wardrobe.insert(mesh, simulateMeshWithWasm(mesh.probe, slug, val));
     if (!runtime.wasmReady || !runtime.wasmExports) return null;
     const ex = runtime.wasmExports;
     const count = mesh.vertices.length;
@@ -953,11 +1334,11 @@
       posView[i * 3 + 1] = mesh.vertices[i][1];
       posView[i * 3 + 2] = mesh.vertices[i][2];
       const iv = Math.floor(i / row);
-      pinView[i] = (iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
+      pinView[i] = (patchBoundary(mesh, i % row, iv) || iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
     }
-    const wrapU = (OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
+    const wrapU = (mesh.freeEnd !== undefined || OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
     const elasticRatio = (slug === 'elastic-cuff' || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op === 'elastic')) ? Math.max(1.3, val) : 0.0;
-    const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
+    const gravity = mesh.dtMs ? 981e-6 * mesh.dtMs**2 / (.55*90/36) : 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     const n = ex.simulate_xpbd_5mm(mesh.nu, mesh.nv, wrapU, 36, gravity, mesh.stretch.stiff, elasticRatio, 0.72);
     const solveMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
@@ -992,6 +1373,7 @@
   }
 
   async function simulateMeshWithWebGPU(mesh, slug, val) {
+    if (mesh.probe) return wardrobe.insert(mesh, await simulateMeshWithWebGPU(mesh.probe, slug, val));
     if (!runtime.webgpuReady || !runtime.webgpuDevice) return null;
     const dev = runtime.webgpuDevice;
     const count = mesh.vertices.length;
@@ -1006,7 +1388,7 @@
         const i = iv * row + iu;
         const v = mesh.vertices[i];
         posArr[i * 4] = v[0]; posArr[i * 4 + 1] = v[1]; posArr[i * 4 + 2] = v[2]; posArr[i * 4 + 3] = 1;
-        pinArr[i] = (iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
+        pinArr[i] = (patchBoundary(mesh, iu, iv) || iv === 0 || (slug === 'dart-transfer' && iv <= 1)) ? 1 : 0;
         if (iu < mesh.nu) {
           const nb = mesh.vertices[i + 1];
           const d = Math.hypot(nb[0] - v[0], nb[1] - v[1], nb[2] - v[2]);
@@ -1029,6 +1411,7 @@
     const S_RW = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
     const bufPos = mkBuf(posArr, S_RW);
     const bufPrev = mkBuf(posArr, S_RW);
+    const bufNext = mkBuf(posArr, S_RW);
     const bufRU = mkBuf(restU, GPUBufferUsage.STORAGE);
     const bufRV = mkBuf(restV, GPUBufferUsage.STORAGE);
     const bufPin = mkBuf(pinArr, GPUBufferUsage.STORAGE);
@@ -1040,27 +1423,28 @@
       entries: [
         { binding: 0, resource: { buffer: bufPos } },
         { binding: 1, resource: { buffer: bufPrev } },
-        { binding: 2, resource: { buffer: bufRU } },
-        { binding: 3, resource: { buffer: bufRV } },
         { binding: 4, resource: { buffer: bufPin } },
         { binding: 5, resource: { buffer: bufUni } },
       ],
     });
-    const bgRelax = dev.createBindGroup({
+    // Read neighbours from an immutable input for each Jacobi pass.
+    const relaxGroup = (source, dest) => dev.createBindGroup({
       layout: runtime.webgpuRelaxPipe.getBindGroupLayout(0),
       entries: [
-        { binding: 0, resource: { buffer: bufPos } },
-        { binding: 1, resource: { buffer: bufPrev } },
+        { binding: 0, resource: { buffer: source } },
         { binding: 2, resource: { buffer: bufRU } },
         { binding: 3, resource: { buffer: bufRV } },
         { binding: 4, resource: { buffer: bufPin } },
         { binding: 5, resource: { buffer: bufUni } },
+        { binding: 6, resource: { buffer: dest } },
       ],
     });
 
-    const wrapU = (OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
+    const bgRelax = relaxGroup(bufPos,bufNext);
+    const bgReverse = relaxGroup(bufNext,bufPos);
+    const wrapU = (mesh.freeEnd !== undefined || OPEN_U_SLUGS.has(slug) || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op !== 'tube' && CUSTOM_PIECES[slug].op !== 'elastic')) ? 0 : 1;
     const elasticRatio = (slug === 'elastic-cuff' || (CUSTOM_PIECES[slug] && CUSTOM_PIECES[slug].op === 'elastic')) ? Math.max(1.3, val) : 0.0;
-    const gravity = 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
+    const gravity = mesh.dtMs ? 981e-6 * mesh.dtMs**2 : 0.012 + (mesh.stretch.dropPct / 100) * 0.065;
     const substeps = 36;
     const wg = Math.ceil(count / 64);
     const uBuf = new ArrayBuffer(48);
@@ -1081,6 +1465,7 @@
       pass.setPipeline(runtime.webgpuRelaxPipe);
       pass.setBindGroup(0, bgRelax);
       pass.dispatchWorkgroups(wg);
+      pass.setBindGroup(0, bgReverse);
       pass.dispatchWorkgroups(wg);
       pass.end();
       dev.queue.submit([enc.finish()]);
@@ -1094,7 +1479,7 @@
     readBuf.unmap();
     const solveMs = performance.now() - t0;
 
-    bufPos.destroy(); bufPrev.destroy(); bufRU.destroy(); bufRV.destroy(); bufPin.destroy(); bufUni.destroy(); readBuf.destroy();
+    bufPos.destroy(); bufNext.destroy(); bufPrev.destroy(); bufRU.destroy(); bufRV.destroy(); bufPin.destroy(); bufUni.destroy(); readBuf.destroy();
 
     const newVerts = new Array(count);
     const strain = new Float32Array(count);
@@ -1136,7 +1521,7 @@
     return Math.abs(s) * 0.5;
   }
 
-  function normalizeImportedPiece(name, ptsRaw, fmt) {
+  function normalizeImportedPiece(name, ptsRaw, fmt, unit) {
     const clean = [];
     for (let i = 0; i < ptsRaw.length; i += 1) {
       const p = ptsRaw[i];
@@ -1153,7 +1538,7 @@
     }
     let w = maxX - minX; let h = maxY - minY;
     if (w < 0.5 || h < 0.5) return null;
-    const scale = Math.max(w, h) > 140 ? 0.1 : 1.0;
+    const scale = unit !== 'cm' && Math.max(w, h) > 140 ? 0.1 : 1.0;
     w *= scale; h *= scale;
     const ptsCm = clean.map((p) => [(p[0] - minX) * scale, (p[1] - minY) * scale]);
     const low = String(name || '').toLowerCase();
@@ -1460,7 +1845,7 @@
     if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
       const data = JSON.parse(trimmed);
       if (Array.isArray(data)) { const pc = normalizeImportedPiece(file.name.replace(/\.[^.]+$/, ''), data, '坐标'); return pc ? [pc] : []; }
-      if (data.pieces) return data.pieces.map((p, idx) => normalizeImportedPiece(p.name || `裁片_${idx + 1}`, p.points_cm || p.points || [], '坐标')).filter(Boolean);
+      if (data.pieces) return data.pieces.map((p, idx) => normalizeImportedPiece(p.name || `裁片_${idx + 1}`, p.points_cm || p.points || [], '坐标', data.unit)).filter(Boolean);
       const pc = normalizeImportedPiece(data.name || '裁片', data.points_cm || data.points || [], '坐标');
       return pc ? [pc] : [];
     }
@@ -1478,7 +1863,7 @@
     const rawStr = String(raw).trim();
     if (CUSTOM_PIECES[rawStr]) return rawStr;
     const k = rawStr.toLowerCase().replace(/_/g, '-');
-    return STRUCTURES[k] ? k : 'flare-sleeve';
+    return Object.hasOwn(STRUCTURES, k) ? k : wardrobe.resolve(k) || 'flare-sleeve';
   }
 
   function getStretch(id) {
@@ -1531,6 +1916,7 @@
       ...(extra || {}),
     });
 
+    if (wardrobe.styles[id]) return wardrobe.evaluate(id, val, stretchId, is5mm, out);
     if (CUSTOM_PIECES[id]) {
       const cp = CUSTOM_PIECES[id];
       const dropCm = +((cp.hCm * st.dropPct) / 100).toFixed(1);
@@ -1680,6 +2066,7 @@
     const id = normalizeSlug(rawId);
     const st = getStretch(stretchId);
     const hi = precisionMode === 'gpu-5mm';
+    if (wardrobe.styles[id]) return wardrobe.build(id, val, st, hi);
     const vertices = [];
     const quads = [];
     let nu = hi ? 84 : 44;
@@ -2171,7 +2558,7 @@
 
     const frontBase = hexToRgb(opts && opts.rejected ? '#E7DADA' : mesh.stretch.fill);
     const backBase = hexToRgb(opts && opts.rejected ? '#CCB8B8' : mesh.stretch.back);
-    const fillFrac = opts && opts.compact ? 0.64 : 0.72;
+    const fillFrac = opts?.compact ? .64 : .72;
     const npix = ex.render_rgba_zbuf(
       w, h, mesh.nu, mesh.nv,
       Math.cos(cam.yaw), Math.sin(cam.yaw), Math.cos(cam.pitch), Math.sin(cam.pitch),
@@ -2195,18 +2582,19 @@
 
   function renderMeshToCanvas(canvas, mesh, cam, opts) {
     /* Use compiled WASM Z-buffer rasterizer (~0.57ms, ~79x faster) for dense 5mm meshes when WebGPU is absent */
-    if (mesh.precisionMode === 'gpu-5mm' && !(opts && opts.structure === 'elastic-cuff' && !mesh.strain)) {
+    const garment = mesh.scope === 'garment';
+    if (!garment && mesh.precisionMode === 'gpu-5mm' && !(opts && opts.structure === 'elastic-cuff' && !mesh.strain)) {
       if (renderMeshWithWasmZBuf(canvas, mesh, cam, opts)) return;
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(Math.max(window.devicePixelRatio || 1, garment ? 1.4 : 1), 2);
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(120, Math.round(rect.width));
-    const h = Math.max(120, Math.round(rect.height));
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
     }
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
@@ -2231,17 +2619,17 @@
     const midX = (minX + maxX) * 0.5;
     const midY = (minY + maxY) * 0.5;
     const zoom = cam.zoom || 1.0;
-    const fillFrac = opts && opts.compact ? 0.64 : 0.72;
-    const scale = Math.min((w * fillFrac) / spanX, (h * fillFrac) / spanY) * zoom;
+    const fillFrac = garment ? (opts?.compact ? .69 : w < 560 ? .68 : .75) : (opts?.compact ? .64 : .72);
+    const scale = Math.min((w * (garment ? (opts?.gallery ? .76 : .86) : fillFrac)) / (opts?.spanX || spanX), (h * fillFrac) / (opts?.spanY || spanY)) * zoom;
     const cx = w * 0.5;
-    const cy = h * 0.49;
+    const cy = h * (garment && !opts?.compact && w < 550 ? .46 : .49);
     const fov = 96;
 
     const proj = new Array(rot.length);
     let maxSy = 0;
     for (let i = 0; i < rot.length; i += 1) {
       const [rx, ry, rz] = rot[i];
-      const persp = fov / Math.max(24, fov - rz);
+      const persp = garment ? 1 : fov / Math.max(24, fov - rz);
       const sx = cx + (rx - midX) * scale * persp;
       const sy = cy - (ry - midY) * scale * persp;
       proj[i] = [sx, sy, rz, rx, ry, rz];
@@ -2259,6 +2647,10 @@
     ctx.ellipse(cx, shadowY, shadowRx, shadowRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    if (garment) {
+      wardrobe.paint(ctx, proj, mesh, hexToRgb(mesh.color), dpr);
+      return;
+    }
     const frontBase = hexToRgb(opts && opts.rejected ? '#E7DADA' : mesh.stretch.fill);
     const backBase = hexToRgb(opts && opts.rejected ? '#CCB8B8' : mesh.stretch.back);
     const keyL = [-0.46, 0.66, 0.59];
@@ -2318,6 +2710,7 @@
   function build2DPipSvg(rawId, val, stretchId) {
     const id = normalizeSlug(rawId);
     const st = getStretch(stretchId);
+    if (wardrobe.styles[id]) return wardrobe.blueprint(id, val);
     if (CUSTOM_PIECES[id]) {
       const cp = CUSTOM_PIECES[id];
       const s2 = Math.min(132 / cp.wCm, 84 / cp.hCm);
@@ -2383,6 +2776,21 @@
 
   function buildReceipt(state) {
     const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
+    if (wardrobe.styles[state.structure]) {
+      const met = state.telemetry;
+      if (!met || !state.simCacheKey || state.viewMode !== 'single') throw new Error('请先选定单款');
+      return {
+        contract: 'lite_pattern_check.v2', ...wardrobe.block(state.structure, state.value),
+        structure: state.structure, value: ev.value, measurement: ev.measurement,
+        baseline_cm: ev.baseline_cm, grade_cm: ev.grade_cm,
+        stretch_tier: state.stretch, verdict: ev.verdict, precision_mode: state.precisionMode,
+        active_backend: met.activeBackend, particle_distance_mm: met.particleDistanceMm,
+        vertex_count: met.vertexCount, physics_scope: met.scope, part: met.part || null,
+        max_strain_pct: met.maxRestEdgeMm ? met.maxStrainPct : null,
+        time_step_ms: met.timeStepMs ?? null, max_rest_edge_mm: met.maxRestEdgeMm ?? null,
+        created_at: new Date().toISOString(),
+      };
+    }
     return {
       contract: 'lite_pattern_check.v2',
       precision_mode: state.precisionMode,
@@ -2414,7 +2822,7 @@
       value: s0.defaultVal,
       stretch: 'non_stretch',
       precisionMode: cfg.initialPrecision === 'gpu-5mm' ? 'gpu-5mm' : 'quick',
-      viewMode: cfg.initialView === 'sweep' ? 'sweep' : 'single',
+      viewMode: ['sweep','gallery'].includes(cfg.initialView) ? cfg.initialView : 'single',
       cameraKey: 'front',
       yaw: s0.cam[0],
       pitch: s0.cam[1],
@@ -2427,9 +2835,10 @@
     shell.className = 'lpc-shell';
     shell.innerHTML = `
       <header class="lpc-topbar">
-        <div class="lpc-brand"><span class="lpc-brand-dot"></span><span>局部快验</span></div>
+        <div class="lpc-brand"><span class="lpc-brand-dot"></span><span>试版</span></div>
         <div class="lpc-nav-center">
-          <div class="lpc-seg" data-role="group-seg" aria-label="类别"></div>
+          <select class="lpc-select lpc-group" data-role="group-seg" aria-label="选择品类"></select>
+          <input class="lpc-search" type="search" placeholder="找款式" aria-label="按款名搜索" />
           <div class="lpc-picker">
             <button type="button" class="lpc-step-btn" data-role="prev-btn" aria-label="上一款">‹</button>
             <select class="lpc-select" data-role="struct-select" aria-label="选择款式结构"></select>
@@ -2442,21 +2851,27 @@
         </div>
         <div class="lpc-actions">
           <div class="lpc-seg" data-role="mode-seg" aria-label="视图模式">
+            <button type="button" class="lpc-seg-btn" data-mode="gallery">选款</button>
             <button type="button" class="lpc-seg-btn is-active" data-mode="single">单件</button>
-            <button type="button" class="lpc-seg-btn" data-mode="sweep">扫参</button>
+            <button type="button" class="lpc-seg-btn" data-mode="sweep">对比</button>
           </div>
           <button type="button" class="lpc-btn" data-role="import-btn">导入</button>
           <input type="file" data-role="file-input" accept=".dxf,.prj,.zprj,.zpac,.svg,.json,.csv,.txt" style="display:none" />
-          <button type="button" class="lpc-btn is-primary" data-role="export-btn">锁定</button>
+          <button type="button" class="lpc-btn is-primary" data-role="export-btn">导出</button>
           ${cfg.closable ? '<button type="button" class="lpc-btn is-icon" data-role="close-btn" aria-label="关闭">×</button>' : ''}
         </div>
       </header>
       <main class="lpc-stage-wrap">
+        <div class="lpc-gallery">
+          <div class="lpc-tiles"></div>
+          <nav aria-label="翻页"><button type="button" class="lpc-btn" aria-label="上一页">‹</button>
+            <span aria-live="polite"></span><button type="button" class="lpc-btn" aria-label="下一页">›</button></nav>
+        </div>
         <canvas class="lpc-canvas" data-role="hero-canvas"></canvas>
         <canvas class="lpc-canvas-gpu" data-role="gpu-canvas"></canvas>
-        <aside class="lpc-pattern-pip" data-role="pip">
+        <aside class="lpc-pattern-pip" data-role="pip" role="button" tabindex="0" aria-label="放大或缩小裁片">
           <div class="lpc-pip-head"><span>2D 裁片</span><span class="lpc-pip-val" data-role="pip-val"></span></div>
-          <div data-role="pip-svg"></div>
+          <div data-role="pip-svg"></div><div data-role="grade-note"></div>
         </aside>
         <div class="lpc-metric-pill" data-role="metric-pill"></div>
         <div class="lpc-sweep-grid" data-role="sweep-grid"></div>
@@ -2515,10 +2930,16 @@
       toastTimer = setTimeout(() => toastEl.classList.remove('is-show'), 2200);
     }
 
-    function selectStructure(id) {
+    function selectStructure(id, value) {
       const s = STRUCTURES[normalizeSlug(id)];
+      if (s.scope === 'garment' && value != null) wardrobe.block(s.id, value);
+      if (state.viewMode === 'gallery') state.viewMode = 'single';
+      clearTimeout(toastTimer);
+      toastEl.classList.remove('is-show');
+      pipEl.classList.remove('is-expanded');
+      state.zoom = 1; state.cameraKey = 'front';
       state.structure = s.id;
-      state.value = s.defaultVal;
+      state.value = value ?? s.defaultVal;
       state.yaw = s.cam[0];
       state.pitch = s.cam[1];
       state.simCacheKey = '';
@@ -2527,33 +2948,80 @@
     }
 
     function setPrecision(mode) {
+      if (mode === 'gpu-5mm' && !runtime.webgpuReady) initWebGPUEngine().then(ok => { if (ok && state.precisionMode === 'gpu-5mm') { state.simCacheKey = ''; render(); } });
       state.precisionMode = mode === 'gpu-5mm' ? 'gpu-5mm' : 'quick';
       state.simCacheKey = '';
       render();
-      showToast(state.precisionMode === 'gpu-5mm' ? '已切换 5 mm 高精物理' : '已切换快速模式');
+      if (!wardrobe.styles[state.structure]) showToast(state.precisionMode === 'gpu-5mm' ? '已切换局部模拟' : '已切换快速模式');
     }
 
-    GROUPS.forEach((g) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'lpc-seg-btn';
-      b.dataset.group = g.id;
-      b.textContent = g.label;
-      b.addEventListener('click', () => {
-        const first = STRUCT_ORDER.find((k) => STRUCTURES[k].group === g.id);
-        if (first) selectStructure(first);
+    const gallery = shell.querySelector('.lpc-gallery');
+    const tiles = gallery.querySelector('.lpc-tiles');
+    const search = shell.querySelector('.lpc-search');
+    const [prevPage, nextPage] = gallery.querySelectorAll('button');
+    const garmentIds = Object.keys(wardrobe.styles);
+    const featured = ['t-shirt', 'puff-blouse', 'hoodie', 'trench-coat',
+      'pleated-skirt', 'puff-dress', 'wide-leg-pants', 'jumpsuit'];
+    const order = [...featured, ...garmentIds.filter(id => !featured.includes(id))];
+    const allOption = new Option('全部 ' + garmentIds.length + ' 款', 'all');
+    groupSeg.add(allOption);
+    let galleryGroup = 'all', page = 0;
+    function drawGallery() {
+      const q = search.value.trim().toLowerCase().replace(/[_ ]/g, '-');
+      const ids = (galleryGroup === 'all' ? order : garmentIds).filter(id => {
+        const s = wardrobe.styles[id];
+        return (galleryGroup === 'all' || galleryGroup === s.group) &&
+          [id, s.label, s.en, ...s.aliases].some(k => k.toLowerCase().replace(/[_ ]/g,'-').includes(q));
       });
-      groupSeg.appendChild(b);
-
-      const og = document.createElement('optgroup');
-      og.label = g.id === 'local' ? '局部快验' : (g.id === 'book_v12' ? '原理上下册' : '女装上下册');
-      STRUCT_ORDER.filter((k) => STRUCTURES[k].group === g.id).forEach((k) => {
-        const opt = document.createElement('option');
-        opt.value = k;
-        opt.textContent = STRUCTURES[k].label;
-        og.appendChild(opt);
-      });
-      structSelect.appendChild(og);
+      const pages = Math.ceil(ids.length / 8);
+      page = Math.max(0, Math.min(page, pages-1));
+      tiles.replaceChildren();
+      prevPage.disabled = page === 0;
+      nextPage.disabled = page+1 >= pages;
+      gallery.querySelector('nav').hidden = pages <= 1;
+      gallery.querySelector('nav span').textContent = (page+1) + ' / ' + pages;
+      if (!ids.length) tiles.textContent = '未找到款式';
+      for (const id of ids.slice(page*8,page*8+8)) {
+        const s = STRUCTURES[id];
+        const card = document.createElement('button');
+        card.type='button'; card.dataset.design=id;
+        const canvas = document.createElement('canvas');
+        const label = document.createElement('span');
+        label.textContent=s.label;
+        card.append(canvas,label);
+        card.addEventListener('click', () => selectStructure(id));
+        tiles.appendChild(card);
+        if (!document.hidden) requestAnimationFrame(() => {
+          if (!card.isConnected || document.hidden || state.viewMode !== 'gallery') return;
+          const mesh=buildLocalMesh(id, s.defaultVal, 'non_stretch', 'quick');
+          renderMeshToCanvas(canvas, mesh, {yaw:s.cam[0],pitch:s.cam[1],zoom:1.15}, {compact:true,gallery:true,structure:id});
+        });
+      }
+    }
+    prevPage.onclick = () => { page--; drawGallery(); };
+    nextPage.onclick = () => { page++; drawGallery(); };
+    search.oninput = () => { page = 0; drawGallery(); };
+    groupSeg.addEventListener('change', () => {
+      if (state.viewMode === 'gallery' && (groupSeg.value === 'all' || wardrobe.groups[groupSeg.value])) {
+        galleryGroup=groupSeg.value; page=0; search.value=''; drawGallery(); return;
+      }
+      const first = STRUCT_ORDER.find(k => STRUCTURES[k].group === groupSeg.value);
+      if (first) selectStructure(first);
+    });
+    GROUPS.forEach(g => groupSeg.add(new Option(g.label, g.id)));
+    function refreshPicker(group) {
+      if (structSelect.dataset.group === group && group !== 'custom') return;
+      structSelect.dataset.group = group;
+      structSelect.replaceChildren();
+      for (const key of STRUCT_ORDER) {
+        const s = STRUCTURES[key];
+        if (s.group === group) structSelect.add(new Option(s.label, key));
+      }
+    }
+    const expandPip = () => pipEl.classList.toggle('is-expanded');
+    pipEl.addEventListener('click', expandPip);
+    pipEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); expandPip(); }
     });
 
     structSelect.addEventListener('change', () => selectStructure(structSelect.value));
@@ -2591,7 +3059,7 @@
         state.cameraKey = k;
         state.yaw = k === 'front' ? STRUCTURES[state.structure].cam[0] : c.yaw;
         state.pitch = k === 'front' ? STRUCTURES[state.structure].cam[1] : c.pitch;
-        drawHeroOnly();
+        render();
       });
       camSeg.appendChild(b);
     });
@@ -2614,9 +3082,11 @@
     });
 
     const handleExport = () => {
+      if (state.viewMode !== 'single') { showToast('请先选定单款'); return; }
+      if (wardrobe.styles[state.structure] && !state.telemetry) { showToast('请等待局部计算完成'); return; }
       const r = buildReceipt(state);
       downloadReceipt(r);
-      showToast(r.requires_5mm_physics ? '已导出转交单' : `已锁定 ${STRUCTURES[state.structure].label} ${fmtVal(r.value, STRUCTURES[state.structure].unit)}`);
+      showToast(r.requires_5mm_physics ? '已导出转交单' : `已导出 ${STRUCTURES[state.structure].label} ${fmtVal(r.value, STRUCTURES[state.structure].unit)}`);
     };
     shell.querySelector('[data-role="export-btn"]').addEventListener('click', handleExport);
     shell.querySelector('[data-role="escalate-export"]').addEventListener('click', handleExport);
@@ -2630,9 +3100,8 @@
         const imported = await parseUploadedPatternFile(fileList[0]);
         if (!imported.length) { showToast('未识别到闭合裁片'); return; }
         if (!customGroup) {
-          customGroup = document.createElement('optgroup');
-          customGroup.label = '已导入裁片';
-          structSelect.prepend(customGroup);
+          customGroup = new Option('我的裁片', 'custom');
+          groupSeg.add(customGroup);
         }
         let firstKey = null;
         imported.forEach((pc, idx) => {
@@ -2648,9 +3117,7 @@
             cam: [0.32, 0.20], escalate: pc.op === 'elastic',
           };
           STRUCT_ORDER.unshift(key);
-          const opt = document.createElement('option');
-          opt.value = key; opt.textContent = `${pc.name} (${pc.wCm}×${pc.hCm}cm)`;
-          customGroup.appendChild(opt);
+
           if (!firstKey) firstKey = key;
         });
         if (firstKey) selectStructure(firstKey);
@@ -2697,7 +3164,8 @@
     function paintActiveMesh(mesh, ev) {
       const cam = { yaw: state.yaw, pitch: state.pitch, zoom: state.zoom };
       const opts = { structure: state.structure, rejected: ev.rejected };
-      if (state.precisionMode === 'gpu-5mm' && runtime.webgpuReady) {
+      if (!mesh.panels && state.precisionMode === 'gpu-5mm' && runtime.webgpuReady) {
+        gpuCanvas.classList.add('is-active');
         const ok = renderMeshWebGPU(gpuCanvas, mesh, cam, opts);
         if (ok) {
           gpuCanvas.classList.add('is-active');
@@ -2721,6 +3189,7 @@
     }
 
     async function computeAndDrawHero() {
+      const mySeq = ++simSeq;
       const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
       const cacheKey = `${state.structure}|${state.value}|${state.stretch}|${state.precisionMode}`;
       if (state.simCacheKey === cacheKey && state.simMeshCache) {
@@ -2728,6 +3197,8 @@
         return;
       }
 
+      state.telemetry = null;
+      state.simMeshCache = null;
       const rawMesh = buildLocalMesh(state.structure, state.value, state.stretch, state.precisionMode);
       if (state.precisionMode === 'quick') {
         state.simMeshCache = rawMesh;
@@ -2735,25 +3206,27 @@
         runtime.lastTelemetry = {
           precisionMode: 'quick',
           activeBackend: 'cpu-quick',
-          particleDistanceMm: 15.0,
+          particleDistanceMm: rawMesh.panels ? null : 15.0,
+          scope: rawMesh.panels ? 'garment_geometry' : 'local',
           vertexCount: rawMesh.vertices.length,
           solveMs: 0,
           maxStrainPct: 0,
         };
+        state.telemetry = runtime.lastTelemetry;
         paintActiveMesh(rawMesh, ev);
         return;
       }
 
       /* 5mm High-Precision Mode: Prefer WebGPU Compute -> Compiled Rust WASM -> Raw dense mesh */
-      const mySeq = ++simSeq;
       if (!runtime.wasmReady) await initWasmEngine();
+      if (mySeq !== simSeq) return;
       if (runtime.webgpuReady) {
-        const gpuRes = await simulateMeshWithWebGPU(rawMesh, state.structure, state.value);
+        const gpuRes = await simulateMeshWithWebGPU(rawMesh, state.structure, state.value).catch(() => null);
         if (mySeq !== simSeq) return;
-        if (gpuRes) {
+        if (gpuRes && gpuRes.telemetry.vertexCount > 0 && gpuRes.mesh.vertices.every(p=>p.slice(0,3).every(Number.isFinite))) {
           state.simMeshCache = gpuRes.mesh;
           state.simCacheKey = cacheKey;
-          runtime.lastTelemetry = gpuRes.telemetry;
+          state.telemetry = runtime.lastTelemetry = gpuRes.telemetry;
           metricPill.innerHTML = `<span>${ev.metricText} · ${gpuRes.telemetry.particleDistanceMm}mm</span><span class="lpc-badge ${ev.badgeClass}">${ev.badge}</span>`;
           paintActiveMesh(gpuRes.mesh, ev);
           return;
@@ -2765,12 +3238,16 @@
       if (wasmRes) {
         state.simMeshCache = wasmRes.mesh;
         state.simCacheKey = cacheKey;
-        runtime.lastTelemetry = wasmRes.telemetry;
+        state.telemetry = runtime.lastTelemetry = wasmRes.telemetry;
         metricPill.innerHTML = `<span>${ev.metricText} · ${wasmRes.telemetry.particleDistanceMm}mm</span><span class="lpc-badge ${ev.badgeClass}">${ev.badge}</span>`;
         paintActiveMesh(wasmRes.mesh, ev);
         return;
       }
 
+      if (rawMesh.panels) {
+        state.precisionMode = 'quick';
+        render(); showToast('局部精检不可用。已显示轮廓。'); return;
+      }
       state.simMeshCache = rawMesh;
       state.simCacheKey = cacheKey;
       paintActiveMesh(rawMesh, ev);
@@ -2784,9 +3261,11 @@
         ? STRETCHES.map((st) => ({ val: state.value, stretch: st.id, title: st.label }))
         : s.sweepVals.map((v) => ({ val: v, stretch: state.stretch, title: fmtVal(v, s.unit) }));
 
+      const span = {spanX: 0, spanY: 0};
       entries.forEach((item) => {
         const ev = evaluateCandidate(state.structure, item.val, item.stretch, state.precisionMode);
-        const card = document.createElement('div');
+        const card = document.createElement('button');
+        card.type = 'button';
         const isSel = s.compareStretches ? item.stretch === state.stretch : Math.abs(item.val - state.value) < 0.05;
         card.className = `lpc-sweep-card${isSel ? ' is-selected' : ''}${ev.rejected ? ' is-rejected' : ''}`;
         card.innerHTML = `
@@ -2808,9 +3287,22 @@
           const wr = simulateMeshWithWasm(mesh, state.structure, item.val);
           if (wr) mesh = wr.mesh;
         }
-        requestAnimationFrame(() => {
-          renderMeshToCanvas(c, mesh, { yaw: state.yaw, pitch: state.pitch, zoom: 0.94 }, {
-            compact: true, structure: state.structure, rejected: ev.rejected,
+        if (mesh.panels && state.precisionMode === 'gpu-5mm' && !mesh.probe.strain) {
+          card.disabled = true; card.textContent = '局部精检不可用'; return;
+        }
+        if (mesh.panels) {
+          const xs = [], ys = [];
+          for (const [x,y,z] of mesh.vertices) {
+            xs.push(x*Math.cos(state.yaw) - z*Math.sin(state.yaw));
+            ys.push(y*Math.cos(state.pitch)-(x*Math.sin(state.yaw)+z*Math.cos(state.yaw))*Math.sin(state.pitch));
+          }
+          span.spanX = Math.max(span.spanX,Math.max(...xs)-Math.min(...xs));
+          span.spanY = Math.max(span.spanY,Math.max(...ys)-Math.min(...ys));
+        }
+        if (!document.hidden) requestAnimationFrame(() => {
+          if (!c.isConnected || document.hidden) return;
+          renderMeshToCanvas(c, mesh, { yaw: state.yaw, pitch: state.pitch, zoom: 0.98 }, {
+            ...span, compact: true, structure: state.structure, rejected: ev.rejected,
           });
         });
       });
@@ -2821,19 +3313,37 @@
       const ev = evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode);
       const showEscalate = s.escalate && state.precisionMode === 'quick';
 
-      groupSeg.querySelectorAll('.lpc-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.group === s.group));
+      const showGallery = state.viewMode === 'gallery';
+      shell.classList.toggle('is-gallery', showGallery);
+      allOption.hidden = !showGallery;
+      allOption.disabled = !showGallery;
+      shell.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('is-active', b.dataset.mode === state.viewMode));
+      if (showGallery) {
+        simSeq++; state.simCacheKey = ''; state.telemetry = null;
+        groupSeg.value = galleryGroup;
+        drawGallery(); return;
+      }
+      tiles.replaceChildren();
+      groupSeg.value = s.group;
+      refreshPicker(s.group);
+      const isGarment = s.scope === 'garment';
+      shell.querySelector('[data-prec="quick"]').textContent = isGarment ? '轮廓' : '快速';
+      shell.querySelector('[data-prec="gpu-5mm"]').textContent = isGarment ? '局部 5mm' : '5mm';
+      const delta = ev.value - ev.baseline_cm;
+      shell.querySelector('[data-role="grade-note"]').textContent = isGarment
+        ? '基准 ' + ev.baseline_cm + ' cm' + (delta ? '  ·  ' + (delta>0?'+':'') + +delta.toFixed(2) + ' cm' : '') : '';
       structSelect.value = state.structure;
       shell.querySelectorAll('[data-prec]').forEach((b) => b.classList.toggle('is-active', b.dataset.prec === state.precisionMode));
       stretchSeg.querySelectorAll('.lpc-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.stretch === state.stretch));
       camSeg.querySelectorAll('.lpc-seg-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.cam === state.cameraKey));
-      shell.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('is-active', b.dataset.mode === state.viewMode));
+
 
       paramLabel.textContent = s.paramLabel;
       paramSlider.min = String(s.min); paramSlider.max = String(s.max); paramSlider.step = String(s.step);
       paramSlider.value = String(state.value);
       paramVal.textContent = fmtVal(state.value, s.unit);
 
-      pipVal.textContent = `${s.label} ${fmtVal(state.value, s.unit)}`;
+      pipVal.textContent = isGarment ? '' : fmtVal(state.value, s.unit);
       pipSvg.innerHTML = build2DPipSvg(state.structure, state.value, state.stretch);
       metricPill.innerHTML = `<span>${ev.metricText}</span><span class="lpc-badge ${ev.badgeClass}">${ev.badge}</span>`;
 
@@ -2844,14 +3354,26 @@
       metricPill.style.display = isSweep ? 'none' : 'inline-flex';
       capsule.style.display = isSweep || showEscalate ? 'none' : 'flex';
 
-      if (isSweep) renderSweepGrid();
+      shell.querySelector('[data-role="export-btn"]').disabled = isSweep;
+      if (isSweep) {
+        simSeq++; state.simCacheKey=''; state.telemetry=null;
+        if (state.precisionMode === 'gpu-5mm' && !runtime.wasmReady) {
+          const token = simSeq;
+          initWasmEngine().then(ok => {
+            if (token !== simSeq) return;
+            if (ok) renderSweepGrid();
+            else { state.precisionMode='quick'; render(); showToast('精检不可用。已显示轮廓。'); }
+          });
+        } else renderSweepGrid();
+      }
       else computeAndDrawHero();
     }
 
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && shell.isConnected) render(); });
     window.addEventListener('resize', () => { if (!document.hidden) render(); });
 
     /* Warm up compiled Rust WASM + WebGPU compute pipelines immediately */
-    Promise.all([initWasmEngine(), initWebGPUEngine()]).then(() => {
+    Promise.all([initWasmEngine(), state.precisionMode === 'gpu-5mm' ? initWebGPUEngine() : false]).then(() => {
       if (state.precisionMode === 'gpu-5mm') {
         state.simCacheKey = '';
         render();
@@ -2867,15 +3389,7 @@
         ...runtime.lastTelemetry,
       }),
       setPrecision,
-      setStructure: (id, val) => {
-        const slug = normalizeSlug(id);
-        state.structure = slug;
-        state.value = val != null ? val : STRUCTURES[slug].defaultVal;
-        state.yaw = STRUCTURES[slug].cam[0];
-        state.pitch = STRUCTURES[slug].cam[1];
-        state.simCacheKey = '';
-        render();
-      },
+      setStructure: selectStructure,
       setViewMode: (m) => { state.viewMode = m; render(); },
       evaluate: () => evaluateCandidate(state.structure, state.value, state.stretch, state.precisionMode),
       buildReceipt: () => buildReceipt(state),
@@ -2908,7 +3422,7 @@
     function openModal() {
       modal.classList.add('is-open');
       if (!appApi) {
-        appApi = createCheckerApp(modal, {
+        appApi = createCheckerApp(modal, { initialView: 'gallery',
           initialStructure: 'flare-sleeve',
           closable: true,
           onClose: () => modal.classList.remove('is-open'),

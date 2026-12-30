@@ -1,6 +1,7 @@
-__pycache__/
-*.py[cod]
+# Offline builds and local demonstrations
+/dist/
+/examples/
+/build/
 *.egg-info/
-.pytest_cache/
-build/
-.DS_Store
+*.py[cod]
+__pycache__/

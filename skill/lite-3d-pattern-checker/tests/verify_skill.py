@@ -19,7 +19,7 @@ BANNED_VISIBLE_WORDS = ("WebGL", "WebGPU", "WASM", "localhost", "API", "MCP", "J
 def check_js_syntax() -> None:
     res = subprocess.run(["node", "--check", str(UI_JS)], capture_output=True, text=True)
     assert res.returncode == 0, f"JS syntax failed:\n{res.stderr}"
-    print("[PASS] 1/7 UI JS syntax valid (node --check).")
+    print("[PASS] 1/8 UI JS syntax valid (node --check).")
 
 
 def check_zero_dev_jargon() -> None:
@@ -28,24 +28,26 @@ def check_zero_dev_jargon() -> None:
     blob = "\n".join(visible_lines)
     for w in BANNED_VISIBLE_WORDS:
         assert w not in blob, f"Banned developer jargon leaked into visible UI: {w}"
-    print("[PASS] 2/7 Zero leaked developer jargon in visible UI.")
+    print("[PASS] 2/8 Zero leaked developer jargon in visible UI.")
 
 
 def check_js_engine_and_wgsl() -> None:
     probe = (
         f"const m = require({json.dumps(str(UI_JS))});"
         "const keys = Object.keys(m.STRUCTURES);"
+        "const garments = keys.filter(k=>m.STRUCTURES[k].scope==='garment').length;"
         "const quickV = m.buildLocalMesh('elastic-cuff', 2.0, 'non_stretch', 'quick').vertices.length;"
         "const hiV = m.buildLocalMesh('elastic-cuff', 2.0, 'non_stretch', 'gpu-5mm').vertices.length;"
         "const qEval = m.evaluateCandidate('elastic-cuff', 2.0, 'non_stretch', 'quick').verdict;"
         "const hiEval = m.evaluateCandidate('elastic-cuff', 2.0, 'non_stretch', 'gpu-5mm').verdict;"
-        "console.log(JSON.stringify({count: keys.length, quickV, hiV, qEval, hiEval, wgsl: m.WGSL_XPBD_COMPUTE.includes('@compute')}));"
+        "console.log(JSON.stringify({count: keys.length, garments, quickV, hiV, qEval, hiEval, wgsl: m.WGSL_XPBD_COMPUTE.includes('@compute')}));"
     )
     res = subprocess.run(["node", "-e", probe], capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
     d = json.loads(res.stdout)
-    assert d["count"] == 19 and d["hiV"] > d["quickV"] * 4 and d["qEval"] == "ESCALATE_5MM_PHYSICS" and d["hiEval"] == "SIMULATED_5MM_OK" and d["wgsl"]
-    print(f"[PASS] 3/7 JS dual-precision mesh engine & WGSL compute verified (quick={d['quickV']}v vs 5mm={d['hiV']}v).")
+    assert d["garments"] == 68 and d["count"] - d["garments"] == 19
+    assert d["hiV"] > d["quickV"] * 4 and d["qEval"] == "ESCALATE_5MM_PHYSICS" and d["hiEval"] == "SIMULATED_5MM_OK" and d["wgsl"]
+    print(f"[PASS] 3/8 JS dual-precision mesh engine & WGSL compute verified (quick={d['quickV']}v vs 5mm={d['hiV']}v).")
 
 
 def check_cli_quick_mode() -> None:
@@ -61,7 +63,7 @@ def check_cli_quick_mode() -> None:
         assert r2.returncode == 0, r2.stderr
         d2 = json.loads(r2.stdout)
         assert d2["verdict"] == "ESCALATE_5MM_PHYSICS" and d2["requires_5mm_physics"] is True
-    print("[PASS] 4/7 CPU Quick CLI mode & fail-closed elastic gate verified.")
+    print("[PASS] 4/8 CPU Quick CLI mode & fail-closed elastic gate verified.")
 
 
 def check_cli_gpu_wasm_5mm_mode() -> None:
@@ -77,7 +79,7 @@ def check_cli_gpu_wasm_5mm_mode() -> None:
         assert r2.returncode == 0, r2.stderr
         d2 = json.loads(r2.stdout)
         assert d2["verdict"] == "SIMULATED_5MM_OK" and d2["physics"]["particle_distance_mm"] <= 5.0 and p2.exists()
-    print(f"[PASS] 5/7 GPU/WASM <=5mm XPBD CLI verified (wasm PD={d1['physics']['particle_distance_mm']}mm, auto={d2['physics']['backend']}).")
+    print(f"[PASS] 5/8 GPU/WASM <=5mm XPBD CLI verified (wasm PD={d1['physics']['particle_distance_mm']}mm, auto={d2['physics']['backend']}).")
 
 
 def check_standalone_bake_with_wasm_webgpu() -> None:
@@ -88,7 +90,7 @@ def check_standalone_bake_with_wasm_webgpu() -> None:
         html = out_html.read_text(encoding="utf-8")
         assert "http://" not in html and "https://" not in html
         assert "wasm-unsafe-eval" in html and "AGFzbQ" in html and "xpbd_predict" in html
-        print(f"[PASS] 6/7 Offline HTML baked cleanly ({out_html.stat().st_size / 1024:.1f} KB, embedded Rust WASM + WGSL WebGPU, zero CDNs).")
+        print(f"[PASS] 6/8 Offline HTML baked cleanly ({out_html.stat().st_size / 1024:.1f} KB, embedded Rust WASM + WGSL WebGPU, zero CDNs).")
 
 
 def check_idempotent_injection() -> None:
@@ -100,7 +102,26 @@ def check_idempotent_injection() -> None:
         subprocess.run([sys.executable, str(SCRIPT), "--bake", str(out1), "--base-lite-viewer", str(host)], check=True, capture_output=True)
         subprocess.run([sys.executable, str(SCRIPT), "--bake", str(out2), "--base-lite-viewer", str(out1)], check=True, capture_output=True)
         assert out1.read_text(encoding="utf-8") == out2.read_text(encoding="utf-8")
-    print("[PASS] 7/7 Idempotent Lite Viewer HTML plugin injection verified.")
+    print("[PASS] 7/8 Idempotent Lite Viewer HTML plugin injection verified.")
+
+
+def check_wardrobe() -> None:
+    def command(*args):
+        return json.loads(subprocess.check_output([sys.executable, str(SCRIPT), *args, "--json"]))
+
+    catalog = command("--garments")
+    assert catalog["count"] == 68 and len(catalog["groups"]) == 8
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td)
+        block = out / "pants.json"
+        report = command("--name", "阔腿裤", "--args", "82", "--pattern-out", str(block),
+                         "--out", str(out / "pants.png"))
+        assert report["fit_verified"] is False and report["measurements_cm"]["leg"] == 82
+        assert command("--input", str(block), "--list-pieces")["count"] == 3
+        html = out / "styles.html"
+        assert command("--bake", str(html))["view"] == "gallery"
+        assert "wide-leg-pants" in html.read_text(encoding="utf-8")
+    print("[PASS] 8/8 68 styles, 8 categories, export, re-import and offline gallery.")
 
 
 def main() -> int:
@@ -111,6 +132,7 @@ def main() -> int:
     check_cli_gpu_wasm_5mm_mode()
     check_standalone_bake_with_wasm_webgpu()
     check_idempotent_injection()
+    check_wardrobe()
     print("ALL STANDALONE LITE 3D PATTERN CHECKER CHECKS PASSED.")
     return 0
 

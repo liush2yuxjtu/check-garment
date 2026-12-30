@@ -1,4 +1,4 @@
-"""Pure mathematical 3D mesh & 2D flat-pattern generators for all 19 canonical structures.
+"""Pure mathematical 3D mesh & 2D flat-pattern generators for garment blocks and local structures.
 
 Zero avatar, zero GPU, zero third-party dependencies.
 Each structure returns:
@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from . import wardrobe
 from .catalog import STRETCH_PROFILES, resolve_slug, solve_wave_amplitude
 
 
@@ -53,6 +54,8 @@ def build_local_mesh(
     slug = resolve_slug(name)
     st = STRETCH_PROFILES.get(stretch, STRETCH_PROFILES["non_stretch"])
     val = float(value)
+    if slug in wardrobe.STYLES:
+        return wardrobe.build_mesh(slug, val, st, precision != "quick")
     verts: list[tuple[float, float, float, float, float]] = []
     hi = precision != "quick"
     nu, nv = (84, 64) if hi else (42, 18)
@@ -430,6 +433,8 @@ def build_2d_pattern_lines(name: str, value: float, stretch: str = "non_stretch"
     slug = resolve_slug(name)
     st = STRETCH_PROFILES.get(stretch, STRETCH_PROFILES["non_stretch"])
     val = float(value)
+    if slug in wardrobe.STYLES:
+        return wardrobe.blueprint(slug, val)
     outline: list[list[tuple[float, float]]] = []
     guides: list[list[tuple[float, float]]] = []
     accent: list[list[tuple[float, float]]] = []
@@ -765,4 +770,3 @@ def build_custom_piece_mesh(
         "wrap_u": 1 if chosen_op in ("tube", "elastic") else 0,
     }
     return mesh, ev
-

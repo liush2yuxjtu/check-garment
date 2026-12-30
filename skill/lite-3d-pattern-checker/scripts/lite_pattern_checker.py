@@ -18,7 +18,7 @@ if str(SKILL_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SKILL_SCRIPTS))
 
 from check_garment.baker import bake_standalone_html, inject_into_lite_viewer
-from check_garment.catalog import STRUCTURES, run_sweep
+from check_garment.catalog import STRUCTURES, resolve_slug, run_sweep
 from check_garment.cli import main as cli_main
 
 
@@ -29,15 +29,15 @@ def main(argv: list[str] | None = None) -> int:
         import argparse
         ap = argparse.ArgumentParser()
         ap.add_argument("--out", type=Path, required=True)
-        ap.add_argument("--structure", default="flare-sleeve")
-        ap.add_argument("--view", default="single")
+        ap.add_argument("--structure", default=None)
+        ap.add_argument("--view", choices=["gallery", "single", "sweep"])
         ap.add_argument("--base-lite-viewer", type=Path, default=None)
         ns = ap.parse_args(raw[1:])
         if ns.base_lite_viewer is not None:
             sz = inject_into_lite_viewer(ns.base_lite_viewer, ns.out)
             print(f"BAKED_INJECTED {ns.out} ({sz / (1024 * 1024):.2f} MB)")
         else:
-            sz = bake_standalone_html(ns.out, structure=ns.structure, view=ns.view)
+            sz = bake_standalone_html(ns.out, structure=ns.structure or "t-shirt", view=ns.view or ("single" if ns.structure else "gallery"))
             print(f"BAKED_STANDALONE {ns.out} ({sz / 1024:.1f} KB)")
         return 0
 
@@ -49,11 +49,12 @@ def main(argv: list[str] | None = None) -> int:
         ap.add_argument("--stretch", default="non_stretch")
         ap.add_argument("--compare-stretches", action="store_true")
         ap.add_argument("--has-elastic", action="store_true")
+        ap.add_argument("--target-cm", type=float)
         ap.add_argument("--target-width-ratio", type=float, default=None)
         ns = ap.parse_args(raw[1:])
-        slug = ns.structure.replace("_", "-")
+        slug = resolve_slug(ns.structure)
         vals = [float(x) for x in ns.values.split(",") if x.strip()] if ns.values else STRUCTURES[slug]["sweep"]
-        rep = run_sweep(slug, vals, stretch=ns.stretch, compare_stretches=ns.compare_stretches, has_elastic=ns.has_elastic, target_width_ratio=ns.target_width_ratio)
+        rep = run_sweep(slug, vals, stretch=ns.stretch, compare_stretches=ns.compare_stretches, has_elastic=ns.has_elastic, target_width_ratio=ns.target_width_ratio, target_cm=ns.target_cm)
         print(json.dumps(rep, ensure_ascii=False, indent=2))
         return 0
 

@@ -55,8 +55,6 @@ def detect_available_backends() -> list[str]:
     lib = get_fast_lib()
     if lib is not None and _METAL_NAME_CACHE:
         found.append("metal")
-    elif METAL_BIN.exists() and METAL_BIN.is_file():
-        found.append("metal")
     if lib is not None:
         found.append("native")
     if WASM_BIN.exists() and shutil.which("node"):
@@ -310,6 +308,14 @@ def _run_cpu_5mm_fallback(
     }
 
 
+def _patch_edges(vertices, row):
+    for i, point in enumerate(vertices):
+        if (i+1) % row:
+            yield math.dist(point[:3], vertices[i+1][:3])
+        if i+row < len(vertices):
+            yield math.dist(point[:3], vertices[i+row][:3])
+
+
 def simulate_mesh_5mm(
     mesh: dict[str, Any],
     value: float,
@@ -318,6 +324,16 @@ def simulate_mesh_5mm(
     substeps: int = 36,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Run ultra-fast <= 5.0 mm XPBD simulation on a dense mesh."""
+    if mesh.get("scope") == "garment":
+        from .wardrobe import insert_probe
+        if has_elastic or "probe" not in mesh:
+            raise ValueError("Expected a garment with a non-elastic 5mm local patch")
+        patch, stats = simulate_mesh_5mm(mesh["probe"], value, backend=backend, substeps=substeps)
+        if not all(math.isfinite(x) for p in patch["vertices"] for x in p[:3]):
+            raise ValueError("Non-finite 5mm patch")
+        stats.update(scope="local_patch", part=patch["part"], context_vertex_count=len(mesh["vertices"]))
+        return insert_probe(mesh, patch), stats
+
     slug = mesh["slug"]
     nu, nv = mesh["nu"], mesh["nv"]
     row = nu + 1
@@ -332,10 +348,11 @@ def simulate_mesh_5mm(
             idx = iv * row + iu
             vx, vy, vz, _, _ = verts[idx]
             pos_flat.extend((vx, vy, vz))
-            if iv == 0 or (slug == "dart-transfer" and iv <= 1):
+            boundary = "free_end" in mesh and (iu in (0, nu) or (iv == nv and not mesh["free_end"]))
+            if boundary or iv == 0 or (slug == "dart-transfer" and iv <= 1):
                 pinned[idx] = 1
 
-    wrap_u = 0 if slug in OPEN_U_SLUGS else 1
+    wrap_u = 0 if "free_end" in mesh or slug in OPEN_U_SLUGS else 1
     elastic_active = (slug == "elastic-cuff") or has_elastic
     elastic_ratio = max(1.3, float(value)) if elastic_active else 0.0
     gravity = 0.012 + (st["drop_pct"] / 100.0) * 0.065
@@ -343,6 +360,18 @@ def simulate_mesh_5mm(
     chosen = backend.lower()
     if chosen == "auto":
         chosen = detect_available_backends()[0]
+
+    if "free_end" in mesh:
+        # A small, side-pinned patch cannot use the free drape impulse.
+        # Bound g*dt^2 relative to the shortest rest edge. Use a reference
+        # timestep of 1 ms at 4.9 mm and undo each backend's internal scaling.
+        rest = list(_patch_edges(verts, row))
+        if min(rest) <= 1e-6:
+            raise ValueError("Degenerate edge in local patch")
+        dt_ms = math.sqrt(min(rest)/.49)
+        substeps = 36 if substeps>40 else max(8, substeps)
+        factor = 2 if chosen == "cpu" else .55*90/substeps
+        gravity = 981e-6 * dt_ms**2 / factor
 
     lib = get_fast_lib()
     if chosen == "metal" and lib is not None and _METAL_NAME_CACHE:
@@ -377,12 +406,21 @@ def simulate_mesh_5mm(
         "particle_distance_mm": out["particle_distance_mm"],
         "vertex_count": count,
         "triangle_count": len(mesh["quads"]) * 2,
-        "substeps": substeps,
+        "substeps": min(18, substeps) if chosen == "cpu" else substeps,
         "max_strain_pct": out["max_strain_pct"],
         "solve_ms": out["solve_ms"],
         "wall_ms": out["wall_ms"],
         "converged": out["converged"],
     }
+    if "free_end" in mesh:
+        # Native results measure strain only across rows. Recompute on both
+        # grid axes for the actual returned geometry, including pinned edges.
+        lengths = _patch_edges(new_verts, row)
+        strain = max(abs(d/r-1) for d,r in zip(lengths, rest))*100
+        if not math.isfinite(strain):
+            raise ValueError("Non-finite local strain")
+        telemetry.update(max_strain_pct=round(strain, 2), time_step_ms=round(dt_ms, 4),
+                         max_rest_edge_mm=round(10*max(rest), 3), converged=None)
     return sim_mesh, telemetry
 
 

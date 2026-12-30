@@ -290,6 +290,31 @@ def _verdict_palette(verdict: str) -> tuple[tuple[int, int, int], tuple[int, int
     return (253, 226, 226), (185, 28, 28), "REJECT DISTORTED"
 
 
+def _rotate_mesh(mesh, yaw, pitch):
+    cos_y, sin_y = math.cos(yaw), math.sin(yaw)
+    cos_p, sin_p = math.cos(pitch), math.sin(pitch)
+
+    rot: list[tuple[float, float, float]] = []
+    for vx, vy, vz, _, _ in mesh["vertices"]:
+        rx = vx * cos_y - vz * sin_y
+        rz0 = vx * sin_y + vz * cos_y
+        ry = vy * cos_p - rz0 * sin_p
+        rz = vy * sin_p + rz0 * cos_p
+        rot.append((rx, ry, rz))
+
+    return rot
+
+
+def _comparison_span(meshes):
+    """A single cm-to-pixel scale keeps width and length changes visible."""
+    spans = []
+    for mesh in meshes:
+        points = _rotate_mesh(mesh, *mesh["cam"])
+        xs, ys, _ = zip(*points)
+        spans.append((max(xs)-min(xs), max(ys)-min(ys)))
+    return tuple(max(axis) for axis in zip(*spans))
+
+
 def _render_mesh_region(
     canvas: CanvasRGB,
     rect: tuple[int, int, int, int],
@@ -297,6 +322,7 @@ def _render_mesh_region(
     rejected: bool = False,
     escalate: bool = False,
     yaw_offset: float = 0.0,
+    shared_span: tuple[float, float] | None = None,
 ) -> None:
     x0, y0, x1, y1 = rect
     w = x1 - x0
@@ -308,7 +334,8 @@ def _render_mesh_region(
 
     # Ultra-fast native C Z-buffer rasterizer (~0.3ms for 11,776 triangles, ~180x faster than Python!)
     fast_lib = get_fast_lib()
-    if fast_lib is not None and not escalate:
+    garment = mesh.get("scope") == "garment"
+    if fast_lib is not None and not escalate and not garment:
         nu, nv = mesh["nu"], mesh["nv"]
         count = len(mesh["vertices"])
         pos_c = mesh.get("pos_c")
@@ -330,25 +357,16 @@ def _render_mesh_region(
         )
         return
 
-    cos_y, sin_y = math.cos(yaw), math.sin(yaw)
-    cos_p, sin_p = math.cos(pitch), math.sin(pitch)
-
-    # Rotate vertices and auto-fit generously to 74% of stage height (DESIGN.md)
-    rot: list[tuple[float, float, float]] = []
-    for vx, vy, vz, _, _ in mesh["vertices"]:
-        rx = vx * cos_y - vz * sin_y
-        rz0 = vx * sin_y + vz * cos_y
-        ry = vy * cos_p - rz0 * sin_p
-        rz = vy * sin_p + rz0 * cos_p
-        rot.append((rx, ry, rz))
-
+    rot = _rotate_mesh(mesh, yaw, pitch)
     xs = [p[0] for p in rot]
     ys = [p[1] for p in rot]
     span_x = max(1e-3, max(xs) - min(xs))
     span_y = max(1e-3, max(ys) - min(ys))
     mid_x = 0.5 * (min(xs) + max(xs))
     mid_y = 0.5 * (min(ys) + max(ys))
-    scale = min((w * 0.68) / span_x, (h * 0.72) / span_y)
+    if shared_span is not None:
+        span_x, span_y = shared_span
+    scale = min((w * .81) / span_x, (h * .80) / span_y) if garment else min((w * 0.68) / span_x, (h * 0.72) / span_y)
     cx = x0 + w * 0.5
     cy = y0 + h * 0.51
     fov = 96.0
@@ -356,7 +374,7 @@ def _render_mesh_region(
     proj: list[tuple[float, float, float, float, float, float]] = []
     max_sy = y0
     for rx, ry, rz in rot:
-        persp = fov / max(24.0, fov - rz)
+        persp = 1 if garment else fov / max(24.0, fov - rz)
         sx = cx + (rx - mid_x) * scale * persp
         sy = cy - (ry - mid_y) * scale * persp
         proj.append((sx, sy, rz, rx, ry, rz))
@@ -367,6 +385,12 @@ def _render_mesh_region(
 
     front_rgb = (232, 214, 214) if (rejected or escalate) else (235, 229, 219)
     back_rgb = (204, 184, 184) if (rejected or escalate) else (196, 203, 215)
+    if garment:
+        front_rgb = back_rgb = {
+            "tops": (152, 188, 184), "shirts": (175, 191, 224), "knits": (204, 155, 125),
+            "outerwear": (173, 156, 123), "skirts": (132, 161, 188), "dresses": (199, 138, 125),
+            "pants": (114, 143, 173), "onepiece": (118, 158, 151)
+        }[mesh["group"]]
     key_l = (-0.46, 0.66, 0.59)
     fill_l = (0.58, -0.18, 0.48)
     rim_l = (0.08, 0.42, -0.90)
@@ -394,7 +418,9 @@ def _render_mesh_region(
         spec = (max(0.0, nz * 0.8 + ny * 0.42) ** 12) * 0.14
         lum = min(1.12, 0.46 + d_key * 0.56 + d_fill * 0.18 + d_rim * 0.12 + spec)
         base = front_rgb if is_front else back_rgb
-        if flag == 1:
+        if garment:
+            base = (74, 179, 204) if flag == 4 else tuple(k * (1, .81, .9, .61)[flag] for k in base)
+        elif flag == 1:
             base = (180, 200, 238) if not (rejected or escalate) else (225, 165, 165)
         elif strain_arr is not None and ia < len(strain_arr):
             # Subtle strain tint on high-tension regions during 5mm physics mode
@@ -416,7 +442,7 @@ def _render_mesh_region(
     for _, pa, pb, pc, pd, col, flag in faces:
         canvas.fill_tri(pa, pb, pc, col, rect)
         canvas.fill_tri(pa, pc, pd, col, rect)
-        if flag == 1:
+        if flag == 1 and not garment:
             edge_c = (185, 28, 28) if (rejected or escalate) else (26, 86, 219)
             canvas.draw_line(pa[0], pa[1], pb[0], pb[1], edge_c, thickness=1)
 
@@ -450,6 +476,8 @@ def _render_2d_panel(
         canvas.fill_rect(x0 + 1, gy, x1 - 1, gy + 1, (242, 240, 235))
 
     title_2d = f"IMPORTED {ev['source_format'].upper()}" if lines_override is not None else "2D FLAT PATTERN"
+    if ev.get("scope") == "garment":
+        title_2d = "DRAFT BLOCKS"
     canvas.draw_text(x0 + 18, y0 + 16, title_2d[:20], (90, 96, 109), scale=2)
 
     lines = lines_override if lines_override is not None else build_2d_pattern_lines(name, value, stretch)
@@ -484,6 +512,11 @@ def _render_2d_panel(
     # Footer metadata block
     fy = y1 - 96
     canvas.fill_rect(x0 + 1, fy, x1 - 1, fy + 1, (226, 224, 218))
+    if ev.get("scope") == "garment":
+        canvas.draw_text(x0+18, fy+14, f"{ev['measurement']}  {ev['value']:g} CM", (23, 22, 20), scale=2)
+        canvas.draw_text(x0+18, fy+42, f"BASE {ev['baseline_cm']} CM", (26, 86, 219), scale=2)
+        canvas.draw_text(x0+18, fy+69, "ILLUSTRATIVE ONLY / NO SEAM ALLOWANCE", (90, 96, 109), scale=1)
+        return
     canvas.draw_text(x0 + 18, fy + 14, f"SLUG: {ev['slug']}", (23, 22, 20), scale=2)
     canvas.draw_text(x0 + 18, fy + 40, f"ARG : {ev['value']} {ev['unit']}", (26, 86, 219), scale=2)
     canvas.draw_text(x0 + 18, fy + 66, ev["book_ref"][:26], (90, 96, 109), scale=1)
@@ -497,10 +530,11 @@ def render_single_png(
     has_elastic: bool = False,
     precision_mode: str = "quick",
     backend: str = "auto",
+    target_cm: float | None = None,
 ) -> tuple[Path, dict[str, Any]]:
     """Render a high-clarity 960x560 single-parameter 2D+3D PNG verification card."""
     slug = resolve_slug(name)
-    ev = evaluate_candidate(slug, value, stretch=stretch, has_elastic=has_elastic)
+    ev = evaluate_candidate(slug, value, stretch=stretch, has_elastic=has_elastic, target_cm=target_cm)
     is_5mm = precision_mode != "quick"
     mesh = build_local_mesh(slug, value, stretch=stretch, precision="gpu-5mm" if is_5mm else "quick")
 
@@ -534,6 +568,11 @@ def render_single_png(
         }
         ev = {**ev, "precision_mode": "quick", "physics": physics_meta}
 
+    if ev.get("scope") == "garment":
+        if not is_5mm:
+            physics_meta.update(particle_distance_mm=None, scope="garment_geometry", engine_label="SILHOUETTE")
+        else:
+            ev["summary"] = f"{ev['measurement']} {value:g} cm | {ev['focus']} patch {physics_meta['particle_distance_mm']} mm"
     w, h = 960, 560
     canvas = CanvasRGB(w, h, bg=(247, 245, 240))
 
@@ -544,6 +583,8 @@ def render_single_png(
     canvas.draw_text(40, 18, f"CHECK-GARMENT  {ev['en_label'].upper()}", (23, 22, 20), scale=2)
 
     pbg, pfg, ptxt = _verdict_palette(ev["verdict"])
+    if ev.get("scope") == "garment":
+        ptxt = "CHECK STRETCH" if ev["requires_stretch_check"] else "DRAFT ONLY"
     pw = len(ptxt) * 12 + 24
     canvas.draw_pill(w - pw - 18, 12, ptxt, pbg, pfg, scale=2)
 
@@ -559,6 +600,8 @@ def render_single_png(
 
     # Top-left engine precision tag on 3D pane
     eng_tag = physics_meta["engine_label"] if is_5mm else "CPU QUICK MODE"
+    if ev.get("scope") == "garment":
+        eng_tag = f"LOCAL 5MM / {ev['focus']}" if is_5mm else "SILHOUETTE"
     eng_bg = (220, 245, 229) if is_5mm else (238, 242, 252)
     eng_fg = (21, 128, 61) if is_5mm else (26, 86, 219)
     canvas.draw_pill(346, 66, eng_tag[:26], eng_bg, eng_fg, scale=1)
@@ -580,6 +623,7 @@ def render_sweep_png(
     has_elastic: bool = False,
     precision_mode: str = "quick",
     backend: str = "auto",
+    target_cm: float | None = None,
 ) -> tuple[Path, list[dict[str, Any]]]:
     """Render a 2x2 comparison PNG sheet for multi-value parameter sweeps."""
     slug = resolve_slug(name)
@@ -592,19 +636,20 @@ def render_sweep_png(
     canvas.fill_rect(0, 0, w, 52, (255, 255, 255))
     canvas.fill_rect(0, 52, w, 53, (226, 224, 218))
     canvas.fill_rect(18, 19, 30, 31, (21, 128, 61) if is_5mm else (26, 86, 219))
-    mode_lbl = "5MM GPU SWEEP" if is_5mm else "QUICK SWEEP"
+    mode_lbl = "LOCAL 5MM" if is_5mm else "QUICK SWEEP"
     canvas.draw_text(40, 18, f"CHECK-GARMENT {mode_lbl}  {meta['en_label'].upper()}", (23, 22, 20), scale=2)
     canvas.draw_text(w - 260, 20, meta["book_ref"][:26], (90, 96, 109), scale=1)
 
     cw = w // 2
     ch = (h - 53) // 2
     evals: list[dict[str, Any]] = []
+    meshes = []
     stretch_keys = ["non_stretch", "low_stretch", "mid_stretch", "high_stretch"]
     compare_st = bool(meta.get("compare_stretches")) and len(vals) == 4 and len(set(vals)) == 1
 
     for idx, val in enumerate(vals):
         st_key = stretch_keys[idx] if compare_st else stretch
-        ev = evaluate_candidate(slug, val, stretch=st_key, has_elastic=has_elastic)
+        ev = evaluate_candidate(slug, val, stretch=st_key, has_elastic=has_elastic, target_cm=target_cm)
         mesh = build_local_mesh(slug, val, stretch=st_key, precision="gpu-5mm" if is_5mm else "quick")
         if is_5mm:
             mesh, pm = simulate_mesh_5mm(mesh, val, has_elastic=has_elastic, backend=backend, substeps=64)
@@ -613,7 +658,15 @@ def render_sweep_png(
                 ev["verdict"] = "WARN_EXTREME" if float(val) > 2.65 else "SIMULATED_5MM_OK"
                 ev["requires_5mm_physics"] = False
                 ev["summary"] = f"PD {pm['particle_distance_mm']}MM | STRAIN {pm['max_strain_pct']}% | {pm['backend'].upper()}"
+        if ev.get("scope") == "garment" and not is_5mm:
+            ev.update(precision_mode="quick", physics=dict(backend="cpu-quick", scope="garment_geometry",
+                      particle_distance_mm=None, vertex_count=len(mesh["vertices"]), substeps=0))
         evals.append(ev)
+        meshes.append(mesh)
+
+    span = _comparison_span(meshes) if meta.get("scope") == "garment" else None
+    for idx, (val, mesh, ev) in enumerate(zip(vals, meshes, evals)):
+        st_key = stretch_keys[idx] if compare_st else stretch
         col_i = idx % 2
         row_i = idx // 2
         rx0 = col_i * cw
@@ -624,11 +677,14 @@ def render_sweep_png(
             canvas,
             (rx0 + 2, ry0 + 2, rx1 - 2, ry1 - 36),
             mesh,
+            shared_span=span,
             rejected=(ev["verdict"] == "REJECT_DISTORTED"),
             escalate=(ev["requires_5mm_physics"] and not is_5mm),
         )
         canvas.stroke_rect(rx0, ry0, rx1, ry1, (218, 220, 226), t=1)
         pbg, pfg, ptxt = _verdict_palette(ev["verdict"])
+        if ev.get("scope") == "garment":
+            ptxt = "CHECK STRETCH" if ev["requires_stretch_check"] else "DRAFT ONLY"
         tag = st_key.replace("_stretch", "").upper() if compare_st else f"{val:g} {meta['unit']}"
         canvas.draw_pill(rx0 + 12, ry0 + 10, tag, (255, 255, 255), (23, 22, 20), scale=2)
         pw = len(ptxt) * 6 + 20

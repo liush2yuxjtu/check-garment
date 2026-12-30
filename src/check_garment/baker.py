@@ -16,6 +16,13 @@ from .catalog import resolve_slug
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 
+def _ui_script() -> str:
+    data = (ASSETS_DIR / "wardrobe.json").read_text(encoding="utf-8").replace("<", r"\u003c")
+    wardrobe = (ASSETS_DIR / "wardrobe.js").read_text(encoding="utf-8")
+    ui = (ASSETS_DIR / "lite_pattern_checker_ui.js").read_text(encoding="utf-8")
+    return f"window.__GARMENT_BLOCKS__={data};\n{wardrobe}\n{ui}"
+
+
 def _wasm_bootstrap_script() -> str:
     wasm_path = ASSETS_DIR / "cloth_xpbd_5mm.wasm"
     if not wasm_path.exists():
@@ -34,7 +41,7 @@ def bake_standalone_html(
     slug = resolve_slug(structure)
     prec = "gpu-5mm" if precision not in ("quick", "cpu") else "quick"
     css = (ASSETS_DIR / "lite_pattern_checker_ui.css").read_text(encoding="utf-8")
-    js = (ASSETS_DIR / "lite_pattern_checker_ui.js").read_text(encoding="utf-8")
+    js = _ui_script()
     wasm_tag = _wasm_bootstrap_script()
 
     html = f"""<!doctype html>
@@ -43,7 +50,7 @@ def bake_standalone_html(
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; connect-src blob: data:; base-uri 'none'; form-action 'none'" />
-  <title>成衣工坊 · 局部 3D 纸样快验展台</title>
+  <title>成衣工坊 · 选款试版</title>
   <style>
     html, body {{ margin: 0; padding: 0; width: 100%; }}
     #lite-pattern-checker-root {{ width: 100%; height: 640px; }}
@@ -78,7 +85,7 @@ def inject_into_lite_viewer(base_html: Path, out_html: Path) -> int:
     if not base_html.exists():
         raise FileNotFoundError(f"Base Lite Viewer HTML not found: {base_html}")
     css = (ASSETS_DIR / "lite_pattern_checker_ui.css").read_text(encoding="utf-8")
-    js = (ASSETS_DIR / "lite_pattern_checker_ui.js").read_text(encoding="utf-8")
+    js = _ui_script()
     wasm_tag = _wasm_bootstrap_script()
     source = base_html.read_text(encoding="utf-8")
 
@@ -87,7 +94,7 @@ def inject_into_lite_viewer(base_html: Path, out_html: Path) -> int:
     if marker_start in source and marker_end in source:
         head, rest = source.split(marker_start, 1)
         _, tail = rest.split(marker_end, 1)
-        source = head.rstrip("\n") + tail.lstrip("\n")
+        source = head.removesuffix("\n") + tail.removeprefix("\n")
 
     injection = (
         f"\n{marker_start}\n"

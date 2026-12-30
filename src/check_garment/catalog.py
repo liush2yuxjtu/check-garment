@@ -1,6 +1,7 @@
 """Canonical catalog & geometric parameter evaluators for check-garment.
 
 Covers:
+  - 68 graded garment examples from eight groups, measured in centimetres.
   - 5 core Lite-3D local sweep & drape specials (including fail-closed 5mm elastic guard)
   - 14 special classic garment 3D structures covering ALL 22 solvers / 4 volumes of
     《世界经典服装设计与纸样》 (ask-pattern-design-book)
@@ -11,6 +12,8 @@ from __future__ import annotations
 
 import math
 from typing import Any
+
+from . import wardrobe
 
 STRETCH_PROFILES: dict[str, dict[str, Any]] = {
     "non_stretch": {"label": "无弹", "en": "Non-Stretch", "tier": 4, "drop_pct": 0.0, "stiff": 0.85},
@@ -349,6 +352,8 @@ STRUCTURES: dict[str, dict[str, Any]] = {
     },
 }
 
+STRUCTURES.update({k: wardrobe.metadata(k) for k in wardrobe.STYLES})
+
 # Underscore aliases + remaining textbook svgKey aliases -> canonical slug
 ALL_ALIASES: dict[str, str] = {
     k.replace("-", "_"): k for k in STRUCTURES
@@ -373,6 +378,13 @@ ALL_ALIASES.update({
 })
 
 
+for _slug, _style in wardrobe.STYLES.items():
+    for _key in [_style["label"], _style["en"], *_style["aliases"]]:
+        _alias = _key.lower().replace(" ", "-")
+        if _alias != _slug and _alias not in STRUCTURES:
+            ALL_ALIASES[_alias] = _slug
+
+
 def resolve_slug(name: str) -> str:
     """Resolve kebab-case, snake_case, or textbook svgKey alias to a canonical slug."""
     raw = name.strip().lower().replace(" ", "-")
@@ -383,6 +395,8 @@ def resolve_slug(name: str) -> str:
     alt = raw.replace("_", "-")
     if alt in STRUCTURES:
         return alt
+    if alt in ALL_ALIASES:
+        return ALL_ALIASES[alt]
     raise ValueError(
         f"Unknown garment slug: {name!r}. Valid slugs: {', '.join(sorted(STRUCTURES))}"
     )
@@ -427,6 +441,7 @@ def evaluate_candidate(
     value: float,
     stretch: str = "non_stretch",
     has_elastic: bool = False,
+    target_cm: float | None = None,
 ) -> dict[str, Any]:
     """Evaluate one local pattern parameter with distortion pruning and 5mm fail-closed guard."""
     slug = resolve_slug(name)
@@ -448,6 +463,12 @@ def evaluate_candidate(
         "requires_5mm_physics": False,
         "arc_length_error_pct": 0.0,
     }
+
+    if slug in wardrobe.STYLES:
+        if has_elastic:
+            raise ValueError("Select elastic-cuff or an imported elastic edge for a band simulation.")
+        base.pop("arc_length_error_pct")
+        return {**base, **wardrobe.evaluate(slug, value, stretch, target_cm)}
 
     if slug == "elastic-cuff" or has_elastic:
         return {
@@ -747,20 +768,25 @@ def run_sweep(
     compare_stretches: bool = False,
     has_elastic: bool = False,
     target_width_ratio: float | None = None,
+    target_cm: float | None = None,
 ) -> dict[str, Any]:
     slug = resolve_slug(name)
     candidates: list[dict[str, Any]] = []
     if compare_stretches or (STRUCTURES[slug].get("compare_stretches") and len(values) == 4 and len(set(values)) == 1):
         base_val = values[0] if values else STRUCTURES[slug]["default"]
         for st_key in STRETCH_PROFILES:
-            candidates.append(evaluate_candidate(slug, base_val, st_key, has_elastic=has_elastic))
+            candidates.append(evaluate_candidate(slug, base_val, st_key, has_elastic=has_elastic, target_cm=target_cm))
     else:
         for val in values:
-            candidates.append(evaluate_candidate(slug, val, stretch, has_elastic=has_elastic))
+            candidates.append(evaluate_candidate(slug, val, stretch, has_elastic=has_elastic, target_cm=target_cm))
 
     best = None
     valid_pool = [c for c in candidates if c["verdict"] not in ("REJECT_DISTORTED", "ESCALATE_5MM_PHYSICS")]
-    if target_width_ratio is not None and valid_pool:
+    if slug in wardrobe.STYLES:
+        # Never pick a design for the user just because it was listed first.
+        if target_cm is not None and valid_pool and valid_pool[0]["target_in_range"]:
+            best = min(valid_pool, key=lambda c: abs(c["target_delta_cm"]))
+    elif target_width_ratio is not None and valid_pool:
         best = min(
             valid_pool,
             key=lambda c: abs(c.get("silhouette_width_ratio", 1.0) - target_width_ratio),

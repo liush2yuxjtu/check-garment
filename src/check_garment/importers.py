@@ -631,8 +631,11 @@ def parse_svg_bytes(raw: bytes, filename: str = "pattern.svg") -> list[dict[str,
 def parse_json_or_csv_bytes(raw: bytes, filename: str = "pattern.json") -> list[dict[str, Any]]:
     text = raw.decode("utf-8", errors="replace").strip()
     found: list[tuple[str, list[Point]]] = []
+    hint = "auto"
     if text.startswith("{") or text.startswith("["):
         data = json.loads(text)
+        if isinstance(data, dict) and data.get("unit") == "cm":
+            hint = "cm"
         if isinstance(data, list) and data and isinstance(data[0], (list, tuple)):
             found.append((Path(filename).stem, [(float(p[0]), float(p[1])) for p in data]))
         elif isinstance(data, dict) and "pieces" in data:
@@ -650,7 +653,7 @@ def parse_json_or_csv_bytes(raw: bytes, filename: str = "pattern.json") -> list[
                 pts.append((float(nums[0]), float(nums[1])))
         if len(pts) >= 3:
             found.append((Path(filename).stem, pts))
-    scaled = _auto_scale_to_cm(found)
+    scaled = _auto_scale_to_cm(found, hint)
     return [pc for nm, pts in scaled if (pc := _normalize_piece(nm, pts, "json_csv", filename)) is not None]
 
 

@@ -1,25 +1,41 @@
 ---
 name: lite-3d-pattern-checker
 description: >-
-  Run a dual-mode standalone local 3D garment pattern checker CLI (`check-garment --name {SLUG} --args {NUMBER}`),
-  standalone Agent Skill, and offline baked HTML playground with BOTH:
-  (1) CPU Quick mode (`--mode quick`, ~15mm fast geometry, ~60ms, fail-closed elastic guard) AND
-  (2) GPU / WASM High-Precision <=5mm XPBD Physics mode (`--mode gpu-5mm`, real WebGPU WGSL compute/render +
-  compiled 7.3 KB Rust `wasm32-unknown-unknown` binary + native Apple Metal GPU compute, simulating elastic
-  shirring, stretch-tier gravity droop, and dense <=5mm folds). Covers 5 local sweep/drape specials plus all
-  14 special classic 3D garment structures from 《世界经典服装设计与纸样》. Make sure to use this skill
-  whenever the user asks for `check-garment`, a lite 3D pattern checker, CPU quick vs GPU/WASM 5mm precision
-  comparison, elastic shirring 5mm verification, or baking into Atelier Lite Viewer HTML.
+  Use check-garment to compare 68 example garment blocks across 8 families,
+  inspect 19 local structures, or load a pattern piece. Produce measured
+  drafting suggestions, a PNG, an offline 3D gallery, or a Lite Viewer plugin.
+  Use quick geometry for silhouettes and local 5 mm physics for folds.
 ---
 
-# Lite 3D Pattern Checker (`lite-3d-pattern-checker` / `check-garment` v0.3.0)
+# Lite 3D Pattern Checker · 0.6.0
 
-A **100% standalone**, zero-CDN, dual-precision local 3D garment pattern verification toolkit delivered in **all 3 versions** (CLI + Agent Skill + Offline Baked HTML) with **BOTH** execution tiers:
+## Garment blocks
 
-| Precision Tier | CLI Flag | HTML Toggle | Engine Under the Hood | Best For |
-| --- | --- | --- | --- | --- |
-| **CPU Quick (~15mm)** | `--mode quick` (default) | `快速` | Pure-Python / JS geometric solver (~750 quads, `<80ms`, zero GPU) | Instant parameter sweeps (`1.5..3.0x`), rapid silhouette pruning; fail-closed blocks `elastic-cuff` |
-| **GPU / WASM 5mm XPBD** | `--mode gpu-5mm` | `5mm` | **Browser**: Real WebGPU (`WGSL` compute + depth-buffered render) → embedded **Rust `wasm32` (`cloth_xpbd_5mm.wasm`, 7.3 KB)**. **CLI**: Native **Apple Metal GPU** → **Rust WASM (`cloth_xpbd_5mm.wasm`)** → Python 5mm fallback (`<= 5.0 mm` particle spacing, `3,000–6,045` verts, `72–90` XPBD substeps) | **Elastic shirring (`elastic-cuff`)**, high-precision `<=5mm` cloth folds, strain inspection, final sign-off |
+1. Read the list with `check-garment --garments --json`.
+2. Match the requested garment to a label or slug. Check its adjustable measurement and range.
+3. Compare the four sizes at one scale using `--args sweep`.
+4. Use `--target-cm` only for a known finished measurement. A positive delta means add length or width.
+5. Inspect the PNG. Review the chosen measurement against the reference before exporting a block.
+
+```bash
+check-garment --group dresses
+check-garment --name wide-leg-pants --args sweep --target-cm 80 --out pants.png --json
+check-garment --name 阔腿裤 --args 80 --pattern-out pants.json --out chosen.png --json
+check-garment --input pants.json --list-pieces
+check-garment --name puff-dress --args 29 --mode gpu-5mm --json
+check-garment --bake wardrobe.html
+```
+
+Use `python3 scripts/lite_pattern_checker.py` in place of `check-garment` inside the standalone skill.
+Use one of `tops`, `shirts`, `knits`, `outerwear`, `skirts`, `dresses`, `pants`, or `onepiece` with `--group`.
+
+Each example adjusts one finished dimension in cm. The other measurements are illustrative.
+The 2D outlines omit seam allowances. Check the selected `measurement`, `target_delta_cm`, and `target_in_range`.
+Without a target or outside the range, leave the selection open.
+The 3D silhouette uses graded sections. In garment mode, the 5 mm solver runs only on the highlighted region.
+Report the actual backend and the tested region. Keep `fit_verified` false.
+Use a matched avatar, seams and native CLO simulation for full fit, pressure or collision decisions.
+Check imported files one piece at a time. A block import restores its flat pieces.
 
 ## 1. Dual-Mode Agent CLI Workflow (`check-garment`) — Presets + Your Own Patterns
 
@@ -61,7 +77,7 @@ Standalone script fallback (works anywhere by copying this skill folder):
 python3 scripts/lite_pattern_checker.py --name elastic-cuff --args 2.0 --mode gpu-5mm
 ```
 
-**Agent Vision Rule**: Always inspect the returned `IMAGE:` PNG with `read_file` before reporting parameters. Use `--mode quick` for initial sweeps; automatically escalate to `--mode gpu-5mm` for `elastic-cuff`, high-stretch fabrics, or any `ESCALATE_5MM_PHYSICS` verdict.
+Inspect the rendered PNG before reporting parameters. Start local sweeps with `--mode quick`. Use `--mode gpu-5mm` for elastic shirring and any `ESCALATE_5MM_PHYSICS` result.
 
 ## 2. Bake Offline HTML (Embedded Rust WASM + WebGPU WGSL + CPU Quick)
 
@@ -75,7 +91,7 @@ check-garment --bake ./atelier-lite-viewer-with-pattern-checker.html \
   --base-lite-viewer ./atelier-batch-compare-5cloths-offline.html
 ```
 
-## 3. All 19 Canonical Slugs (5 Local Specials + 14 Classic Pattern Book Vol.1–4)
+## 3. 19 Local Structures (5 Local Specials + 14 Classic Pattern Book Vol.1–4)
 
 - **Local Specials**: `flare-sleeve`, `pleated-collar`, `local-pleat`, `hem-drape`, `elastic-cuff`
 - **Vol.1–2 Classic Specials**: `dart-transfer`, `collar-stand`, `collarless-contour`, `sleeve-setin`, `sleeve-raglan`, `hood-draft`
