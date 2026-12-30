@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from check_changelogs import audit, NAMES, TEMPLATES
+from check_changelogs import audit, lead_issue, NAMES, TEMPLATES
 from landings import evidence, repo_name, ZERO
 
 
@@ -69,6 +69,63 @@ class Editions(unittest.TestCase):
         self.assertFalse(audit(self.root))
         self.ux.write_text(text + note, encoding="utf-8")
         self.assertTrue(audit(self.root))
+
+    def test_independent_actions_and_voice(self):
+        for text in ("你可以导入纸样并导出净样。", "你可以选款然后导出纸样。",
+                     "你可以先确认单位再导入纸样。", "纸样已被导入。", "已发布三份更新日志。",
+                     "你可以导入纸样也可以导出净样。", "工具核对了单位同时标记错误。"):
+            with self.subTest(text=text):
+                self.ux.write_text(self.head + "- " + text + "\n", encoding="utf-8")
+                self.assertTrue(audit(self.root))
+        lines = ("你可以并排查看四个尺寸。", "工具会合并重复条目。", "工具会一并导出四个尺寸。",
+                 "你可以并行运行检查。", "图谱可以同时显示四个尺寸。", "Agent 不再推荐样衣。",
+                 "你可以查看被套的净样。", "Agent 暂且保留草稿。", "更新日志同时显示三个版本。",
+                 "已更新的图谱包含 74 个设计。", "纸样台会将更新记录同时显示在三个页面。")
+        self.ux.write_text(self.head + "".join("- " + line + "\n" for line in lines), encoding="utf-8")
+        self.assertEqual(audit(self.root), [])
+
+    def test_progress_and_delivery_opening(self):
+        for lead in ("我已将更新日志拆成三份并发布到 GitHub。", "我读回了文件并核对了日期。",
+                     "我已拆分并完成发布。", "我已核对日期并已发布日志。",
+                     "我已完成拆分。我已发布日志。", "我已读回文件。\n我已核对日期。",
+                     "我已核对日期，稍后发布。", "日志已被发布。", "已起草三份日志。", ""):
+            with self.subTest(lead=lead):
+                self.assertIsNotNone(lead_issue(lead))
+        for lead in ("我已发布三份更新日志。", "我已起草三份更新日志。",
+                     "我已核对[主分支记录](https://example.org/history?from=1&to=2)。",
+                     "我已核对 **Node.js 22** 的版本要求。"):
+            with self.subTest(lead=lead):
+                self.assertIsNone(lead_issue(lead))
+
+    def test_lead_cli_alone_and_with_drafts(self):
+        script = TEMPLATES.parent / "scripts/check_changelogs.py"
+
+        def run(*args):
+            return subprocess.run([sys.executable, "-B", str(script), *args], cwd=self.root,
+                                  text=True, capture_output=True)
+
+        self.assertEqual(run(".", "--lead", "我已起草三份更新日志。").returncode, 0)
+        self.assertIn("首段", run(".", "--lead", "我已拆分并发布日志。").stderr)
+        self.ux.unlink()
+        self.assertEqual(run("--lead", "我已核对日期。").returncode, 0)
+        self.assertNotEqual(run(".", "--lead", "我已核对日期。").returncode, 0)
+        self.assertNotEqual(run().returncode, 0)
+
+    def test_stricter_prose_checks_do_not_require_rewriting_history(self):
+        prior = self.root / "before"
+        prior.mkdir()
+        old = self.head + "- 你可以导入纸样并导出净样。\n"
+        self.ux.write_text(old, encoding="utf-8")
+        for name in NAMES:
+            (prior / name).write_bytes((self.root / name).read_bytes())
+        new = self.valid.replace("2026-12-30", "2026-12-31") + "\n## " + old.split("## ", 1)[1]
+        self.ux.write_text(new, encoding="utf-8")
+        self.assertTrue(audit(self.root))
+        self.assertFalse(audit(self.root, prior, ["2026-12-31"]))
+        self.ux.write_text(new.replace("并导出", "并保存"), encoding="utf-8")
+        self.assertTrue(audit(self.root, prior, ["2026-12-31"]))
+        self.ux.write_text(new.replace("选款。", "选款并保存草稿。"), encoding="utf-8")
+        self.assertTrue(audit(self.root, prior, ["2026-12-31"]))
 
     def test_untouched_history(self):
         prior = self.root / "before"

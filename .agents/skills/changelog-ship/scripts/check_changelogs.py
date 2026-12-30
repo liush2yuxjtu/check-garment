@@ -1,4 +1,4 @@
-"""Validate the three reader editions. Facts and audience fit still need review."""
+"""Check the three changelogs or a proposed opening sentence. Review meaning separately."""
 import argparse
 from datetime import date
 from pathlib import Path
@@ -19,6 +19,34 @@ ARTIFACT = re.compile(
     r"基线范围|提交清单|提交对比|次提交|验收结果|本轮未|线上状态未|暂无(?:变化|更新|变更)|"
     r"\d+\s*(?:个文件|行代码)|Activity API|SHA-?256|\b(?:TODO|TBD|FIXME)\b", re.I)
 
+# These are editing cues, not a Chinese parser. Avoid splitting 并排, 合并, 一并 or 并行.
+ACTION = (r"(?:生成|起草|拆分|整理|改写|更新|发布|推送|提交|上传|下载|发送|"
+          r"导入|导出|打开|保存|关闭|创建|删除|恢复|显示|标出|检查|核对|读回|比对|"
+          r"验证|测试|切换|选择|推荐|记录|修复|同步|添加|移除|运行|执行|完成|标记)")
+CHAIN = re.compile(
+    r"(?<![暂姑尚])且|然后|随后"
+    rf"|(?<![合兼归吞一购])并(?=(?:已(?:经)?|可(?:以)?|会|需要|应)?(?:把|将|{ACTION}))"
+    rf"|先.+?再(?={ACTION})|{ACTION}了.+?同时(?={ACTION})"
+    rf"|(?:可以|能够|需要|会).+?也(?:可以|能|需要|会)(?={ACTION})")
+
+
+def sentence_issue(text):
+    if not re.fullmatch(r"[^。！？!?，,;；\r\n]+。", text) or not re.search(r"[\u4e00-\u9fff]", text):
+        return "请只写一句中文短句。"
+    if CHAIN.search(text):
+        return "请把独立动作分开写。"
+    if re.search(r"(?:已|会|将|可|能)被|被" + ACTION, text):
+        return "请改用主动语态。"
+    if re.match(rf"(?:已(?:经)?|现可|现在可以|支持){ACTION}(?!的)", text):
+        return "请写出动作主语。"
+    return None
+
+
+def lead_issue(text):
+    # Only the link label is visible to the reader. A URL may contain punctuation.
+    visible = re.sub(r"\[([^\]\n]+)\]\([^()\n]+\)", r"\1", text.strip())
+    return sentence_issue(visible.replace("**", ""))
+
 
 def sections(text):
     """Slice by complete dates so earlier words and whitespace stay intact."""
@@ -27,7 +55,7 @@ def sections(text):
             for day, section in zip(parts[1::2], parts[2::2])}
 
 
-def check(path):
+def check(path, style_days=None):
     if path.is_symlink() or not path.is_file():
         return ["expected a regular file"]
     try:
@@ -76,9 +104,11 @@ def check(path):
                 errors.append(f"{number}: empty feature heading")
             topic = line
             have_item = False
-        elif line.startswith("- ") and re.search(r"[\u4e00-\u9fff]", line):
-            if not re.fullmatch(r"- [^。！？!?，,;；]+。", line) or re.search("(?<!暂)且", line):
-                errors.append(f"{number}: use one short Chinese sentence per bullet")
+        elif line.startswith("- "):
+            if style_days is None or (last and last.isoformat() in style_days):
+                issue = sentence_issue(line[2:])
+                if issue:
+                    errors.append(f"{number}: {issue}")
             have_item = True
         else:
             errors.append(f"{number}: use a feature heading or Chinese bullet")
@@ -94,9 +124,11 @@ def check(path):
 def audit(directory, previous=None, days=()):
     errors = []
     has_days = False
+    # Preserve historical wording. The date comparison below still protects every other day.
+    style_days = set(days) if previous is not None else None
     for name in NAMES:
         path = directory / name
-        issues = check(path)
+        issues = check(path, style_days)
         if issues:
             errors.extend(f"{name}: {msg}" for msg in issues)
             continue
@@ -121,14 +153,22 @@ def audit(directory, previous=None, days=()):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path, nargs="?", default=Path("."))
+    parser.add_argument("directory", type=Path, nargs="?",
+                        help="Changelog directory. Defaults to . unless checking only --lead")
+    parser.add_argument("--lead", help="First paragraph of a progress update or delivery message")
     parser.add_argument("--previous", type=Path, help="Directory with prior split editions")
     parser.add_argument("--day", type=date.fromisoformat, action="append", default=[],
                         help="Editable Shanghai date, repeat for each date")
     args = parser.parse_args()
     if bool(args.previous) != bool(args.day):
         parser.error("use --previous and --day together for incremental updates")
-    problems = audit(args.directory, args.previous, [d.isoformat() for d in args.day])
+    problems = []
+    if args.directory is not None or args.previous or args.lead is None:
+        problems = audit(args.directory or Path("."), args.previous, [d.isoformat() for d in args.day])
+    if args.lead is not None:
+        issue = lead_issue(args.lead)
+        if issue:
+            problems.append(f"首段: {issue}")
     if problems:
         sys.exit("\n".join(problems))
-    print("Three editions checked. Verify facts, audience and active voice separately.")
+    print("格式检查通过。请另行核对事实、主语和动作。")
