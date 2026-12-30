@@ -17,8 +17,6 @@ SKILL_SCRIPTS = Path(__file__).resolve().parent
 if str(SKILL_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SKILL_SCRIPTS))
 
-from check_garment.baker import bake_standalone_html, inject_into_lite_viewer
-from check_garment.catalog import STRUCTURES, resolve_slug, run_sweep
 from check_garment.cli import main as cli_main
 
 
@@ -27,6 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     # Backward compatibility for `sweep` and `bake` subcommands
     if raw and raw[0] == "bake":
         import argparse
+        from check_garment.baker import bake_standalone_html, inject_into_lite_viewer
         ap = argparse.ArgumentParser()
         ap.add_argument("--out", type=Path, required=True)
         ap.add_argument("--structure", default=None)
@@ -43,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if raw and raw[0] == "sweep":
         import argparse, json
+        from check_garment.catalog import resolve_slug, run_sweep
         ap = argparse.ArgumentParser()
         ap.add_argument("--structure", required=True)
         ap.add_argument("--values", default="")

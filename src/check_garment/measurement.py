@@ -1,9 +1,4 @@
-"""Local drafting guidance in millimetres. Inputs are normalized net pieces in cm.
-
-Use only the specified open edge. A sleeve tube cannot determine shoulder
-placement or simulate friction with a moving avatar. The correction rules
-below are design hypotheses, never a clearance or production certificate.
-"""
+"""Measure one net panel. Coordinates in cm, returned lengths in mm."""
 from __future__ import annotations
 
 import hashlib
@@ -66,24 +61,10 @@ def _solve(patch, op, stretch, backend):
     return raw, solved, stats, mm
 
 
-def _report(zone, target, prediction, stats, reason, change, **details):
-    if not stats["converged"]:
-        reason = "solver_unconverged"
-    return dict(zone=zone, target_mm=round(target, 2), observed_mm=round(prediction, 2),
-                margin_mm=round(prediction - target, 2), physics=stats,
-                action="keep" if reason else "adjust", reason=reason or "outside_tolerance",
-                delta_mm=0. if reason else round(change, 2), **details)
-
-
-def opening_guidance(sleeve, target_mm, *, band=None, arm_mm=None, clearance_mm=4.,
-                     stretch="non_stretch", backend="auto", tolerance_mm=5.):
-    """Guide an opening. Supply local girth only for openings resting on the arm.
-
-    The separate band, when present, is a straight strip with horizontal free
-    edge. The ratio between the two pieces must stay fixed when resizing.
-    """
-    target = _positive("target", target_mm)
-    tolerance = _positive("tolerance", tolerance_mm)
+def measure_opening(sleeve, *, band=None, arm_mm=None, clearance_mm=4.,
+                    stretch="non_stretch", backend="auto"):
+    """Estimate a local free rim and optional arm contact, without a sizing target."""
+    smoothing = 5.0  # physical transition width, independent of design tolerances
     if not math.isfinite(clearance_mm) or clearance_mm < 0:
         raise ValueError("Clearance must be nonnegative and finite")
     shell = _edge(sleeve)
@@ -114,48 +95,31 @@ def opening_guidance(sleeve, target_mm, *, band=None, arm_mm=None, clearance_mm=
                 "mid_stretch": 2/3, "high_stretch": 2/3}[stretch]
     takeup = max(0., shell - flat) * transfer
     free = rim + takeup
-    if flare > tolerance:
+    if flare > smoothing:
         # Free-hanging folds can contract the display mesh. The cut edge is
         # the natural length of a non-gathered hem, even when folded.
         free = max(free, flat)
-        tolerance = max(tolerance, flare, abs(flat - rim))
+        smoothing = max(smoothing, flare, abs(flat - rim))
 
     contact = None
     predicted = free
     if arm_mm is not None:
         # Offset circumference of a convex section. Smooth the transition
-        # around first contact by one tolerance on either side.
+        # around first contact by the smoothing width on either side.
         contact = _positive("arm girth", arm_mm) + math.tau * clearance_mm
-        predicted = .5 * (free + contact + math.hypot(free - contact, 2 * tolerance))
-    reason = None
-    if contact is not None and free <= contact + tolerance and target <= contact + 3 * tolerance:
-        reason = "contact_limited"
-    elif abs(predicted - target) <= tolerance:
-        reason = "flare_uncertain" if flare > 5 else "within_tolerance"
-    # Inverse of the smoothed contact model, bounded to its useful range.
-    desired = target
-    if contact is not None and target > contact + tolerance:
-        desired -= tolerance**2 / (target - contact)
-    elif contact is not None:
-        desired = contact
-    delta = (desired - free) * flat / free
-    return _report("sleeve", target, predicted, stats, reason, delta,
+        predicted = .5 * (free + contact + math.hypot(free - contact, 2 * smoothing))
+    return dict(zone="sleeve", observed_mm=round(predicted, 3), physics=stats,
+                   free_mm=round(free, 3), limitations=["local_panel", "estimated_contact" if arm_mm else "free_hanging"],
                    piece=piece["name"], edge="cuff_outer" if band else "cuff_hem",
                    flat_mm=round(flat, 3), sleeve_join_mm=round(shell, 3),
                    rim_mm=round(rim, 3), transfer_mm=round(takeup, 3),
                    contact_mm=None if contact is None else round(contact, 3),
-                   tolerance_mm=round(tolerance, 3), arm_mm=arm_mm, clearance_mm=clearance_mm,
-                   flare_mm=round(flare, 3), ring_mm=[round(r, 3) for r in rings],
-                   probe_polygon_cm=patch["points_cm"])
+                   smoothing_mm=round(smoothing, 3), arm_mm=arm_mm, clearance_mm=clearance_mm,
+                   flare_mm=round(flare, 3), probe_polygon_cm=patch["points_cm"])
 
 
-def armhole_guidance(front, target_mm, landmarks_mm, *, stretch="non_stretch", backend="auto"):
-    """Probe HPS and underarm landmarks on a single front half, origin bottom left.
-
-    Return a local displacement measurement. Without the body, shoulder
-    seam and neckline constraints it cannot authorize an automatic change.
-    """
-    target = _positive("target", target_mm)
+def measure_armhole(front, landmarks_mm, *, stretch="non_stretch", backend="auto"):
+    """Sample HPS to underarm displacement on one unsupported front panel."""
     if len(landmarks_mm) != 4 or not all(map(math.isfinite, landmarks_mm)):
         raise ValueError("Need HPS x/y and underarm x/y in millimetres")
     hx, hy, ax, ay = landmarks_mm
@@ -192,28 +156,64 @@ def armhole_guidance(front, target_mm, landmarks_mm, *, stretch="non_stretch", b
     # This removes the preview stretch without averaging unrelated vertices.
     bottom = sample(ax, 10*(top-height))
     local = (h1 - a1) * (hy - 10*(top-height)) / _positive("panel span", h1-bottom)
-    return _report("armhole", target, local, stats, "missing_shoulder_support", 0.,
+    return dict(zone="armhole", observed_mm=round(local, 3), physics=stats,
+                   piece=front["name"], limitations=["local_panel", "missing_shoulder_support"],
                    landmarks_mm=list(landmarks_mm), flat_mm=round(depth, 3),
                    free_span_mm=round(h1-a1, 3), reference_span_mm=round(h1-bottom, 3), probe_polygon_cm=patch["points_cm"])
 
 
-def choose_pattern(probes, penalties=None):
-    """Select from an ordered list of valid probes with the baseline first.
+def _unique_piece(pieces, name):
+    matches = [p for p in pieces if p["name"] == name]
+    if len(matches) != 1:
+        raise ValueError(f"Need one exact match for {name!r}. Pieces: {[p['name'] for p in pieces]}")
+    return matches[0]
 
-    Penalties are dimensionless. One unit costs as much as a 5 mm residual.
-    A hold on the baseline vetoes a speculative redraft.
-    """
-    if not probes:
-        raise ValueError("No eligible patterns")
-    costs = [0.] * len(probes) if penalties is None else list(penalties)
-    if len(costs) != len(probes) or not all(math.isfinite(c) and c >= 0 for c in costs):
-        raise ValueError("One nonnegative cost per pattern required")
-    base = probes[0]
-    if any((p["zone"], p["target_mm"], p.get("edge")) !=
-           (base["zone"], base["target_mm"], base.get("edge"))
-           or not p["physics"]["converged"] or not math.isfinite(p["margin_mm"])
-           for p in probes):
-        raise ValueError("Require converged probes of the same measurement and target")
-    if base["action"] == "keep":
-        return 0
-    return min(range(len(probes)), key=lambda i: ((probes[i]["margin_mm"]/5)**2 + costs[i], i))
+
+def measure_cli(argv):
+    """One measurement per invocation. Never infer a target or emit a fit decision."""
+    import argparse
+    import json
+    from pathlib import Path
+
+    from .cloth import STRETCH_PROFILES
+    from .importers import load_pattern_pieces
+
+    parser = argparse.ArgumentParser(prog="check-garment measure", allow_abbrev=False,
+                                     description="Measure a net opening or front armhole. Prints JSON in mm.")
+    parser.add_argument("--input", "-i", required=True, type=Path)
+    parser.add_argument("--piece", "-p", required=True, help="Exact piece name, bottom edge at y=0")
+    parser.add_argument("--band-piece", help="Separate, straight cuff band in the same file")
+    parser.add_argument("--arm-mm", type=float, help="Local arm girth excluding ease")
+    parser.add_argument("--armhole-points-mm", type=float, nargs=4, metavar=("HX", "HY", "AX", "AY"),
+                        help="HPS and underarm from lower left of a half front, y up")
+    parser.add_argument("--stretch", default="non_stretch", choices=list(STRETCH_PROFILES))
+    parser.add_argument("--backend", default="auto", choices=["auto", "metal", "native", "wasm", "cpu"])
+    parser.add_argument("--out", type=Path, help="Optional local panel PNG")
+    parser.add_argument("--json", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    if args.armhole_points_mm and (args.arm_mm is not None or args.band_piece is not None):
+        raise ValueError("Sleeve and front armhole are separate measurements")
+    if args.out and (args.out.suffix.lower() != ".png" or args.out.resolve() == args.input.resolve()):
+        raise ValueError("Choose a separate PNG path")
+    digest = hashlib.sha256(args.input.read_bytes()).hexdigest()
+    pieces = load_pattern_pieces(args.input)
+    if hashlib.sha256(args.input.read_bytes()).hexdigest() != digest:
+        raise ValueError("Input changed during measurement")
+    piece = _unique_piece(pieces, args.piece)
+    options = dict(stretch=args.stretch, backend=args.backend)
+    if args.armhole_points_mm:
+        result = measure_armhole(piece, args.armhole_points_mm, **options)
+    else:
+        band = _unique_piece(pieces, args.band_piece) if args.band_piece is not None else None
+        result = measure_opening(piece, band=band, arm_mm=args.arm_mm, **options)
+    polygon = result.pop("probe_polygon_cm")
+    payload = dict(contract="check_garment.measure.v1", unit="mm", input_sha256=digest,
+                   piece=piece["name"], stretch=args.stretch, measurement=result)
+    if args.out:
+        from .renderer import render_custom_piece_png
+        patch = _normalize_piece(result["piece"], polygon, piece["source_format"], str(args.input))
+        img, _ = render_custom_piece_png(patch, 1., args.out, op="drape" if args.armhole_points_mm else "tube",
+                                         precision_mode="gpu-5mm", **options)
+        payload["image_path"] = str(img.resolve())
+    print(json.dumps(payload, ensure_ascii=False, allow_nan=False))
+    return 0

@@ -20,11 +20,22 @@ def files(folder):
             yield p
 
 
-def package(out):
+def package(out, agent_only=False):
     out.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(out, "w", compression=ZIP_DEFLATED) as archive:
-        for path in files(SKILL):
-            archive.write(path.resolve(), path.relative_to(SKILL.parent))
+        if agent_only:
+            instructions = (SKILL / "SKILL.md").read_text().split("## Optional previews")[0]
+            archive.writestr(SKILL.name + "/SKILL.md", instructions.strip() + "\n")
+            scripts = SKILL.name + "/scripts/"
+            archive.writestr(scripts + "lite_pattern_checker.py",
+                             "from check_garment.cli import main\nraise SystemExit(main())\n")
+            runtime = PROJECT / "src/check_garment"
+            modules = ("__init__", "cli", "measurement", "physics_5mm", "importers", "geometry", "cloth", "renderer")
+            for name in [n + ".py" for n in modules] + ["assets/cloth_xpbd_5mm.wasm", "assets/libcheck_garment_fast.dylib"]:
+                archive.write(runtime / name, scripts + "check_garment/" + name)
+        else:
+            for path in files(SKILL):
+                archive.write(path.resolve(), path.relative_to(SKILL.parent))
         archive.write(PROJECT/"LICENSE", SKILL.name+"/LICENSE")
     print(out)
 
@@ -32,7 +43,8 @@ def package(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--agent-only", action="store_true", help="Package the two measurement commands only")
     args = parser.parse_args()
     if args.out.suffix != ".zip" or SKILL in args.out.resolve().parents:
         parser.error("Choose a .zip destination outside of the skill directory")
-    package(args.out)
+    package(args.out, args.agent_only)

@@ -34,20 +34,19 @@ const assert = require('node:assert/strict');
       await select.selectOption({label:sleeve});
       await page.click('[data-stretch=mid_stretch]');
       await page.click('[data-role=guide-btn]');
-      await page.fill('.lpc-guide [name=finish]', '250');
       if (band) await page.selectOption('.lpc-guide select',{label:band});
       else await page.fill('.lpc-guide [name=girth]', '229');
       const note = await page.locator('.lpc-guide output').textContent();
       await page.click('.lpc-guide button');
-      const result = await page.evaluate(()=>window.__LITE_PATTERN_CHECKER__.buildReceipt().guidance);
+      const result = await page.evaluate(()=>window.__LITE_PATTERN_CHECKER__.buildReceipt().measurement);
       assert.ok(result, note);
-      const args = ['-m','check_garment.cli','--input',file,'--piece',sleeve,'--stretch','mid_stretch',
-        '--guide-mm','250','--backend','wasm','--json',...(band?['--band-piece',band]:['--arm-mm','229'])];
-      const cli = JSON.parse(execFileSync('python3',args,{env:{...process.env,PYTHONPATH:'src'}})).guidance;
+      const args = ['-m','check_garment.cli','measure','--input',file,'--piece',sleeve,'--stretch','mid_stretch',
+        '--backend','wasm','--json',...(band?['--band-piece',band]:['--arm-mm','229'])];
+      const cli = JSON.parse(execFileSync('python3',args,{env:{...process.env,PYTHONPATH:'src'}})).measurement;
       console.log(path.basename(path.dirname(path.dirname(file))),result.observed_mm,cli.observed_mm,note);
-      assert.equal(result.reason,cli.reason);
+      assert.ok(!('action' in result || 'delta_mm' in result || 'target_mm' in result));
       assert.ok(Math.abs(result.observed_mm-cli.observed_mm)<.25);
-      assert.ok(Math.abs(result.delta_mm-cli.delta_mm)<.25);
+      assert.ok(Math.abs(result.flat_mm-cli.flat_mm)<.25);
       if(file!==process.argv.at(-1)) await page.reload();
     }
     assert.deepEqual(errors,[]);

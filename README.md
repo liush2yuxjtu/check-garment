@@ -1,6 +1,26 @@
-# check-garment 0.7.0
+# check-garment 0.8.0
 
 Install with `python3 -m pip install .`. [Download the offline pattern atlas](https://raw.githubusercontent.com/liush2yuxjtu/check-garment/main/dist/check-garment-atlas.html) from the public distribution.
+
+## Agent measurements
+
+```bash
+check-garment pieces --input top.dxf
+check-garment measure --input top.dxf --piece sleeve_M
+check-garment measure --input top.dxf --piece sleeve_M --arm-mm 239 --stretch mid_stretch --backend wasm
+check-garment measure --input blouse.dxf --piece sleeve_M --band-piece cuff_band_M --out cuff.png
+```
+
+The caller supplies one net pattern. Use the exact piece name from `pieces`. The free edge must be a continuous horizontal segment at the bottom. Pass a separate cuff strip with `--band-piece`. Provide `--arm-mm` only where the opening rests on the arm. For a front armhole use `--armhole-points-mm HX HY AX AY` with the shoulder-neck point and underarm vertex in mm from the lower left of the front half, Y up.
+
+Read one JSON object on stdout. Check the exit code, `input_sha256`, `contract` and `measurement.physics.converged` before using a result. The contract `check_garment.measure.v1` returns lengths in mm. `flat_mm` measures the net pattern. `observed_mm` estimates local drape. Read `limitations` along with the estimate. Contact uses a 4 mm offset on a convex arm section. Band transfer depends on the chosen stretch profile. An unsupported front panel cannot predict shoulder placement.
+
+The calling agent sets the target, drafts alternatives and decides which pattern to use. Keep those decisions outside the tool. Full-garment fitting and validation are separate steps. No gallery, network, CLO project or benchmark is required. Python 3.9+ supports CPU operation. WASM uses Node.js. Only `--out` writes a PNG.
+
+Version 0.8 replaces `--guide-mm` with `measure`. Remove the target argument and read `measurement`. The command supplies no edit amount or ranking. The optional HTML viewer shows the net opening and estimated circumference under **袖口**.
+
+
+Build a compact agent skill with `python3 tools/package_skill.py --agent-only --out agent.zip`. The complete package also accepts the older preview flags. Run `check-garment preview --help` for these options.
 
 ## Pattern atlas
 
@@ -78,22 +98,6 @@ Extract this archive to your skills directory. It contains the full runtime. The
 ### Extending the catalog
 
 Edit `tools/build_wardrobe.py` and run `python3 tools/build_wardrobe.py`. Python and the offline viewer interpolate the same control sections and cutting lines. Regenerate any distributed HTML and skill archives after changing the catalog.
-
-## Local drafting guidance
-
-Start with a **net** pattern with a single straight free edge at the bottom. Read each piece name with `--list-pieces`. A band must be a separate strip. Provide the local body girth only for a sleeve resting on the arm. Measure in millimetres.
-
-```bash
-check-garment --input top.dxf --piece sleeve_M --guide-mm 265 --arm-mm 239 --stretch mid_stretch --backend wasm --json
-check-garment --input blouse.dxf --piece sleeve_M --band-piece cuff_band_M --guide-mm 240 --stretch mid_stretch --out band.png --json
-```
-
-The local solver reads the free rim. For a band it includes a material-dependent share of the difference between the sleeve join and the band. The contact approximation offsets a convex arm section by 4 mm. These assumptions require fitting validation. A positive `delta_mm` enlarges the net opening. Resize both joined edges in proportion. Follow `action` and `reason` before cutting. A hold means keep the baseline. It does not certify the fit.
-
-For a half front add `--armhole-points-mm HX HY AX AY` with shoulder-neck and underarm outline vertices in millimetres from the lower left, Y up. The unsupported local drape gives a diagnostic only. The checker holds the baseline until a supported torso can be assessed.
-
-In the offline viewer import the sleeve, select it and open **袖口**. Choose a separate band when present. Enter the finished circumference and optional local arm girth. The exported receipt includes the guidance for that piece and material. The sleeve probe uses the original net dimensions with WASM. Preview slider changes do not rescale the net pattern.
-
 
 ## Input Your Own Patterns (`.dxf` · ET CAD `.prj` · CLO 3D `.zprj` / `.zpac` · `.svg` · `.json` / `.csv`)
 

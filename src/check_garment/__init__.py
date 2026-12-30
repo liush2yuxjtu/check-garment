@@ -1,15 +1,14 @@
 """check-garment: Zero-dependency local 3D garment pattern checker CLI & HTML baker."""
 
-from .catalog import (
-    ALL_ALIASES,
-    STRETCH_PROFILES,
-    STRUCTURES,
-    evaluate_candidate,
-    resolve_slug,
-    run_sweep,
-)
+def __getattr__(name):
+    # Keep the agent path independent of optional preset data.
+    if name in __all__:
+        from . import catalog
+        return getattr(catalog, name)
+    raise AttributeError(name)
 
-__version__ = "0.7.0"
+
+__version__ = "0.8.0"
 __all__ = [
     "ALL_ALIASES",
     "STRETCH_PROFILES",

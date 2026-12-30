@@ -12,8 +12,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from . import wardrobe
-from .catalog import STRETCH_PROFILES, resolve_slug, solve_wave_amplitude
+from .cloth import STRETCH_PROFILES, solve_wave_amplitude
 
 
 def _grid_quads(nu: int, nv: int, seam_u: float = 0.5, feature_fn=None) -> list[tuple[int, int, int, int, float, float, int]]:
@@ -51,6 +50,9 @@ def build_local_mesh(
     `precision="gpu-5mm"` tessellates to real <= 5.0 mm particle spacing (~3,000-5,600 verts)
     ready for WebGPU / Apple Metal / Rust WASM XPBD cloth physics simulation.
     """
+    from . import wardrobe
+    from .catalog import resolve_slug
+
     slug = resolve_slug(name)
     st = STRETCH_PROFILES.get(stretch, STRETCH_PROFILES["non_stretch"])
     val = float(value)
@@ -430,6 +432,9 @@ def build_local_mesh(
 
 def build_2d_pattern_lines(name: str, value: float, stretch: str = "non_stretch") -> dict[str, list[list[tuple[float, float]]]]:
     """Build crisp 2D flat pattern polylines in [0..160] x [0..120] logical blueprint coordinates."""
+    from . import wardrobe
+    from .catalog import resolve_slug
+
     slug = resolve_slug(name)
     st = STRETCH_PROFILES.get(stretch, STRETCH_PROFILES["non_stretch"])
     val = float(value)

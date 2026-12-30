@@ -14,7 +14,6 @@ import zlib
 from pathlib import Path
 from typing import Any
 
-from .catalog import STRUCTURES, evaluate_candidate, resolve_slug
 from .geometry import build_2d_pattern_lines, build_custom_piece_mesh, build_local_mesh
 from .physics_5mm import get_fast_lib, simulate_mesh_5mm
 
@@ -533,6 +532,8 @@ def render_single_png(
     target_cm: float | None = None,
 ) -> tuple[Path, dict[str, Any]]:
     """Render a high-clarity 960x560 single-parameter 2D+3D PNG verification card."""
+    from .catalog import evaluate_candidate, resolve_slug
+
     slug = resolve_slug(name)
     ev = evaluate_candidate(slug, value, stretch=stretch, has_elastic=has_elastic, target_cm=target_cm)
     is_5mm = precision_mode != "quick"
@@ -626,6 +627,8 @@ def render_sweep_png(
     target_cm: float | None = None,
 ) -> tuple[Path, list[dict[str, Any]]]:
     """Render a 2x2 comparison PNG sheet for multi-value parameter sweeps."""
+    from .catalog import STRUCTURES, evaluate_candidate, resolve_slug
+
     slug = resolve_slug(name)
     meta = STRUCTURES[slug]
     vals = values[:4]
