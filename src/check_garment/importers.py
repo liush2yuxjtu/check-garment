@@ -65,7 +65,8 @@ def _infer_role(name: str, w_cm: float, h_cm: float) -> tuple[str, str]:
     return "panel", "drape"
 
 
-def _normalize_piece(name: str, pts_cm: list[Point], source_format: str, source_file: str) -> dict[str, Any] | None:
+def _normalize_piece(name: str, pts_cm: list[Point], source_format: str, source_file: str,
+                     *, explicit_cm: bool = False) -> dict[str, Any] | None:
     clean: list[Point] = []
     for x, y in pts_cm:
         if not (math.isfinite(x) and math.isfinite(y)):
@@ -80,7 +81,8 @@ def _normalize_piece(name: str, pts_cm: list[Point], source_format: str, source_
     ys = [p[1] for p in clean]
     w = max(xs) - min(xs)
     h = max(ys) - min(ys)
-    if w < 0.5 or h < 0.5:
+    # Thin net strips are real pieces. Keep the noise filter for inferred units.
+    if min(w, h) < 0.5 and (not explicit_cm or min(w, h) < 0.1 or _poly_area(clean) < 0.01):
         return None
     # Shift local origin to (0, 0) bottom-left with Y pointing UP in cm
     min_x, min_y = min(xs), min(ys)
@@ -654,7 +656,7 @@ def parse_json_or_csv_bytes(raw: bytes, filename: str = "pattern.json") -> list[
         if len(pts) >= 3:
             found.append((Path(filename).stem, pts))
     scaled = _auto_scale_to_cm(found, hint)
-    return [pc for nm, pts in scaled if (pc := _normalize_piece(nm, pts, "json_csv", filename)) is not None]
+    return [pc for nm, pts in scaled if (pc := _normalize_piece(nm, pts, "json_csv", filename, explicit_cm=hint == "cm")) is not None]
 
 
 def load_pattern_pieces(path: Path | str) -> list[dict[str, Any]]:

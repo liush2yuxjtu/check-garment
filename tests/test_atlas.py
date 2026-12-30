@@ -10,7 +10,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from check_garment.atlas import catalog, lookup, search
 from check_garment.cli import main
-from check_garment.importers import load_pattern_pieces
+from check_garment.importers import load_pattern_pieces, parse_json_or_csv_bytes
 
 
 def command(*args, code=0):
@@ -82,6 +82,20 @@ class Atlas(unittest.TestCase):
             self.assertIn("mm", svg.read_text())
             command("--item", "block:wide-leg-pants/front_leg", "--pattern-out", str(f))
             self.assertEqual(load_pattern_pieces(f)[0]["name"], "front_leg")
+
+    def test_narrow_strip_is_preserved_only_with_explicit_units(self):
+        for design, key, width in [("hortensia", "zipperPanel", .43), ("toni", "cuff", 6)]:
+            with tempfile.TemporaryDirectory() as temp:
+                path = Path(temp) / "strip.json"
+                command("--fs", design, "--piece", key, "--pattern-out", str(path))
+                piece, = load_pattern_pieces(path)
+                self.assertEqual(piece["width_cm"], width)
+        strip = {"points_cm":[[0,0],[0,25],[.2,25],[.2,0],[0,0]]}
+        self.assertFalse(parse_json_or_csv_bytes(json.dumps(strip).encode()))
+        strip["unit"] = "cm"
+        self.assertEqual(len(parse_json_or_csv_bytes(json.dumps(strip).encode())), 1)
+        strip["points_cm"] = [[0,0],[.1,2],[.2,4]]
+        self.assertFalse(parse_json_or_csv_bytes(json.dumps(strip).encode()))
 
     def test_book_is_representative(self):
         with tempfile.TemporaryDirectory() as temp:

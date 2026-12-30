@@ -521,7 +521,7 @@
       if (clean[i][1] < minY) minY = clean[i][1]; if (clean[i][1] > maxY) maxY = clean[i][1];
     }
     let w = maxX - minX; let h = maxY - minY;
-    if (w < 0.5 || h < 0.5) return null;
+    if (Math.min(w,h) < 0.5 && (unit !== 'cm' || Math.min(w,h) < 0.1 || polyArea2D(clean) < 0.01)) return null;
     const scale = unit !== 'cm' && Math.max(w, h) > 140 ? 0.1 : 1.0;
     w *= scale; h *= scale;
     const ptsCm = clean.map((p) => [(p[0] - minX) * scale, (p[1] - minY) * scale]);
@@ -531,11 +531,11 @@
     else if (low.includes('sleeve') || low.includes('袖') || low.includes('collar') || low.includes('neck') || low.includes('领') || low.includes('skirt') || low.includes('裙')) op = 'tube';
     else if (low.includes('pleat') || low.includes('褶')) op = 'pleat';
     return {
-      name: String(name || '导入裁片').slice(0, 24),
+      name: String(name || '导入裁片').slice(0, 128),
       fmt,
       op,
-      wCm: +w.toFixed(1),
-      hCm: +h.toFixed(1),
+      wCm: +w.toFixed(2),
+      hCm: +h.toFixed(2),
       ptsCm,
     };
   }
@@ -830,7 +830,7 @@
       const data = JSON.parse(trimmed);
       if (Array.isArray(data)) { const pc = normalizeImportedPiece(file.name.replace(/\.[^.]+$/, ''), data, '坐标'); return pc ? [pc] : []; }
       if (data.pieces) return data.pieces.map((p, idx) => normalizeImportedPiece(p.name || `裁片_${idx + 1}`, p.points_cm || p.points || [], '坐标', data.unit)).filter(Boolean);
-      const pc = normalizeImportedPiece(data.name || '裁片', data.points_cm || data.points || [], '坐标');
+      const pc = normalizeImportedPiece(data.name || '裁片', data.points_cm || data.points || [], '坐标', data.unit);
       return pc ? [pc] : [];
     }
     const pts = [];

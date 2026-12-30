@@ -7,8 +7,9 @@
     library: [{options:{mockRectangle:true,mockSleeve:true,mockTwoPartSleeve:true,mockThreePartHood:true}}],
     charlie: [{options:{waistbandCurve:0.15}}],
     jett: [{expand:true,options:{liningArmscyeShift:0.05,armholeShiftAngle:0}}],
-    tina: [{options:{frontCoverage:1,splitFrontPart:true}},{options:{ribbingHeight:0.1,construction:'set-in'}}],
-    toni: [{options:{ribbingHeight:0.1,construction:'set-in'}}],
+    // Toni uses multiples of a 10 mm base for rib height. Draft 30 mm folded.
+    tina: [{options:{frontCoverage:1,splitFrontPart:true}},{options:{ribbingHeight:3,construction:'set-in'}}],
+    toni: [{options:{ribbingHeight:3,construction:'set-in'}}],
     octoplushy: [{expand:false,options:{type:'octopus'}},{expand:false,options:{type:'squid'}}],
     shale: [{options:{pocket:'inset',elasticOnlyOnBack:true,splitParts:true}}],
     polly: [{options:{faceType:'snout',legType:'anthro'}},{options:{faceType:'hairline'}}],

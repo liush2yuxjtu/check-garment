@@ -7,6 +7,7 @@ load('freesewing.min.js');load('pattern_engine.js');load('pattern_cad_kernel.js'
 const {designs,collection}=FreeSewingAtlas;
 const rows=load('freesewing.json').designs;
 assert.deepEqual(rows.map(d=>d.id),collection);
+const exportsToCheck=[];
 const report={designs:[],book:[],types:{},lineOnly:[],warnings:[],contours:0};
 for(const d of rows){
   const keys=Object.keys(new designs[d.id]().getConfig().parts).sort();
@@ -31,6 +32,7 @@ for(const d of rows){
     else {
       const pack=PatternEngine.pattern(d.id,[pc]);
       assert(pack.pieces.length&&pack.pieces.every(c=>c.area_cm2>0&&c.perimeter_cm>0&&c.points_cm.flat().every(Number.isFinite)));
+      exportsToCheck.push(pack);
       report.contours+=pack.pieces.length;
     }
   }
@@ -50,4 +52,19 @@ for(const row of load('atlas.json').rows){
 }
 assert.deepEqual(report.lineOnly,[['polly','polly.preview'],['waralee','waralee.mini']]);
 assert.deepEqual(report.types,{default:410,optional:61,dependency:141,reference:6});
+// Exercise the actual importer once for every exported contour, including thin strips.
+const checked=require('node:child_process').execFileSync('python3',['-c',`
+import sys, json
+from check_garment.importers import parse_json_or_csv_bytes
+total = 0
+for pack in json.load(sys.stdin):
+    actual = parse_json_or_csv_bytes(json.dumps(pack).encode())
+    expected = [p['name'] for p in pack['pieces']]
+    if expected != [p['name'] for p in actual]:
+        raise ValueError((pack['design'], expected))
+    total += len(actual)
+print(total)
+`],{env:{...process.env,PYTHONPATH:path.resolve(__dirname,'../src')},input:JSON.stringify(exportsToCheck)});
+report.reimported=Number(checked.toString());
+assert.equal(report.reimported,report.contours);
 console.log(JSON.stringify(report));

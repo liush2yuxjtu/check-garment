@@ -33,6 +33,13 @@ const fs=require('node:fs');
     await page.waitForFunction(()=>window.__LITE_PATTERN_CHECKER__.getState().structure.includes('simon.collar'));
     await page.click('.pa-open');
     const search=page.locator('.pa input[type=search]');
+    for(const key of ['hortensia.zipperPanel','hortensia.sidePanelReinforcement']){
+      await search.fill('fs:hortensia/'+key);
+      await page.getByText('试单片',{exact:true}).click();
+      await page.waitForFunction(k=>window.__LITE_PATTERN_CHECKER__.getState().structure.includes(k),key);
+      await page.click('.pa-open');
+    }
+    await search.fill('');
     await page.selectOption('.pa header select','axis:V5');
     assert.equal(await page.locator('.pa aside>small').innerText(),'67 项');
     await search.fill('袖克夫');
