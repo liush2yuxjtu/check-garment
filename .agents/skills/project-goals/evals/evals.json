@@ -1,0 +1,27 @@
+{
+  "skill_name": "project-goals",
+  "evals": [
+    {
+      "id": 1,
+      "name": "score-new-sleeve-model-above-noise-floor",
+      "prompt": "We tweaked the cuff stretch transfer table in `measurement.py`. Our 5 synthetic unit tests pass, and a 20-garment CLO 3D check lowered all-20 local MAE by 1.2 mm. Is that enough to declare the change a win for check-garment?",
+      "expected_output": "Cite PG-01: a 1.2 mm move is smaller than the measured v0.8.0 CLO 3D unmodified control noise floor (2.13 mm mean drift across 8 unchanged garments, up to 5.32 mm on Case #8). Require separating supported sleeved zones (5.05 mm baseline) from unsupported sleeveless zones, locking patterns before CLO 3D, naming the physical limiter, and checking strict penetration regressions.",
+      "assertions": [
+        "Cites PG-01 and flags that 1.2 mm is below the measured CLO 3D control noise floor (2.13 mm mean drift or 5.32 mm single repeat)",
+        "Distinguishes supported sleeved local zones from unsupported sleeveless zones",
+        "Requires reporting run count, control spread, strict penetration checks, and the physical limiter"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "verify-standalone-agent-core-behavior",
+      "prompt": "We changed `cli.py` and `package_skill.py` to support a new option. Which PG-02 behavioral checks must pass before merging, and does `--agent-only` need to include `sloper`?",
+      "expected_output": "Cite PG-02: `--agent-only` intentionally bundles only `pieces` and `measure` (not `sloper` or gallery/wardrobe assets). Verify cold-start `-h` schema discoverability, factual mm JSON with zero decision keys, fail-closed exit 2 on invalid or ambiguous inputs, and extracting the `--agent-only` archive outside the repo to run `pieces` and `measure` under `python3 -S`.",
+      "assertions": [
+        "Cites PG-02 and states that --agent-only excludes sloper and gallery/wardrobe files",
+        "Requires extracting the --agent-only archive outside the repo and executing pieces and measure under python3 -S",
+        "Requires checking cold-start -h schemas, factual ruler-only JSON, and fail-closed exit code 2"
+      ]
+    }
+  ]
+}
