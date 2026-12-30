@@ -23,12 +23,14 @@
     pleat:['from to folds intake tol','褶量守恒','原长 − 完成长 = 褶数 × 单褶耗量。'],
   };
   function fields(row) {
+    if(row.inspection)return row.inspection.fields;
     const rule=rules[row.rule];
     if(!rule)return [];
     return rule[0].split(' ').map(k=>({key:k,name:names[k],
       unit:k==='knit'?'bool':k==='ratio'?'×':k==='folds'||row.rule==='count'?'个':'cm'}));
   }
   function evaluate(row,values={}) {
+    if(row.inspection)return root.inspectCraft(row,values);
     const data=fields(row);
     const missing=data.filter(f=>values[f.key]==null||values[f.key]==='').map(f=>f.key);
     const results=[];

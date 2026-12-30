@@ -1,6 +1,6 @@
 // Node bridge for the identical local engine shipped in the offline HTML.
 const fs=require('node:fs');
-function run({row,values,settings,format}) {
+function run({row,values,settings,format,sample}) {
   for(const k of ['measurements','options','body','params']){
     if(Object.hasOwn(settings,k) && (!settings[k]||typeof settings[k]!=='object'||Array.isArray(settings[k])))
       throw Error('Expected an object for '+k);
@@ -56,8 +56,18 @@ function run({row,values,settings,format}) {
     if(data.output && /NaN|Infinity|undefined/.test(data.output))throw Error('Invalid geometry');
     return data;
   }
+  require('./inspection_engine.js');
   require('./atlas_rules.js');
-  return AtlasRules.evaluate(row,values);
+  const evaluation=AtlasRules.evaluate(row,values);
+  if(sample) {
+    require('./sample_engine.js');
+    const study=ComponentSample.draft(sample,settings);
+    const {measurements_mm,pieces,component}=study.pattern;
+    Object.assign(evaluation,{representative:true,component,measurements_mm,
+      seam_allowance_mm:0,parts:pieces.map(({points_cm,guides_cm,...p})=>({...p,point_count:points_cm.length-1}))});
+    if(format)evaluation.output=format==='json'?study.pattern:ComponentSample[format](study);
+  }
+  return evaluation;
 }
 try {
   const result=run(JSON.parse(fs.readFileSync(0,'utf8')));

@@ -7,6 +7,12 @@ Open **图谱** in any checker HTML or bake a page that opens directly there. Th
 ```bash
 check-garment --bake atlas.html --view atlas
 check-garment --atlas --json
+check-garment --kind sample --search 贴袋 --json
+check-garment --item P05-03 --settings '{"measurements":{"width":145,"height":180}}' --pattern-out pocket.dxf --json
+check-garment --item sample:P05-03 --pattern-out pocket.svg --json
+check-garment --kind inspection --json
+check-garment --item K01-03 --json
+check-garment --item K01-03 --measure '{"dx":3,"dy":4,"limit":5,"motif":true}' --json
 check-garment --axis V1 --json
 check-garment --axis V5 --search 袖口
 check-garment --item exp_slv_N02 --json
@@ -19,13 +25,21 @@ check-garment --item S07 --measure '{"frontCap":21,"frontHole":20,"backCap":24,"
 check-garment --item v2_c6_s1_l6 --settings '{"params":{"capLift":0.573}}' --pattern-out sleeve.dxf
 ```
 
-1. Search first. Use `--kind` for families, categories, garments, pieces, parts, sleeves, collars, crafts, operations, tags, local previews, designs, FreeSewing pieces and book entries. Run `--help` for exact names. Follow `links` for related examples. They can illustrate one feature of a category.
+1. Search first. Use `--kind` for families, categories, garments, pieces, parts, samples, sleeves, collars, crafts, operations, tags, local previews, designs, FreeSewing pieces and book entries. Run `check-garment preview --help` for exact names. Follow `links` for related examples. They can illustrate one feature of a category.
 2. Use `--axis` to see the complete 278-tag index. Its 12 axes include 57 categories (V1), 37 neck details (V2), 36 sleeve and shoulder details (V3) and 67 construction details (V5). The 57 categories include C001–C057. The other 221 entries have kind `tag`. Use S02 for the two-piece sleeve and C02 for the V neckline. An unqualified N02 is ambiguous.
 3. The 22 families organize examples. There are 68 adjustable garment blocks with 244 default piece entries, 19 local previews, 157 component terms, 19 sleeve types, 34 neckline and collar types, 184 craft entries and 27 drafting operations. Operations are references. The same idea can occur in several indexes.
-4. Read the `fields` of an `--item` before providing `--measure`. Use net seam lengths in cm. Subtract intended gathers from the cap before testing ease. Supply explicit tolerances for spec checks. Read `status`, `missing` and `results`. PASS applies to the entered readings. A reference, missing inputs or incompatible limits remain UNVERIFIED. All atlas responses for a selection retain `fit_verified: false`.
+4. Read the `fields` of an `--item` before providing `--measure`. Use the unit on each field. Net seam pairs use cm. Subtract intended gathers from the cap before testing ease. Supply explicit tolerances for spec checks. Read `status`, `missing` and `results`. PASS applies to the entered readings. A reference, missing inputs or incompatible limits remain UNVERIFIED. All atlas responses for a selection retain `fit_verified: false`.
 5. Use `--fs` for the 74 designs in `@freesewing/collection` 4.11.0. These include blocks, accessories, toys and the Library examples. The 618 design-qualified definitions comprise 410 default drawings, 61 optional drawings (including 6 Library examples), 141 hidden dependencies and 6 calculation references. Respect the owning design in inherited keys such as `fs:simone/simon.collar`. A part can be hidden by the requested configuration. The stock sample model is only a starting point. Inspect `required` and `warnings`. Supply actual measurements in mm and shoulderSlope in degrees. Use FreeSewing option values, e.g. 0.15 for 15%.
 6. Export original drawing paths as full-scale SVG. Use JSON for flattened closed contours in cm with Y up. One pattern piece may have several contours. Polly preview and Waralee mini are line drawings only. Check `omitted` before importing an entire design. Hidden references have no independent cut. Review fold lines, cut counts, notches, allowances and assembly separately before cutting.
 7. The 2009 edition of 《世界经典服装设计与纸样》 supplies the volume, printed page and PDF page index for 44 chapters and 705 sections. Its 22 families of illustrative drafts use default body values of 160/84/68/90/38 cm (height/bust/waist/hip/backLen). SVG and DXF are in mm. Related sections may reuse the same geometry. Geometry checks apply to the drawn contours. They cannot verify sewing or fit. No scanned pages or textbook paragraphs are bundled.
+
+### Component samples and inspection records
+
+Each of the 157 component terms links to a drawing. 77 point to existing pieces. The other 80 have an adjustable study. Use the part ID to keep the specification check or its `sample:` ID for the drawing alone. Set the bounding width and height in mm (5–5000). The example scales as a whole. Check its material, grain, cut count and note. A positioning mark or a trim study can illustrate just one local detail. All examples omit seam allowance and use illustrative sizes.
+
+In 图谱 select 部件样片 or search for a part. Edit 宽 and 高 for immediate redrawing. 导出样片 saves a scale drawing (SVG), a net outline with open guides (DXF layers 1 and 5, mm), or a single-piece contour (JSON, cm, Y up). 试单片 opens a local preview. Verify adjacent seams and actual ease before making a production pattern.
+
+All 184 crafts accept readings. Choose 工艺记录 or use `--kind inspection` to see the 47 record forms. The standalone atlas accepts `#sample` and `#inspection` as starting views. The 47 inspection forms cover operations such as pattern matching, dart transfer, fusing, pull tests and needle detection. Supply the specification limits and actual readings from the same order. Use true and false for boolean fields. Missing readings keep the result UNVERIFIED. Invalid inputs return a command error. PASS and FAIL apply only to that record. For example, the offsets 3 and 4 mm above reach the inclusive 5 mm limit. A 4.1 mm vertical offset exceeds it. No result constitutes a physical test, safety release or fit approval.
 
 
 ## Garment blocks

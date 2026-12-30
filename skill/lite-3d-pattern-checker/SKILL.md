@@ -1,6 +1,6 @@
 ---
 name: lite-3d-pattern-checker
-description: Measure an imported net sleeve opening, cuff band or front armhole for an agent. Return local estimates in mm and an optional PNG. Accept DXF, ET PRJ, CLO project, SVG, JSON and CSV inputs.
+description: Measure an imported net sleeve opening, cuff band or front armhole for an agent. Return local estimates in mm and an optional PNG. Accept DXF, ET PRJ, CLO project, SVG, JSON and CSV inputs. The full version also searches garments and FreeSewing patterns, resizes component samples and checks craft inspection records.
 ---
 
 # Lite 3D Pattern Checker
@@ -35,5 +35,7 @@ The calling agent sets the target, drafts alternatives and decides which pattern
 Version 0.8 replaces `--guide-mm` with `measure`. Remove the target argument and read `measurement`. The command supplies no edit amount or ranking. The optional HTML viewer shows the net opening and estimated circumference under **袖口**.
 
 ## Optional previews
+
+Use `check-garment --kind sample --json` to find 80 adjustable component studies. Set width and height in mm with `--item P05-03 --settings '{"measurements":{"width":145,"height":180}}' --pattern-out pocket.json`. The studies include local details and trims. Preserve their notes and zero seam allowance. Use `--kind inspection` to see the 47 record forms. For all 184 crafts read `--item ID --json` first. Supply the listed units with `--measure`. Report missing readings as unverified. A record check cannot certify fit or product safety.
 
 For named garment examples, FreeSewing drawings, textbook indexes and offline HTML, see [optional previews](references/optional-previews.md) in the full distribution.

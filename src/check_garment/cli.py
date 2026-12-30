@@ -122,6 +122,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     has_sloper = Path(__file__).with_name("sloper.py").is_file() and Path(__file__).with_name("wardrobe.py").is_file()
     if not args or args in (["--help"], ["-h"]):
         print(_top_help(has_sloper))
+        if Path(__file__).with_name("atlas.py").is_file():
+            print("  check-garment --atlas --json  (garments, pieces, samples, crafts and books)\n"
+                  "  check-garment --kind sample --search NAME --json\n"
+                  "  check-garment --item ID [--settings JSON] [--pattern-out FILE] [--measure JSON] --json")
         return 0
     if args == ["--version"]:
         print(f"check-garment {__version__}")

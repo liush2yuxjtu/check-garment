@@ -23,7 +23,8 @@ def _ui_script() -> str:
     wardrobe = (ASSETS_DIR / "wardrobe.js").read_text(encoding="utf-8")
     ui = (ASSETS_DIR / "lite_pattern_checker_ui.js").read_text(encoding="utf-8")
     index = json.dumps(catalog(), ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
-    scripts = ["freesewing.min.js", "pattern_engine.js", "pattern_cad_kernel.js", "atlas_rules.js", "atlas.js"]
+    scripts = ["freesewing.min.js", "pattern_engine.js", "pattern_cad_kernel.js", "sample_engine.js",
+               "inspection_engine.js", "atlas_rules.js", "atlas.js"]
     library = "\n".join((ASSETS_DIR / file).read_text(encoding="utf-8") for file in scripts)
     return f"window.__GARMENT_BLOCKS__={data};\nwindow.__PATTERN_INDEX__={index};\n{wardrobe}\n{library}\n{ui}"
 

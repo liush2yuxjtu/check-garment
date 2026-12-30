@@ -522,7 +522,7 @@
     }
     let w = maxX - minX; let h = maxY - minY;
     if (Math.min(w,h) < 0.5 && (unit !== 'cm' || Math.min(w,h) < 0.1 || polyArea2D(clean) < 0.01)) return null;
-    const scale = unit !== 'cm' && Math.max(w, h) > 140 ? 0.1 : 1.0;
+    const scale = unit === 'mm' || (unit !== 'cm' && Math.max(w, h) > 140) ? 0.1 : 1.0;
     w *= scale; h *= scale;
     const ptsCm = clean.map((p) => [(p[0] - minX) * scale, (p[1] - minY) * scale]);
     const low = String(name || '').toLowerCase();
@@ -563,6 +563,8 @@
     const lines = text.split(/\r?\n/).map((s) => s.trim());
     const pairs = [];
     for (let i = 0; i < lines.length - 1; i += 2) pairs.push([lines[i], lines[i + 1]]);
+    const units = pairs.findIndex(([c,v]) => c === '9' && v === '$INSUNITS');
+    const unit = units >= 0 ? ({4:'mm', 5:'cm'})[pairs[units+1]?.[1]] : undefined;
     let sec = ''; let inBlk = false; let blk = '';
     const grouped = new Map();
     for (let i = 0; i < pairs.length;) {
@@ -576,12 +578,15 @@
       }
       if (sec === 'BLOCKS' && c === '0' && v === 'ENDBLK') { inBlk = false; blk = ''; i += 1; continue; }
       if (c === '0' && v === 'LWPOLYLINE') {
-        const pts = []; let cx = null; i += 1;
+        const pts = []; let cx = null, layer, flags; i += 1;
         while (i < pairs.length && pairs[i][0] !== '0') {
-          if (pairs[i][0] === '10') cx = parseFloat(pairs[i][1]);
+          if (pairs[i][0] === '8') layer = pairs[i][1];
+          else if (pairs[i][0] === '70') flags = Number(pairs[i][1]);
+          else if (pairs[i][0] === '10') cx = parseFloat(pairs[i][1]);
           else if (pairs[i][0] === '20' && cx !== null) { pts.push([cx, parseFloat(pairs[i][1])]); cx = null; }
           i += 1;
         }
+        if (layer === '5' && flags === 0) continue; // Open internal guide
         if (pts.length >= 3) {
           const k = (inBlk && blk && !blk.startsWith('*')) ? blk : `裁片_${grouped.size + 1}`;
           const prev = grouped.get(k);
@@ -614,7 +619,7 @@
       i += 1;
     }
     const out = [];
-    grouped.forEach((pts, nm) => { const pc = normalizeImportedPiece(nm, pts, 'DXF'); if (pc) out.push(pc); });
+    grouped.forEach((pts, nm) => { const pc = normalizeImportedPiece(nm, pts, 'DXF', unit); if (pc) out.push(pc); });
     return out;
   }
 
@@ -820,7 +825,7 @@
         const nums = (el.getAttribute('points') || '').match(/[-+]?\d*\.?\d+/g) || [];
         const pts = [];
         for (let i = 0; i < nums.length - 1; i += 2) pts.push([parseFloat(nums[i]), -parseFloat(nums[i + 1])]);
-        const pc = normalizeImportedPiece(el.id || `图形_${idx + 1}`, pts, 'SVG');
+        const pc = normalizeImportedPiece(el.id || `图形_${idx + 1}`, pts, 'SVG', doc.documentElement.getAttribute('data-unit'));
         if (pc) out.push(pc);
       });
       return out;

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const base=path.resolve(__dirname,'../src/check_garment/assets');
 const load=name=>require(path.join(base,name));
-load('freesewing.min.js');load('pattern_engine.js');load('pattern_cad_kernel.js');load('atlas_rules.js');
+load('freesewing.min.js');load('pattern_engine.js');load('pattern_cad_kernel.js');load('inspection_engine.js');load('atlas_rules.js');
 const {designs,collection}=FreeSewingAtlas;
 const rows=load('freesewing.json').designs;
 assert.deepEqual(rows.map(d=>d.id),collection);
@@ -48,6 +48,7 @@ for(const key of PatternCAD.ALL_KEYS){
   report.book.push({key,drc:s.drcPass,pieces:s.pieces.map(p=>p.name)});
 }
 for(const row of load('atlas.json').rows){
+  if(row.rule==='inspection')row.inspection=load('inspections.json')[row.id];
   assert.equal(AtlasRules.evaluate(row).status,'UNVERIFIED');
 }
 assert.deepEqual(report.lineOnly,[['polly','polly.preview'],['waralee','waralee.mini']]);

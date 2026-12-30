@@ -18,7 +18,7 @@ from .catalog import STRUCTURES
 
 ASSETS = Path(__file__).parent / "assets"
 AXES = ("C1", "C2", "C3", "C4", "M1", "V1", "V2", "V3", "V4", "V5", "V6", "E1")
-KINDS = ("family", "category", "tag", "operation", "garment", "piece", "part", "sleeve", "collar", "craft", "design", "fs-piece", "book", "local")
+KINDS = ("family", "category", "tag", "operation", "garment", "piece", "sample", "part", "sleeve", "collar", "craft", "design", "fs-piece", "book", "local")
 
 
 def _load(filename):
@@ -77,11 +77,30 @@ def catalog():
         "门襟": ["纽扣门襟", "扣眼门襟"], "肩带": ["前肩带", "后背带"],
         "领结片": ["领结片1", "领结片2", "领结片3"], "触手拼片": ["触手拼片1", "触手拼片2"],
     }
+    samples = _load("component_samples.json")
+    inspections = _load("inspections.json")
     for row in list(rows):
+        if row["kind"] == "craft":
+            if row["rule"] == "inspection":
+                row["inspection"] = inspections.pop(row["id"])
+            elif row["rule"] == "reference":
+                raise ValueError(f"Missing craft check for {row['id']}")
         if row["kind"] == "part":
             row["links"] = [r["id"] for r in rows if r["kind"] in ("fs-piece", "piece")
                             and r["label"] in (row["label"], *related.get(row["label"], []))
                             and r.get("type") not in ("reference", "dependency")]
+            if row["id"] in samples:
+                sample = dict(samples.pop(row["id"]), name=row["label"])
+                sid = "sample:" + row["id"]
+                rows.append(dict(id=sid, kind="sample", label=row["label"] + (" · 净样" if row["label"].endswith("片") else "样片"),
+                                 group=row["group"], parent=row["id"], sample=sample,
+                                 aliases=[sample["material"], sample["grain"]], links=[row["id"]]))
+                row["links"].insert(0, sid)
+                row["sample_id"] = sid
+            if not row["links"]:
+                raise ValueError(f"Missing component example for {row['id']}")
+    if samples or inspections:
+        raise ValueError("Unlinked atlas data: " + ", ".join([*samples, *inspections]))
     for uid, label, group, page, pdf, key in _load("book_index.json"):
         chapter = "_".join(uid.split("_")[:2])
         rows.append(dict(id=uid, kind="book", label=label, group=group,
@@ -110,7 +129,9 @@ def normalized(s):
 def search(query="", kind=None, axis=None):
     tokens = [normalized(t) for t in query.split()]
     for r in catalog()["rows"]:
-        if (kind and r["kind"] != kind) or (axis and r.get("axis") != axis):
+        if kind == "inspection" and not r.get("inspection"):
+            continue
+        if (kind and kind != "inspection" and r["kind"] != kind) or (axis and r.get("axis") != axis):
             continue
         index = normalized(" ".join([str(r.get(k, "")) for k in ("id", "label", "group", "area", "solver", "type")]
                                     + r.get("aliases", [])))
@@ -135,12 +156,12 @@ def lookup(key):
 def add_arguments(ap):
     ap.add_argument("--atlas", action="store_true", help="Index all garment, piece, craft and book entries")
     ap.add_argument("--axis", type=str.upper, choices=AXES, help="Filter the 278 legacy tags, e.g. V1 categories or V5 details")
-    ap.add_argument("--kind", choices=KINDS, help="Restrict the atlas to one type")
+    ap.add_argument("--kind", choices=(*KINDS, "inspection"), help="Filter by type or use inspection for craft record forms")
     ap.add_argument("--search", help="Search by Chinese, English, ID or several terms")
     ap.add_argument("--item", help="Inspect an atlas ID, e.g. S07, C10, v2_c6_s1_l6 or fs:simon/simon.collar")
     ap.add_argument("--fs", "--freesewing", help="Draft a FreeSewing JS design, e.g. simon. --piece accepts the qualified part name.")
     ap.add_argument("--measure", help='Measured fields as a JSON object. Use cm unless the field declares another unit.')
-    ap.add_argument("--settings", help='FreeSewing {measurements,options,expand} in mm or textbook {body,params} in cm')
+    ap.add_argument("--settings", help='FreeSewing {measurements,options,expand} in mm or textbook {body,params} in cm or component {measurements:{width,height}} in mm')
 
 
 def _obj(raw):
@@ -214,22 +235,28 @@ def run(ns):
     payload = dict(entry=row, status="UNVERIFIED", fit_verified=False)
     fmt = ns.pattern_out.suffix.lower()[1:] if ns.pattern_out else None
     formats = {"design":("svg","json"), "fs-piece":("svg","json"), "garment":("json",), "piece":("json",)}
+    sample = lookup(row["sample_id"]) if row.get("sample_id") else row
+    if "sample" in sample:
+        formats[kind] = ("svg", "json", "dxf")
     if row.get("solver"):
         formats["book"] = ("svg","dxf")
     if ns.pattern_out and fmt not in formats.get(kind, ()):
-        raise ValueError("Unsupported export. Use .svg/.json for FreeSewing, .json for blocks or .svg/.dxf for book examples.")
+        raise ValueError("Unsupported export. Use .svg/.json for FreeSewing, .json for blocks, .svg/.dxf for books or .svg/.json/.dxf for component samples.")
     if ns.measure is not None and row.get("rule","reference") == "reference":
         raise ValueError("No numeric check is defined for this entry")
-    if ns.settings is not None and not (kind in ("design", "fs-piece") or row.get("solver")):
-        raise ValueError("Settings require a FreeSewing design or a textbook solver")
+    if ns.settings is not None and not (kind in ("design", "fs-piece") or row.get("solver") or "sample" in sample):
+        raise ValueError("Settings require a FreeSewing design, component sample or textbook solver")
     if kind in ("piece", "garment"):
         slug = row.get("parent", row["id"])
         block = wardrobe.pattern(slug, wardrobe.STYLES[slug]["default"])
         if kind == "piece":
             block["pieces"] = [pc for pc in block["pieces"] if pc["name"] == row["key"]]
         payload["output"] = block
-    elif kind in ("design", "fs-piece") or row.get("solver") or row.get("rule","reference") != "reference":
-        payload.update(_node(dict(row=row, values=_obj(ns.measure), settings=_obj(ns.settings), format=fmt)))
+    elif "sample" in sample or kind in ("design", "fs-piece") or row.get("solver") or row.get("rule","reference") != "reference":
+        request = dict(row=row, values=_obj(ns.measure), settings=_obj(ns.settings), format=fmt)
+        if "sample" in sample:
+            request["sample"] = sample
+        payload.update(_node(request))
     if ns.pattern_out:
         data = payload.pop("output")
         if isinstance(data, dict):

@@ -1495,9 +1495,9 @@
    "label": "分料裁剪",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "按同一料号和层数清点。错料和错向分开记。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1506,9 +1506,9 @@
    "label": "对条对格",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "在同一净缝位置量相邻两片的最大条格错位。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1517,9 +1517,9 @@
    "label": "对花",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "按定位花中心量横纵偏移。核对合成偏移量。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1528,9 +1528,9 @@
    "label": "单向排料",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "以排料箭头为准。逐片清点逆向和漏标。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1539,9 +1539,9 @@
    "label": "倒顺毛",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "对照批准毛向逐片顺摸。核对左右片色光。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1550,9 +1550,9 @@
    "label": "斜裁",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "按版单斜向量布纹线与经向的夹角。左右斜向另核。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1561,9 +1561,9 @@
    "label": "对折裁剪",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "量对折边离布折的最大距离。对折边不留缝份。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1572,9 +1572,9 @@
    "label": "对称裁剪",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "将左右片翻面叠合。核对片数和最远轮廓偏差。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1583,9 +1583,9 @@
    "label": "净样",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "核对净缝线。净样不计放缝。量取同一段的净长。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1594,9 +1594,9 @@
    "label": "毛样",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "沿垂直于两侧边线的同一截面核对毛样宽度。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1605,9 +1605,9 @@
    "label": "缝份",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "沿本段法线量最窄和最宽缝份。变宽段单独检查。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1616,9 +1616,9 @@
    "label": "放码",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "按相邻尺码量同一部位。缩码时选择递减。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1627,9 +1627,9 @@
    "label": "直丝线",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "在丝线两端分别量至同一布边的垂直距离。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1701,9 +1701,9 @@
    "label": "折线",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "从净边沿法线量折线两端的距离。两端使用同一基准。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1712,9 +1712,9 @@
    "label": "熨烫线",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "标出熨烫线两端。按工艺单核对距基准线的最大偏差和烫向。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1723,9 +1723,9 @@
    "label": "缝合线",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "按净缝线走向量缝合段。另核剪口偏移。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1734,9 +1734,9 @@
    "label": "省尖标记",
    "group": "裁剪与标记",
    "area": "经向与对折边",
-   "hint": "裁剪前逐片核对用料和方向",
+   "hint": "按省尖位置量两个方向的偏差。清点全部省尖。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1847,9 +1847,9 @@
    "label": "倒缝",
    "group": "拼缝",
    "area": "相邻净缝线",
-   "hint": "量净缝长。先扣除设计吃势",
+   "hint": "分别数起缝和收缝处的回针数。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -1858,9 +1858,9 @@
    "label": "骨位压线",
    "group": "拼缝",
    "area": "相邻净缝线",
-   "hint": "量净缝长。先扣除设计吃势",
+   "hint": "从骨缝中心垂直量至压线。核对两处极值。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -2190,9 +2190,9 @@
    "label": "暗缝撬边",
    "group": "边缘与止口",
    "area": "领口、袖口或下摆",
-   "hint": "核对展开宽度与成品折宽",
+   "hint": "在规定抽检段记录正面露针和最大针距。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -2479,9 +2479,9 @@
    "label": "挖领",
    "group": "领袖与门襟",
    "area": "领窝、肩点、袖衩或前中",
-   "hint": "核对左右方向和接缝起止点",
+   "hint": "从肩颈基准量领宽和前领深。两项按同一公差判定。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -2593,9 +2593,9 @@
    "label": "门襟做光",
    "group": "领袖与门襟",
    "area": "领窝、肩点、袖衩或前中",
-   "hint": "核对左右方向和接缝起止点",
+   "hint": "翻正门襟后检查止口宽度和内侧毛边。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -2636,9 +2636,9 @@
    "label": "胸省转移",
    "group": "立体造型",
    "area": "胸、腰、肩或下摆",
-   "hint": "先定完成量。单列每个折位",
+   "hint": "以胸点为同一旋转中心。用角度核对省量守恒。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -2853,9 +2853,9 @@
    "label": "垂褶",
    "group": "立体造型",
    "area": "胸、腰、肩或下摆",
-   "hint": "先定完成量。单列每个折位",
+   "hint": "分别量垂褶展开长和固定后止点间距。按款式核对余量。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -2864,9 +2864,9 @@
    "label": "扭结",
    "group": "立体造型",
    "area": "胸、腰、肩或下摆",
-   "hint": "先定完成量。单列每个折位",
+   "hint": "一次按半圈计。检查扭向和结点偏移。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -2875,14 +2875,14 @@
    "label": "装里",
    "group": "里布与贴边",
    "area": "里布、挂面和反折边",
-   "hint": "检查里外层转折余量与返口",
+   "hint": "在同一接缝上量里布和面布。按工艺单核对里布余量。",
    "aliases": [
     "里布",
     "里料",
     "lining",
     "lining"
    ],
-   "rule": "reference",
+   "rule": "inspection",
    "links": [
     "fs:carlita",
     "fs:carlton",
@@ -2901,9 +2901,9 @@
    "label": "全里",
    "group": "里布与贴边",
    "area": "里布、挂面和反折边",
-   "hint": "检查里外层转折余量与返口",
+   "hint": "依照全里清单清点里片。检查漏装区域和牵扯。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -2912,9 +2912,9 @@
    "label": "半里",
    "group": "里布与贴边",
    "area": "里布、挂面和反折边",
-   "hint": "检查里外层转折余量与返口",
+   "hint": "由后领中量至半里下口。核对覆盖范围。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -2923,9 +2923,9 @@
    "label": "活里",
    "group": "里布与贴边",
    "area": "里布、挂面和反折边",
-   "hint": "检查里外层转折余量与返口",
+   "hint": "悬挂后从同一基准量到面布和活里下摆。核对缩进量。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3036,11 +3036,11 @@
    "label": "粘衬",
    "group": "衬件与支撑",
    "area": "折口和受力点",
-   "hint": "核对衬片范围与热缩试样",
+   "hint": "按试样记录核对剥离力。试条宽度须与工艺单一致。",
    "aliases": [
     "interfacing"
    ],
-   "rule": "reference",
+   "rule": "inspection",
    "links": [
     "fs:ashley",
     "fs:benjamin",
@@ -3061,9 +3061,9 @@
    "label": "烫衬",
    "group": "衬件与支撑",
    "area": "折口和受力点",
-   "hint": "核对衬片范围与热缩试样",
+   "hint": "按衬料供应商认可的工艺窗口核对温度、时间和压强。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3072,12 +3072,12 @@
    "label": "50D针织朴",
    "group": "衬件与支撑",
    "area": "折口和受力点",
-   "hint": "核对衬片范围与热缩试样",
+   "hint": "核对料签标称旦数。按同向试条计算热压前后的绝对尺寸变化率。",
    "aliases": [
     "针织衬",
     "针织朴"
    ],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3086,12 +3086,12 @@
    "label": "50D布朴",
    "group": "衬件与支撑",
    "area": "折口和受力点",
-   "hint": "核对衬片范围与热缩试样",
+   "hint": "核对料签标称旦数。按同向试条计算热压前后的绝对尺寸变化率。",
    "aliases": [
     "布衬",
     "机织衬"
    ],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3100,12 +3100,12 @@
    "label": "30D薄衬",
    "group": "衬件与支撑",
    "area": "折口和受力点",
-   "hint": "核对衬片范围与热缩试样",
+   "hint": "核对料签标称旦数。按同向试条计算热压前后的绝对尺寸变化率。",
    "aliases": [
     "30D朴",
     "朴30D"
    ],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3114,9 +3114,9 @@
    "label": "无纺衬",
    "group": "衬件与支撑",
    "area": "折口和受力点",
-   "hint": "核对衬片范围与热缩试样",
+   "hint": "按衬料单核对非织造底布的克重和黏合状态。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3488,9 +3488,9 @@
    "label": "蝴蝶结",
    "group": "开合与辅料",
    "area": "门襟、腰头或开口",
-   "hint": "核对启闭方向和有效长度",
+   "hint": "从中心结量左右翼长。按对称款要求核对翼差和固定点。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3779,9 +3779,9 @@
    "label": "贴布绣",
    "group": "拼料与装饰",
    "area": "异料交界与叠层",
-   "hint": "查两层弹性差。核对透底范围",
+   "hint": "按定位样量贴布中心偏移。另查绣线未包覆的边长。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3790,9 +3790,9 @@
    "label": "刺绣",
    "group": "拼料与装饰",
    "area": "异料交界与叠层",
-   "hint": "查两层弹性差。核对透底范围",
+   "hint": "按绣样核对成品绣区宽高。清点漏绣部位。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3801,9 +3801,9 @@
    "label": "印花",
    "group": "拼料与装饰",
    "area": "异料交界与叠层",
-   "hint": "查两层弹性差。核对透底范围",
+   "hint": "按定位图核对印花中心。套印错位单独量。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3812,9 +3812,9 @@
    "label": "镂空",
    "group": "拼料与装饰",
    "area": "异料交界与叠层",
-   "hint": "查两层弹性差。核对透底范围",
+   "hint": "量最窄连接筋和最小离缝距离。两处都要保留规定宽度。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3867,9 +3867,9 @@
    "label": "归拔整烫",
    "group": "后整与质检",
    "area": "成品与里侧",
-   "hint": "核对封样和尺寸表",
+   "hint": "同一条线在归拔前后分别测量。拔长时选择是。归短时选择否。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3878,9 +3878,9 @@
    "label": "定型",
    "group": "后整与质检",
    "area": "成品与里侧",
-   "hint": "核对封样和尺寸表",
+   "hint": "按规定静置时间后再量同一标距。核对绝对回缩率。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3889,9 +3889,9 @@
    "label": "整烫",
    "group": "后整与质检",
    "area": "成品与里侧",
-   "hint": "核对封样和尺寸表",
+   "hint": "对照面料试烫上限。记录最高温度、压光和烫伤。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3900,9 +3900,9 @@
    "label": "剪线头",
    "group": "后整与质检",
    "area": "成品与里侧",
-   "hint": "核对封样和尺寸表",
+   "hint": "按抽检单核对件数。量最长残线并检查浮线。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3933,9 +3933,9 @@
    "label": "拉力复核",
    "group": "后整与质检",
    "area": "成品与里侧",
-   "hint": "核对封样和尺寸表",
+   "hint": "填写同一批次最低拉力和最短保持时间。仅核对试验记录。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3966,9 +3966,9 @@
    "label": "验针",
    "group": "后整与质检",
    "area": "成品与里侧",
-   "hint": "核对封样和尺寸表",
+   "hint": "核对本批检测记录。须有前后试块测试。记录核对不代表安全放行。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {
@@ -3977,9 +3977,9 @@
    "label": "包装",
    "group": "后整与质检",
    "area": "成品与里侧",
-   "hint": "核对封样和尺寸表",
+   "hint": "按装箱单核对整包和散件总数。逐包检查款色码。",
    "aliases": [],
-   "rule": "reference",
+   "rule": "inspection",
    "links": []
   },
   {

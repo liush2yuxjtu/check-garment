@@ -136,7 +136,20 @@ def check_atlas() -> None:
         out = Path(folder) / "collar.json"
         query("--fs", "simon", "--piece", "collar", "--pattern-out", str(out))
         assert query("--input", str(out), "--list-pieces")["count"] == 1
-    print("[PASS] 9/9 Atlas, sleeves, collars and FreeSewing part round trip.")
+        assert atlas["counts"]["sample"] == 80
+        assert len([r for r in atlas["entries"] if r.get("inspection")]) == 47
+        for ext in ("svg", "json", "dxf"):
+            file = Path(folder) / ("sample." + ext)
+            sample = query("--item", "P01-10", "--settings", '{"measurements":{"width":120,"height":100}}',
+                           "--pattern-out", str(file))
+            assert sample["representative"] and not sample["fit_verified"]
+            piece, = query("pieces", "--input", str(file))["pieces"]
+            assert piece["width_mm"] == 120 and piece["height_mm"] == 100
+        values = dict(dx=3, dy=4, limit=5)
+        for extra, expected in [({}, "UNVERIFIED"), ({"motif": True}, "PASS"), ({"motif": False}, "FAIL")]:
+            result = query("--item", "K01-03", "--measure", json.dumps({**values, **extra}))
+            assert result["status"] == expected and not result["fit_verified"]
+    print("[PASS] 9/9 Atlas, component exports, inspection records and FreeSewing round trip.")
 
 
 def main() -> int:

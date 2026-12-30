@@ -182,19 +182,23 @@ def parse_dxf_bytes(raw: bytes, filename: str = "pattern.dxf") -> list[dict[str,
         if code == "0" and val == "LWPOLYLINE":
             layer = "1"
             pts: list[Point] = []
+            flags = None
             cur_x: float | None = None
             i += 1
             while i < n and pairs[i][0] != "0":
                 ec, ev = pairs[i]
                 if ec == "8":
                     layer = ev
+                elif ec == "70":
+                    flags = ev
                 elif ec == "10":
                     cur_x = float(ev)
                 elif ec == "20" and cur_x is not None:
                     pts.append((cur_x, float(ev)))
                     cur_x = None
                 i += 1
-            if len(pts) >= 3:
+            # An explicitly open internal guide cannot be a cut piece.
+            if len(pts) >= 3 and not (layer == "5" and flags == "0"):
                 nm = block_name if (in_block and block_name and not block_name.startswith("*")) else f"piece_{len(raw_polys) + 1}"
                 raw_polys.append((nm, pts, layer))
             continue
@@ -617,6 +621,8 @@ def parse_svg_bytes(raw: bytes, filename: str = "pattern.svg") -> list[dict[str,
     found: list[tuple[str, list[Point]]] = []
     for idx, m in enumerate(re.finditer(r"<path[^>]*?\bd=\"([^\"]+)\"[^>]*>", text)):
         id_m = re.search(r'\bid="([^"]+)"', m.group(0))
+        if 'data-guide="true"' in m.group(0):
+            continue
         pts = _sample_svg_path(m.group(1))
         if len(pts) >= 3:
             found.append((id_m.group(1) if id_m else f"svg_piece_{idx + 1}", pts))
@@ -626,7 +632,8 @@ def parse_svg_bytes(raw: bytes, filename: str = "pattern.svg") -> list[dict[str,
         pts = [(nums[k], -nums[k + 1]) for k in range(0, len(nums) - 1, 2)]
         if len(pts) >= 3:
             found.append((id_m.group(1) if id_m else f"svg_poly_{idx + 1}", pts))
-    scaled = _auto_scale_to_cm(found)
+    unit = re.search(r'<svg\b[^>]*\bdata-unit="(cm|mm)"', text)
+    scaled = _auto_scale_to_cm(found, unit.group(1) if unit else "auto")
     return [pc for nm, pts in scaled if (pc := _normalize_piece(nm, pts, "svg", filename)) is not None]
 
 
