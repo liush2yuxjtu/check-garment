@@ -11,11 +11,99 @@ from typing import Sequence
 from . import __version__
 
 
+PIECES_HELP_EPILOG = """Output Schema (stdout JSON):
+  {
+    "contract": "check_garment.pieces.v1",
+    "unit": "mm",
+    "input_sha256": string,
+    "pieces": [{ "name": string, "width_mm": number, "height_mm": number }]
+  }
+
+Exit codes:
+  0  One JSON object written to stdout.
+  2  Invalid input or unreadable pattern (error on stderr)."""
+
+
+def _top_help(has_sloper: bool) -> str:
+    lines = [
+        "check-garment — atomic garment & piece estimation CLI for agents.",
+        "",
+        "Use these primitives as building blocks and combine them in your agent workflow.",
+        "Every command prints one JSON object to stdout (exit 0) or an error to stderr (exit 2).",
+        "",
+        "Workflows:",
+        "  Designer (rough estimate):   pick a similar sloper to estimate overall size & silhouette.",
+        "  Patternmaker (piece check):  inspect one local structure or one imported pattern piece.",
+        "",
+        "Commands:",
+    ]
+    if has_sloper:
+        lines.append("  sloper   List or evaluate similar garment slopers (rough size / outline / export).")
+    lines.extend([
+        "  pieces   List pattern pieces and net bounding sizes from a pattern file.",
+        "  measure  Measure one isolated piece or local structure with optional 5mm physics.",
+        "",
+        "Output Schema (stdout JSON):",
+    ])
+    if has_sloper:
+        lines.extend([
+            "  sloper  -> {",
+            '    "contract": "check_garment.sloper.v1",',
+            '    "unit": "mm",',
+            '    "sloper": string,',
+            '    "label": string,',
+            '    "dimension": { "name": string, "value_mm": number, "min_mm": number, "max_mm": number },',
+            '    "measurements_mm": { "<key>": number },',
+            '    "pieces": [{ "name": string, "cut": integer, "width_mm": number, "height_mm": number }],',
+            '    "outline_path": string | null,',
+            '    "fit_verified": false,',
+            '    "limitations": string[]',
+            "  }",
+            "",
+        ])
+    lines.extend([
+        "  pieces  -> {",
+        '    "contract": "check_garment.pieces.v1",',
+        '    "unit": "mm",',
+        '    "input_sha256": string,',
+        '    "pieces": [{ "name": string, "width_mm": number, "height_mm": number }]',
+        "  }",
+        "",
+        "  measure -> {",
+        '    "contract": "check_garment.measure.v1",',
+        '    "unit": "mm",',
+        '    "input_sha256": string,',
+        '    "piece": string,',
+        '    "stretch": string,',
+        '    "measurement": {',
+        '      "flat_mm": number,',
+        '      "observed_mm": number,',
+        '      "physics": { "converged": boolean, "backend": string },',
+        '      "limitations": string[]',
+        "    },",
+        '    "image_path": string | null',
+        "  }",
+        "",
+        "Boundary:",
+        "  Local & rough estimates only (fit_verified=false). Verify full-garment sewn fit in CLO 3D.",
+        "",
+        "Run `check-garment <command> -h` for input flags and full output schema.",
+    ])
+    return "\n".join(lines)
+
+
 def _pieces(argv):
     from .importers import load_pattern_pieces
 
-    parser = argparse.ArgumentParser(prog="check-garment pieces", allow_abbrev=False)
-    parser.add_argument("--input", "-i", required=True, type=Path)
+    parser = argparse.ArgumentParser(
+        prog="check-garment pieces",
+        allow_abbrev=False,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="List pattern pieces and net bounding sizes in mm from a pattern file.",
+        epilog=PIECES_HELP_EPILOG,
+    )
+    parser.add_argument("--input", "-i", required=True, type=Path,
+                        help="Pattern file (.dxf, ET .prj, CLO .zprj/.zpac, .svg, .json, .csv)")
     parser.add_argument("--json", action="store_true", help=argparse.SUPPRESS)
     path = parser.parse_args(argv).input
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -31,13 +119,9 @@ def _pieces(argv):
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    has_sloper = Path(__file__).with_name("sloper.py").is_file() and Path(__file__).with_name("wardrobe.py").is_file()
     if not args or args in (["--help"], ["-h"]):
-        print("check-garment — inspect a net pattern. JSON in millimetres.\n"
-              "  check-garment pieces  --input FILE\n"
-              "  check-garment measure --input FILE --piece NAME [--out PNG]\n"
-              "  check-garment measure --help")
-        if Path(__file__).with_name("preview.py").is_file():
-            print("Optional previews and presets: check-garment preview --help")
+        print(_top_help(has_sloper))
         return 0
     if args == ["--version"]:
         print(f"check-garment {__version__}")
@@ -45,6 +129,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if any(x.split("=", 1)[0] == "--guide-mm" for x in args):
             raise ValueError("Use check-garment measure --input FILE --piece NAME. Apply targets in the calling agent.")
+        if args[0] == "sloper":
+            if not has_sloper:
+                raise ValueError("Sloper catalog is not bundled in this minimal agent package.")
+            from .sloper import sloper_cli
+            return sloper_cli(args[1:])
         if args[0] == "pieces":
             return _pieces(args[1:])
         if args[0] == "measure":
@@ -52,7 +141,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return measure_cli(args[1:])
         # Preserve existing --name, --input preview, --bake and atlas callers.
         if not Path(__file__).with_name("preview.py").is_file():
-            raise ValueError("Expected 'pieces' or 'measure'. See check-garment --help.")
+            raise ValueError("Expected 'pieces' or 'measure'. See check-garment -h.")
         from .preview import run
         return run(args[1:] if args[0] == "preview" else args)
     except (ValueError, OSError) as exc:

@@ -178,8 +178,35 @@ def measure_cli(argv):
     from .cloth import STRETCH_PROFILES
     from .importers import load_pattern_pieces
 
-    parser = argparse.ArgumentParser(prog="check-garment measure", allow_abbrev=False,
-                                     description="Measure a net opening or front armhole. Prints JSON in mm.")
+    MEASURE_HELP_EPILOG = """Output Schema (stdout JSON):
+  {
+    "contract": "check_garment.measure.v1",
+    "unit": "mm",
+    "input_sha256": string,
+    "piece": string,
+    "stretch": string,
+    "measurement": {
+      "piece": string,
+      "edge": "opening" | "cuff_outer" | "front_armhole",
+      "flat_mm": number,
+      "observed_mm": number,
+      "physics": { "converged": boolean, "backend": string, "particle_mm": number },
+      "limitations": string[]
+    },
+    "image_path": string | null
+  }
+
+Exit codes:
+  0  One JSON object written to stdout.
+  2  Invalid arguments, ambiguous piece, or invalid geometry (error on stderr)."""
+
+    parser = argparse.ArgumentParser(
+        prog="check-garment measure",
+        allow_abbrev=False,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description="Measure a net opening, cuff band, or front armhole. Prints JSON in mm.",
+        epilog=MEASURE_HELP_EPILOG,
+    )
     parser.add_argument("--input", "-i", required=True, type=Path)
     parser.add_argument("--piece", "-p", required=True, help="Exact piece name, bottom edge at y=0")
     parser.add_argument("--band-piece", help="Separate, straight cuff band in the same file")

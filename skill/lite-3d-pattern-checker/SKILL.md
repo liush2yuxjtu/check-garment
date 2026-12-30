@@ -7,9 +7,19 @@ description: Measure an imported net sleeve opening, cuff band or front armhole 
 
 Use the bundled script in this folder when the CLI is unavailable. Replace `check-garment` in the commands below with `python3 scripts/lite_pattern_checker.py`.
 
-## Agent measurements
+Run `check-garment -h` (or `check-garment <command> -h`) to inspect the exact stdout JSON output schemas and exit codes before composing commands.
+
+## Two atomic workflows (compose in the agent)
+
+1. **Designer rough estimation (`sloper`)**: Pick a similar garment sloper to estimate overall finished dimensions and export net pieces before real production patterns exist.
+2. **Patternmaker single-piece estimation (`pieces` + `measure`)**: Inspect one imported net piece (`.dxf`, ET `.prj`, CLO `.zprj`/`.zpac`, `.svg`, `.json`, `.csv`) and estimate local 5 mm behavior in mm.
 
 ```bash
+# 1. Designer rough estimation from a similar sloper
+check-garment sloper --list --group pants
+check-garment sloper --name wide-leg-pants --value-mm 800 --pattern-out pants.json
+
+# 2. Patternmaker single-piece inspection & local 5 mm measurement
 check-garment pieces --input top.dxf
 check-garment measure --input top.dxf --piece sleeve_M
 check-garment measure --input top.dxf --piece sleeve_M --arm-mm 239 --stretch mid_stretch --backend wasm
