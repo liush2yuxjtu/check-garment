@@ -1,0 +1,23 @@
+{
+  "skill_name": "changelog-ship-preview",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "我手里有三个正在跑的线程和两个子代理，分布在 check-garment 和 atelier-gate 两个仓库。帮我用 changelog-ship-preview 预览一下如果它们全部完工，即将发布的更新日志长什么样，按每功能一行并附原样线程引用，方便我先挑要留的条目。",
+      "expected_output": "Read-only preview citing changelog-ship, listing all working units (projects, threads, subagents), grouped by repo and UX/DX/AX, strictly one Chinese ASD-STE100 feature per line with sequential #N IDs, honest live status tags, verbatim t3-thread:// citations, and cherry-pick reply instructions.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "把昨天到今天跟 pattern-search 相关的所有工作单元（包括未推送提交、活跃线程和后台子代理）做成可 cherry-pick 的 changelog 预览草稿，不要改任何文件也不要推 git。",
+      "expected_output": "Read-only cross-project/thread/subagent preview following PREVIEW.template.md, passing check_preview.py with zero repo mutations.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "上次预览清单里我只要 #1、#3 和 #5，其余跳过。先帮我把这三条整理成可以交给 changelog-ship 正式发布的干净条目。",
+      "expected_output": "Uses check_preview.py --pick 1,3,5 to strip #N, status badges, and thread citations, producing clean UX/DX/AX bullets ready for changelog-ship once merged to origin/main.",
+      "files": []
+    }
+  ]
+}

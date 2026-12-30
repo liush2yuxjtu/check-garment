@@ -1,4 +1,3 @@
-"""Offline regression tests: python3 -B -m unittest discover -s evals."""
 from datetime import date
 from pathlib import Path
 import subprocess
@@ -7,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 from check_changelogs import audit, lead_issue, NAMES, TEMPLATES
 from landings import evidence, repo_name, ZERO
 
