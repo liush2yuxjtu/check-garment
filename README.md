@@ -1,4 +1,39 @@
-# check-garment 0.6.0
+# check-garment 0.7.0
+
+Install with `python3 -m pip install .`. [Download the offline pattern atlas](https://raw.githubusercontent.com/liush2yuxjtu/check-garment/main/dist/check-garment-atlas.html) from the public distribution.
+
+## Pattern atlas
+
+Open **图谱** in any checker HTML or bake a page that opens directly there. The command line and the page share the same catalog, measurement checks and drawing engines. The HTML works offline. CLI drafting and numeric checks need Node.js 22+ on PATH. Python 3.9+ alone can search and bake the index.
+
+```bash
+check-garment --bake atlas.html --view atlas
+check-garment --atlas --json
+check-garment --axis V1 --json
+check-garment --axis V5 --search 袖口
+check-garment --item exp_slv_N02 --json
+check-garment --search '领座' --kind fs-piece
+check-garment --fs simon --list-pieces
+check-garment --fs simon --piece collar --settings '{"measurements":{"neck":440}}' --pattern-out collar.json --json
+check-garment --input collar.json --list-pieces
+check-garment --fs simon --piece buttonPlacket --pattern-out placket.svg
+check-garment --item S07 --measure '{"frontCap":21,"frontHole":20,"backCap":24,"backHole":22,"knit":true}' --json
+check-garment --item v2_c6_s1_l6 --settings '{"params":{"capLift":0.573}}' --pattern-out sleeve.dxf
+```
+
+1. Search first. Use `--kind` for families, categories, garments, pieces, parts, sleeves, collars, crafts, operations, tags, local previews, designs, FreeSewing pieces and book entries. Run `--help` for exact names. Follow `links` for related examples. They can illustrate one feature of a category.
+2. Use `--axis` to see the complete 278-tag index. Its 12 axes include 57 categories (V1), 37 neck details (V2), 36 sleeve and shoulder details (V3) and 67 construction details (V5). The 57 categories include C001–C057. The other 221 entries have kind `tag`. Use S02 for the two-piece sleeve and C02 for the V neckline. An unqualified N02 is ambiguous.
+3. The 22 families organize examples. There are 68 adjustable garment blocks with 244 default piece entries, 19 local previews, 157 component terms, 19 sleeve types, 34 neckline and collar types, 184 craft entries and 27 drafting operations. Operations are references. The same idea can occur in several indexes.
+4. Read the `fields` of an `--item` before providing `--measure`. Use net seam lengths in cm. Subtract intended gathers from the cap before testing ease. Supply explicit tolerances for spec checks. Read `status`, `missing` and `results`. PASS applies to the entered readings. A reference, missing inputs or incompatible limits remain UNVERIFIED. All atlas responses for a selection retain `fit_verified: false`.
+5. Use `--fs` for the 74 designs in `@freesewing/collection` 4.11.0. These include blocks, accessories, toys and the Library examples. The 618 design-qualified definitions comprise 410 default drawings, 61 optional drawings (including 6 Library examples), 141 hidden dependencies and 6 calculation references. Respect the owning design in inherited keys such as `fs:simone/simon.collar`. A part can be hidden by the requested configuration. The stock sample model is only a starting point. Inspect `required` and `warnings`. Supply actual measurements in mm and shoulderSlope in degrees. Use FreeSewing option values, e.g. 0.15 for 15%.
+6. Export original drawing paths as full-scale SVG. Use JSON for flattened closed contours in cm with Y up. One pattern piece may have several contours. Polly preview and Waralee mini are line drawings only. Check `omitted` before importing an entire design. Hidden references have no independent cut. Review fold lines, cut counts, notches, allowances and assembly separately before cutting.
+7. The 2009 edition of 《世界经典服装设计与纸样》 supplies the volume, printed page and PDF page index for 44 chapters and 705 sections. Its 22 families of illustrative drafts use default body values of 160/84/68/90/38 cm (height/bust/waist/hip/backLen). SVG and DXF are in mm. Related sections may reuse the same geometry. Geometry checks apply to the drawn contours. They cannot verify sewing or fit. No scanned pages or textbook paragraphs are bundled.
+
+### Rebuild the FreeSewing assets
+
+From `tools/freesewing` run `npm ci` and `npm run build`. The lockfile pins the collection and build tool. The bundle keeps the MIT notices and design credits. From the repository root run `node tests/atlas-all.cjs` for the complete configured part inventory. Run `node tests/browser-atlas.cjs atlas.html proof` with Playwright and Chromium installed for the offline round trip.
+
+## Garment blocks
 
 Compare **68 garment styles** in an offline 3D gallery. Each style has one adjustable finished dimension in centimetres and four examples shown at a common scale. The original **19 local structures** and single-piece imports are also available.
 
@@ -43,6 +78,22 @@ Extract this archive to your skills directory. It contains the full runtime. The
 ### Extending the catalog
 
 Edit `tools/build_wardrobe.py` and run `python3 tools/build_wardrobe.py`. Python and the offline viewer interpolate the same control sections and cutting lines. Regenerate any distributed HTML and skill archives after changing the catalog.
+
+## Local drafting guidance
+
+Start with a **net** pattern with a single straight free edge at the bottom. Read each piece name with `--list-pieces`. A band must be a separate strip. Provide the local body girth only for a sleeve resting on the arm. Measure in millimetres.
+
+```bash
+check-garment --input top.dxf --piece sleeve_M --guide-mm 265 --arm-mm 239 --stretch mid_stretch --backend wasm --json
+check-garment --input blouse.dxf --piece sleeve_M --band-piece cuff_band_M --guide-mm 240 --stretch mid_stretch --out band.png --json
+```
+
+The local solver reads the free rim. For a band it includes a material-dependent share of the difference between the sleeve join and the band. The contact approximation offsets a convex arm section by 4 mm. These assumptions require fitting validation. A positive `delta_mm` enlarges the net opening. Resize both joined edges in proportion. Follow `action` and `reason` before cutting. A hold means keep the baseline. It does not certify the fit.
+
+For a half front add `--armhole-points-mm HX HY AX AY` with shoulder-neck and underarm outline vertices in millimetres from the lower left, Y up. The unsupported local drape gives a diagnostic only. The checker holds the baseline until a supported torso can be assessed.
+
+In the offline viewer import the sleeve, select it and open **袖口**. Choose a separate band when present. Enter the finished circumference and optional local arm girth. The exported receipt includes the guidance for that piece and material. The sleeve probe uses the original net dimensions with WASM. Preview slider changes do not rescale the net pattern.
+
 
 ## Input Your Own Patterns (`.dxf` · ET CAD `.prj` · CLO 3D `.zprj` / `.zpac` · `.svg` · `.json` / `.csv`)
 

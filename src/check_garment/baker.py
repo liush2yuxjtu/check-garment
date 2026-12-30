@@ -3,14 +3,16 @@
 Embeds BOTH:
   - Compiled Rust wasm32-unknown-unknown <= 5mm XPBD cloth solver (`cloth_xpbd_5mm.wasm`, ~7.3 KB)
   - Real WebGPU WGSL Compute + Depth-Buffered Render pipeline (inside `lite_pattern_checker_ui.js`)
-Zero external URLs, strict offline CSP (`'wasm-unsafe-eval'`), file:// ready.
+No external dependencies, strict offline CSP (`'wasm-unsafe-eval'`), file:// ready.
 """
 
 from __future__ import annotations
 
 import base64
+import json
 from pathlib import Path
 
+from .atlas import catalog
 from .catalog import resolve_slug
 
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
@@ -20,7 +22,14 @@ def _ui_script() -> str:
     data = (ASSETS_DIR / "wardrobe.json").read_text(encoding="utf-8").replace("<", r"\u003c")
     wardrobe = (ASSETS_DIR / "wardrobe.js").read_text(encoding="utf-8")
     ui = (ASSETS_DIR / "lite_pattern_checker_ui.js").read_text(encoding="utf-8")
-    return f"window.__GARMENT_BLOCKS__={data};\n{wardrobe}\n{ui}"
+    index = json.dumps(catalog(), ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+    scripts = ["freesewing.min.js", "pattern_engine.js", "pattern_cad_kernel.js", "atlas_rules.js", "atlas.js"]
+    library = "\n".join((ASSETS_DIR / file).read_text(encoding="utf-8") for file in scripts)
+    return f"window.__GARMENT_BLOCKS__={data};\nwindow.__PATTERN_INDEX__={index};\n{wardrobe}\n{library}\n{ui}"
+
+
+def _css() -> str:
+    return "\n".join((ASSETS_DIR / f).read_text(encoding="utf-8") for f in ("lite_pattern_checker_ui.css", "atlas.css"))
 
 
 def _wasm_bootstrap_script() -> str:
@@ -40,7 +49,7 @@ def bake_standalone_html(
     """Bake a 100% standalone, zero-CDN, strict-CSP offline interactive HTML playground."""
     slug = resolve_slug(structure)
     prec = "gpu-5mm" if precision not in ("quick", "cpu") else "quick"
-    css = (ASSETS_DIR / "lite_pattern_checker_ui.css").read_text(encoding="utf-8")
+    css = _css()
     js = _ui_script()
     wasm_tag = _wasm_bootstrap_script()
 
@@ -61,7 +70,7 @@ def bake_standalone_html(
   <div id="lite-pattern-checker-root" class="lpc-root" data-structure="{slug}" data-view="{view}" data-precision="{prec}"></div>
   <script>
     (function fitTopWindow() {{
-      if (window.self !== window.top) return;
+      if (window.self !== window.top && !location.search.includes('gate=1')) return;
       var root = document.getElementById('lite-pattern-checker-root');
       var sync = function () {{ root.style.height = Math.max(620, window.innerHeight) + 'px'; }};
       sync();
@@ -84,7 +93,7 @@ def inject_into_lite_viewer(base_html: Path, out_html: Path) -> int:
     """Idempotently bake the Lite 3D Pattern Checker (WASM + WebGPU + Quick) into an existing Lite Viewer HTML."""
     if not base_html.exists():
         raise FileNotFoundError(f"Base Lite Viewer HTML not found: {base_html}")
-    css = (ASSETS_DIR / "lite_pattern_checker_ui.css").read_text(encoding="utf-8")
+    css = _css()
     js = _ui_script()
     wasm_tag = _wasm_bootstrap_script()
     source = base_html.read_text(encoding="utf-8")

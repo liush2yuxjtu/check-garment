@@ -1,0 +1,4194 @@
+{
+ "version": "4.11.0",
+ "designs": [
+  {
+   "id": "aaron",
+   "name": "Aaron A-shirt",
+   "techniques": [
+    "hem",
+    "stretch",
+    "knit-binding",
+    "curved-seam"
+   ],
+   "tags": [
+    "tops",
+    "underwear"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "aaron.back",
+     "type": "default"
+    },
+    {
+     "key": "aaron.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "aaron.armBinding",
+     "type": "default"
+    },
+    {
+     "key": "aaron.neckBinding",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "albert",
+   "name": "Albert apron",
+   "techniques": [
+    "hem",
+    "knit-binding",
+    "curved-seam",
+    "pocket"
+   ],
+   "tags": [
+    "accessories"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "albert.front",
+     "type": "default"
+    },
+    {
+     "key": "albert.pocket",
+     "type": "default"
+    },
+    {
+     "key": "albert.strap",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "ashley",
+   "name": "Ashley A-Line Shorts",
+   "techniques": [
+    "button",
+    "buttonhole",
+    "curved-seam",
+    "flat-felled-seam",
+    "fly",
+    "hem",
+    "interfacing",
+    "pocket",
+    "zipper"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers"
+   ],
+   "design": "Gawain CCBR",
+   "code": "Gawain CCBR",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "ashley.front",
+     "type": "default"
+    },
+    {
+     "key": "titan.front",
+     "type": "dependency"
+    },
+    {
+     "key": "titan.back",
+     "type": "dependency"
+    },
+    {
+     "key": "ashley.back",
+     "type": "default"
+    },
+    {
+     "key": "ashley.pocket",
+     "type": "default"
+    },
+    {
+     "key": "ashley.pocket_facing",
+     "type": "default"
+    },
+    {
+     "key": "ashley.pocket_back",
+     "type": "default"
+    },
+    {
+     "key": "ashley.yoke",
+     "type": "default"
+    },
+    {
+     "key": "ashley.flyFacing",
+     "type": "default"
+    },
+    {
+     "key": "ashley.flyExtension",
+     "type": "default"
+    },
+    {
+     "key": "ashley.beltLoops",
+     "type": "default"
+    },
+    {
+     "key": "ashley.waist_back",
+     "type": "default"
+    },
+    {
+     "key": "ashley.waistband_left",
+     "type": "default"
+    },
+    {
+     "key": "ashley.waistband_right",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "bee",
+   "name": "Bee bikini top",
+   "techniques": [
+    "hem",
+    "stretch",
+    "curved-seam",
+    "precision"
+   ],
+   "tags": [
+    "tops",
+    "swimwear"
+   ],
+   "design": "PrudenceRabbit",
+   "code": "bobgeorgethe3rd",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "bee.cup",
+     "type": "default"
+    },
+    {
+     "key": "bella.frontSideDart",
+     "type": "dependency"
+    },
+    {
+     "key": "bella.back",
+     "type": "dependency"
+    },
+    {
+     "key": "bee.neckTie",
+     "type": "default"
+    },
+    {
+     "key": "bee.bandTie",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "bella",
+   "name": "Bella body block",
+   "techniques": [
+    "dart",
+    "block"
+   ],
+   "tags": [
+    "blocks",
+    "tops"
+   ],
+   "design": [
+    "Bella Incognito",
+    "Joost De Cock"
+   ],
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "bella.back",
+     "type": "default"
+    },
+    {
+     "key": "bella.frontSideDart",
+     "type": "default"
+    },
+    {
+     "key": "bella.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    }
+   ]
+  },
+  {
+   "id": "benjamin",
+   "name": "Benjamin bow tie",
+   "techniques": [
+    "precision",
+    "interfacing"
+   ],
+   "tags": [
+    "accessories"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "benjamin.bow1",
+     "type": "default"
+    },
+    {
+     "key": "benjamin.base",
+     "type": "dependency"
+    },
+    {
+     "key": "benjamin.bow2",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "adjustmentRibbon": true
+      }
+     }
+    },
+    {
+     "key": "benjamin.bow3",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "adjustmentRibbon": true
+      }
+     }
+    },
+    {
+     "key": "benjamin.collarBand",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "bent",
+   "name": "Bent body block",
+   "techniques": [
+    "hem",
+    "curved-seam",
+    "set-sleeve"
+   ],
+   "tags": [
+    "blocks",
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisMaleAdult38",
+   "parts": [
+    {
+     "key": "brian.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.back",
+     "type": "default"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "library.topsleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.twoPartSleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "library.undersleeve",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "bibi",
+   "name": "Bibi body block",
+   "techniques": [
+    "curved-seam",
+    "hem",
+    "flat-sleeve"
+   ],
+   "tags": [
+    "blocks",
+    "tops"
+   ],
+   "design": "Jonathan Haas",
+   "code": "Jonathan Haas",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "bibi.waistband",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "useWaistRibbing": true
+      }
+     }
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "bibi.cuff",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "useCuffRibbing": true
+      }
+     }
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "bibi.armholeBinding",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "sleeves": false
+      }
+     }
+    },
+    {
+     "key": "bibi.back",
+     "type": "default"
+    },
+    {
+     "key": "bibi.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "bibi.front",
+     "type": "default"
+    },
+    {
+     "key": "bibi.neckBinding",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "bob",
+   "name": "Bob the bib",
+   "techniques": [
+    "bias-tape",
+    "curved-seam",
+    "snap"
+   ],
+   "tags": [
+    "accessories",
+    "infants"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleDoll60",
+   "parts": [
+    {
+     "key": "bob.bib",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "breanna",
+   "name": "Breanna body block",
+   "techniques": [
+    "block",
+    "dart"
+   ],
+   "tags": [
+    "blocks",
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "breanna.back",
+     "type": "default"
+    },
+    {
+     "key": "breanna.base",
+     "type": "dependency"
+    },
+    {
+     "key": "breanna.front",
+     "type": "default"
+    },
+    {
+     "key": "breanna.frontBase",
+     "type": "dependency"
+    },
+    {
+     "key": "breanna.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "breanna.sleevecap",
+     "type": "dependency"
+    }
+   ]
+  },
+  {
+   "id": "brian",
+   "name": "Brian body block",
+   "techniques": [
+    "block",
+    "flat-sleeve"
+   ],
+   "tags": [
+    "blocks",
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisMaleAdult38",
+   "parts": [
+    {
+     "key": "brian.back",
+     "type": "default"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.front",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "bruce",
+   "name": "Bruce boxer briefs",
+   "techniques": [
+    "stretch",
+    "hem",
+    "curved-seam",
+    "elastic"
+   ],
+   "tags": [
+    "bottoms",
+    "underwear"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisMaleAdult38",
+   "parts": [
+    {
+     "key": "bruce.back",
+     "type": "default"
+    },
+    {
+     "key": "bruce.side",
+     "type": "default"
+    },
+    {
+     "key": "bruce.front",
+     "type": "default"
+    },
+    {
+     "key": "bruce.inset",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "carlita",
+   "name": "Carlita coat",
+   "techniques": [
+    "hem",
+    "pocket",
+    "curved-seam",
+    "precision",
+    "set-sleeve",
+    "welt-pocket",
+    "lining",
+    "princess-seam",
+    "interfacing",
+    "button"
+   ],
+   "tags": [
+    "tops",
+    "coats"
+   ],
+   "design": [
+    "Anneke Caramin",
+    "Joost De Cock"
+   ],
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "carlita.front",
+     "type": "default"
+    },
+    {
+     "key": "carlton.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "carlita.frontFacing",
+     "type": "default"
+    },
+    {
+     "key": "carlton.frontFacing",
+     "type": "dependency"
+    },
+    {
+     "key": "carlita.frontLining",
+     "type": "default"
+    },
+    {
+     "key": "carlita.side",
+     "type": "default"
+    },
+    {
+     "key": "carlita.back",
+     "type": "default"
+    },
+    {
+     "key": "carlton.back",
+     "type": "dependency"
+    },
+    {
+     "key": "carlton.backStay",
+     "type": "default"
+    },
+    {
+     "key": "carlton.tail",
+     "type": "default"
+    },
+    {
+     "key": "carlton.belt",
+     "type": "default"
+    },
+    {
+     "key": "carlton.topsleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.topsleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "library.twoPartSleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "carlton.undersleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.undersleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "carlton.collarStand",
+     "type": "default"
+    },
+    {
+     "key": "carlton.collar",
+     "type": "default"
+    },
+    {
+     "key": "carlton.cuffFacing",
+     "type": "default"
+    },
+    {
+     "key": "carlton.pocket",
+     "type": "default"
+    },
+    {
+     "key": "carlton.pocketFlap",
+     "type": "default"
+    },
+    {
+     "key": "carlton.pocketLining",
+     "type": "default"
+    },
+    {
+     "key": "carlton.chestPocketWelt",
+     "type": "default"
+    },
+    {
+     "key": "carlton.chestPocketBag",
+     "type": "default"
+    },
+    {
+     "key": "carlton.innerPocketWelt",
+     "type": "default"
+    },
+    {
+     "key": "carlton.innerPocketBag",
+     "type": "default"
+    },
+    {
+     "key": "carlton.innerPocketTab",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "carlton",
+   "name": "Carlton coat",
+   "techniques": [
+    "hem",
+    "pocket",
+    "curved-seam",
+    "precision",
+    "set-sleeve",
+    "welt-pocket",
+    "lining",
+    "interfacing",
+    "button"
+   ],
+   "tags": [
+    "tops",
+    "coats"
+   ],
+   "design": [
+    "Anneke Caramin",
+    "Joost De Cock"
+   ],
+   "code": "Joost De Cock",
+   "model": "cisMaleAdult38",
+   "parts": [
+    {
+     "key": "carlton.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "carlton.frontFacing",
+     "type": "default"
+    },
+    {
+     "key": "carlton.frontLining",
+     "type": "default"
+    },
+    {
+     "key": "carlton.back",
+     "type": "default"
+    },
+    {
+     "key": "carlton.backStay",
+     "type": "default"
+    },
+    {
+     "key": "carlton.tail",
+     "type": "default"
+    },
+    {
+     "key": "carlton.topsleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.topsleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "library.twoPartSleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "carlton.undersleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.undersleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "carlton.belt",
+     "type": "default"
+    },
+    {
+     "key": "carlton.collarStand",
+     "type": "default"
+    },
+    {
+     "key": "carlton.collar",
+     "type": "default"
+    },
+    {
+     "key": "carlton.cuffFacing",
+     "type": "default"
+    },
+    {
+     "key": "carlton.pocket",
+     "type": "default"
+    },
+    {
+     "key": "carlton.pocketFlap",
+     "type": "default"
+    },
+    {
+     "key": "carlton.pocketLining",
+     "type": "default"
+    },
+    {
+     "key": "carlton.chestPocketWelt",
+     "type": "default"
+    },
+    {
+     "key": "carlton.chestPocketBag",
+     "type": "default"
+    },
+    {
+     "key": "carlton.innerPocketWelt",
+     "type": "default"
+    },
+    {
+     "key": "carlton.innerPocketBag",
+     "type": "default"
+    },
+    {
+     "key": "carlton.innerPocketTab",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "cathrin",
+   "name": "Cathrin corset",
+   "techniques": [
+    "boning",
+    "precision",
+    "curved-seam",
+    "interfacing"
+   ],
+   "tags": [
+    "tops",
+    "underwear"
+   ],
+   "design": [
+    "Cathrin Åhlén",
+    "Joost De Cock"
+   ],
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "cathrin.panel1",
+     "type": "default"
+    },
+    {
+     "key": "cathrin.panels",
+     "type": "dependency"
+    },
+    {
+     "key": "cathrin.base",
+     "type": "dependency"
+    },
+    {
+     "key": "cathrin.panel2",
+     "type": "default"
+    },
+    {
+     "key": "cathrin.panel3",
+     "type": "default"
+    },
+    {
+     "key": "cathrin.panel4",
+     "type": "default"
+    },
+    {
+     "key": "cathrin.panel5",
+     "type": "default"
+    },
+    {
+     "key": "cathrin.panel6",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "charlie",
+   "name": "Charlie chinos",
+   "techniques": [
+    "welt-pocket",
+    "curved-seam",
+    "interfacing",
+    "fly",
+    "zipper",
+    "button",
+    "dart",
+    "hem",
+    "seam-pocket"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "charlie.front",
+     "type": "default"
+    },
+    {
+     "key": "titan.front",
+     "type": "dependency"
+    },
+    {
+     "key": "titan.back",
+     "type": "dependency"
+    },
+    {
+     "key": "charlie.back",
+     "type": "default"
+    },
+    {
+     "key": "charlie.waistband",
+     "type": "default"
+    },
+    {
+     "key": "charlie.waistbandCurved",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "waistbandCurve": 0.15
+      }
+     }
+    },
+    {
+     "key": "charlie.frontPocketBag",
+     "type": "default"
+    },
+    {
+     "key": "charlie.frontPocketFacing",
+     "type": "default"
+    },
+    {
+     "key": "charlie.backPocketBag",
+     "type": "default"
+    },
+    {
+     "key": "charlie.backPocketFacing",
+     "type": "default"
+    },
+    {
+     "key": "charlie.backPocketInterfacing",
+     "type": "default"
+    },
+    {
+     "key": "charlie.backPocketWelt",
+     "type": "default"
+    },
+    {
+     "key": "charlie.flyFacing",
+     "type": "default"
+    },
+    {
+     "key": "charlie.flyExtension",
+     "type": "default"
+    },
+    {
+     "key": "charlie.beltLoops",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "cornelius",
+   "name": "Cornelius cycling breeches",
+   "techniques": [
+    "curved-seam",
+    "fly",
+    "zipper",
+    "button",
+    "pocket"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "cornelius.front",
+     "type": "default"
+    },
+    {
+     "key": "cornelius.frontpoints",
+     "type": "dependency"
+    },
+    {
+     "key": "cornelius.back",
+     "type": "default"
+    },
+    {
+     "key": "cornelius.legband",
+     "type": "default"
+    },
+    {
+     "key": "cornelius.legbandKeystone",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "cuffStyle": "keystone"
+      }
+     }
+    },
+    {
+     "key": "cornelius.waistband",
+     "type": "default"
+    },
+    {
+     "key": "cornelius.pocketFacing",
+     "type": "default"
+    },
+    {
+     "key": "cornelius.pocket",
+     "type": "default"
+    },
+    {
+     "key": "cornelius.zipperguard",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "crux",
+   "name": "Crux Climbing pants",
+   "techniques": [
+    "curved-seam",
+    "fly",
+    "zipper",
+    "button",
+    "pocket",
+    "dart"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "crux.front",
+     "type": "default"
+    },
+    {
+     "key": "crux.frontpocketpoints",
+     "type": "dependency"
+    },
+    {
+     "key": "crux.basepoints",
+     "type": "dependency"
+    },
+    {
+     "key": "cornelius.frontpoints",
+     "type": "dependency"
+    },
+    {
+     "key": "crux.back",
+     "type": "default"
+    },
+    {
+     "key": "crux.backpocketpoints",
+     "type": "dependency"
+    },
+    {
+     "key": "crux.gusset",
+     "type": "default"
+    },
+    {
+     "key": "crux.flyshield",
+     "type": "default"
+    },
+    {
+     "key": "crux.frontpocket",
+     "type": "default"
+    },
+    {
+     "key": "crux.frontpocketcargo",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "frontPocketCargo": true
+      }
+     }
+    },
+    {
+     "key": "crux.frontpocketfacing",
+     "type": "default"
+    },
+    {
+     "key": "crux.backpocket",
+     "type": "default"
+    },
+    {
+     "key": "crux.backpocketcargo",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "backPocketCargo": true
+      }
+     }
+    },
+    {
+     "key": "crux.backpocketfacing",
+     "type": "default"
+    },
+    {
+     "key": "crux.waistband",
+     "type": "default"
+    },
+    {
+     "key": "crux.waistbanda",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "waistbandType": "ribknit"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "devon",
+   "name": "Devon denim jacket",
+   "techniques": [
+    "pocket",
+    "precision",
+    "set-sleeve",
+    "buttonhole"
+   ],
+   "tags": [
+    "tops",
+    "coats"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "devon.base",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "devon.back",
+     "type": "dependency"
+    },
+    {
+     "key": "devon.backPanel",
+     "type": "default"
+    },
+    {
+     "key": "devon.backSide",
+     "type": "default"
+    },
+    {
+     "key": "devon.backYoke",
+     "type": "default"
+    },
+    {
+     "key": "devon.cuff",
+     "type": "default"
+    },
+    {
+     "key": "devon.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "library.twoPartSleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "devon.front",
+     "type": "dependency"
+    },
+    {
+     "key": "devon.frontFacing",
+     "type": "default"
+    },
+    {
+     "key": "devon.frontYoke",
+     "type": "default"
+    },
+    {
+     "key": "devon.frontSidePanel",
+     "type": "default"
+    },
+    {
+     "key": "devon.frontPanel",
+     "type": "default"
+    },
+    {
+     "key": "devon.frontInside",
+     "type": "default"
+    },
+    {
+     "key": "devon.pocket",
+     "type": "default"
+    },
+    {
+     "key": "devon.pocketflap",
+     "type": "default"
+    },
+    {
+     "key": "devon.topSleeve",
+     "type": "default"
+    },
+    {
+     "key": "devon.underSleeve",
+     "type": "default"
+    },
+    {
+     "key": "devon.underCollar",
+     "type": "default"
+    },
+    {
+     "key": "devon.collar",
+     "type": "dependency"
+    },
+    {
+     "key": "devon.upperCollar",
+     "type": "default"
+    },
+    {
+     "key": "devon.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "diana",
+   "name": "Diana draped top",
+   "techniques": [
+    "curved-seam",
+    "flat-sleeve",
+    "hem"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Erica Alcusa Sáez",
+   "code": "Erica Alcusa Sáez",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "diana.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "diana.back",
+     "type": "default"
+    },
+    {
+     "key": "diana.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    }
+   ]
+  },
+  {
+   "id": "florence",
+   "name": "Florence face mask",
+   "techniques": [
+    "curved-seam"
+   ],
+   "tags": [
+    "accessories"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "florence.mask",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "florent",
+   "name": "Florent flat cap",
+   "techniques": [
+    "curved-seam"
+   ],
+   "tags": [
+    "accessories",
+    "hats"
+   ],
+   "design": "Quentin Felix",
+   "code": [
+    "Quentin Felix",
+    "Joost De Cock"
+   ],
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "florent.top",
+     "type": "default"
+    },
+    {
+     "key": "florent.side",
+     "type": "default"
+    },
+    {
+     "key": "florent.brimBottom",
+     "type": "default"
+    },
+    {
+     "key": "florent.brimTop",
+     "type": "default"
+    },
+    {
+     "key": "florent.brimInterfacing",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "gozer",
+   "name": "Gozer ghost costume",
+   "techniques": [
+    "hem"
+   ],
+   "tags": [
+    "costumes"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "gozer.ghost",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "hannah",
+   "name": "Hannah Hoodie",
+   "techniques": [
+    "curved-seam",
+    "ribbing",
+    "flat-sleeve",
+    "raglan-sleeve"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Jonathan Haas",
+   "code": "Jonathan Haas",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "hannah.hood",
+     "type": "default"
+    },
+    {
+     "key": "library.hoodSide",
+     "type": "dependency"
+    },
+    {
+     "key": "library.threePartHood",
+     "type": "dependency"
+    },
+    {
+     "key": "toni.back",
+     "type": "default"
+    },
+    {
+     "key": "toni.base",
+     "type": "dependency"
+    },
+    {
+     "key": "toni.front",
+     "type": "default"
+    },
+    {
+     "key": "library.hoodCenter",
+     "type": "default"
+    },
+    {
+     "key": "toni.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "toni.cuff",
+     "type": "default"
+    },
+    {
+     "key": "toni.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "hi",
+   "name": "Hi the shark",
+   "techniques": [
+    "curved-seam",
+    "dart"
+   ],
+   "tags": [
+    "accessories",
+    "toys"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "hi.body",
+     "type": "default"
+    },
+    {
+     "key": "hi.tail",
+     "type": "default"
+    },
+    {
+     "key": "hi.mouth",
+     "type": "default"
+    },
+    {
+     "key": "hi.upperTeeth",
+     "type": "default"
+    },
+    {
+     "key": "hi.lowerTeeth",
+     "type": "default"
+    },
+    {
+     "key": "hi.aboveMouth",
+     "type": "default"
+    },
+    {
+     "key": "hi.belly",
+     "type": "default"
+    },
+    {
+     "key": "hi.topOfFin",
+     "type": "default"
+    },
+    {
+     "key": "hi.bottomOfFin",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "holmes",
+   "name": "Holmes deerstalker hat",
+   "techniques": [
+    "curved-seam",
+    "lining"
+   ],
+   "tags": [
+    "accessories",
+    "hats"
+   ],
+   "design": "Erica Alcusa Sáez",
+   "code": [
+    "Erica Alcusa Sáez",
+    "bobgeorgethe3rd"
+   ],
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "holmes.crown",
+     "type": "default"
+    },
+    {
+     "key": "holmes.visor",
+     "type": "default"
+    },
+    {
+     "key": "holmes.ear",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "hortensia",
+   "name": "Hortensia handbag",
+   "techniques": [
+    "curved-seam",
+    "precision",
+    "lining",
+    "zipper"
+   ],
+   "tags": [
+    "accessories",
+    "bags"
+   ],
+   "design": [
+    "Stoffsuchti",
+    "Wouter Van Wageningen"
+   ],
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "hortensia.sidePanel",
+     "type": "default"
+    },
+    {
+     "key": "hortensia.frontPanel",
+     "type": "default"
+    },
+    {
+     "key": "hortensia.bottomPanel",
+     "type": "default"
+    },
+    {
+     "key": "hortensia.zipperPanel",
+     "type": "default"
+    },
+    {
+     "key": "hortensia.sidePanelReinforcement",
+     "type": "default"
+    },
+    {
+     "key": "hortensia.strap",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "huey",
+   "name": "Huey hoodie",
+   "techniques": [
+    "curved-seam",
+    "pocket",
+    "zipper",
+    "ribbing",
+    "flat-sleeve"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "huey.back",
+     "type": "default"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "huey.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "huey.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "huey.pocket",
+     "type": "default"
+    },
+    {
+     "key": "huey.hood",
+     "type": "default"
+    },
+    {
+     "key": "huey.waistband",
+     "type": "default"
+    },
+    {
+     "key": "huey.cuff",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "hugo",
+   "name": "Hugo hoodie",
+   "techniques": [
+    "curved-seam",
+    "pocket",
+    "ribbing",
+    "raglan-sleeve"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "hugo.back",
+     "type": "default"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "hugo.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "hugo.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "hugo.pocket",
+     "type": "default"
+    },
+    {
+     "key": "hugo.pocketFacing",
+     "type": "default"
+    },
+    {
+     "key": "library.hoodSide",
+     "type": "default"
+    },
+    {
+     "key": "library.threePartHood",
+     "type": "dependency"
+    },
+    {
+     "key": "library.hoodCenter",
+     "type": "default"
+    },
+    {
+     "key": "hugo.waistband",
+     "type": "default"
+    },
+    {
+     "key": "hugo.cuff",
+     "type": "default"
+    },
+    {
+     "key": "hugo.neckBinding",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "jaeger",
+   "name": "Jaeger jacket",
+   "techniques": [
+    "hem",
+    "pocket",
+    "curved-seam",
+    "precision",
+    "set-sleeve",
+    "welt-pocket",
+    "lining",
+    "interfacing",
+    "button"
+   ],
+   "tags": [
+    "tops",
+    "coats"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisMaleAdult38",
+   "parts": [
+    {
+     "key": "jaeger.backBase",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "jaeger.frontBase",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "jaeger.frontFacing",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.front",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.frontLining",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.chestPiece",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.side",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.collarStand",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.back",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.collar",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.underCollar",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.pocket",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.pocketLining",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.chestPocketWelt",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.chestPocketBag",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.topsleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.topsleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "library.twoPartSleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "jaeger.undersleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.undersleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "jaeger.innerPocketBag",
+     "type": "default"
+    },
+    {
+     "key": "jaeger.innerPocketWelt",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "jane",
+   "name": "Jane 1790s shift",
+   "techniques": [
+    "hem"
+   ],
+   "tags": [
+    "tops",
+    "historical",
+    "underwear"
+   ],
+   "design": "SeaZeeZee",
+   "code": "SeaZeeZee",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "jane.body",
+     "type": "default"
+    },
+    {
+     "key": "jane.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "jane.gusset",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "jett",
+   "name": "Jett Jacket",
+   "techniques": [
+    "button",
+    "ribbing",
+    "welt-pocket",
+    "lining",
+    "set-sleeve",
+    "snap"
+   ],
+   "tags": [
+    "coats",
+    "tops"
+   ],
+   "design": "Candle",
+   "code": "Candle",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "jett.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "jett.back",
+     "type": "default"
+    },
+    {
+     "key": "jett.yoke",
+     "type": "default"
+    },
+    {
+     "key": "jett.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "jett.lining_back",
+     "type": "default"
+    },
+    {
+     "key": "jett.waistband",
+     "type": "default"
+    },
+    {
+     "key": "jett.waistband_ends",
+     "type": "default"
+    },
+    {
+     "key": "jett.pocket_welt",
+     "type": "default"
+    },
+    {
+     "key": "jett.collar_ribbing",
+     "type": "default"
+    },
+    {
+     "key": "jett.pocket_bag_front",
+     "type": "default"
+    },
+    {
+     "key": "jett.cuff",
+     "type": "default"
+    },
+    {
+     "key": "jett.lining_front",
+     "type": "default"
+    },
+    {
+     "key": "jett.lining_sleeve",
+     "type": "optional",
+     "variant": {
+      "expand": true,
+      "options": {
+       "liningArmscyeShift": 0.05,
+       "armholeShiftAngle": 0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "library",
+   "name": "Design Part Library",
+   "techniques": [],
+   "tags": [],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "library.rectangle",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "mockRectangle": true,
+       "mockSleeve": true,
+       "mockTwoPartSleeve": true,
+       "mockThreePartHood": true
+      }
+     }
+    },
+    {
+     "key": "library.sleeve",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "mockRectangle": true,
+       "mockSleeve": true,
+       "mockTwoPartSleeve": true,
+       "mockThreePartHood": true
+      }
+     }
+    },
+    {
+     "key": "library.topsleeve",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "mockRectangle": true,
+       "mockSleeve": true,
+       "mockTwoPartSleeve": true,
+       "mockThreePartHood": true
+      }
+     }
+    },
+    {
+     "key": "library.twoPartSleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "library.undersleeve",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "mockRectangle": true,
+       "mockSleeve": true,
+       "mockTwoPartSleeve": true,
+       "mockThreePartHood": true
+      }
+     }
+    },
+    {
+     "key": "library.threePartHood",
+     "type": "dependency"
+    },
+    {
+     "key": "library.hoodCenter",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "mockRectangle": true,
+       "mockSleeve": true,
+       "mockTwoPartSleeve": true,
+       "mockThreePartHood": true
+      }
+     }
+    },
+    {
+     "key": "library.hoodSide",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "mockRectangle": true,
+       "mockSleeve": true,
+       "mockTwoPartSleeve": true,
+       "mockThreePartHood": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "lily",
+   "name": "Lily leggings",
+   "techniques": [
+    "elastic",
+    "curved-seam",
+    "hem"
+   ],
+   "tags": [
+    "bottoms"
+   ],
+   "design": "Anna Puk",
+   "code": [
+    "Anna Puk",
+    "Joost De Cock"
+   ],
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "lily.front",
+     "type": "default"
+    },
+    {
+     "key": "titan.front",
+     "type": "dependency"
+    },
+    {
+     "key": "titan.back",
+     "type": "dependency"
+    },
+    {
+     "key": "lily.back",
+     "type": "default"
+    },
+    {
+     "key": "lily.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "lucy",
+   "name": "Lucy tie-on pocket",
+   "techniques": [
+    "curved-seam"
+   ],
+   "tags": [
+    "accessories",
+    "historical",
+    "bags"
+   ],
+   "design": "SeaZeeZee",
+   "code": "SeaZeeZee",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "lucy.pocket",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "lumina",
+   "name": "Lumina leggings",
+   "techniques": [
+    "stretch",
+    "curved-seam",
+    "elastic"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "lumina.shape",
+     "type": "reference"
+    },
+    {
+     "key": "lumina.panel",
+     "type": "default"
+    },
+    {
+     "key": "lumina.leg",
+     "type": "default"
+    },
+    {
+     "key": "lumina.waistband",
+     "type": "default"
+    },
+    {
+     "key": "lumina.pocket",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "lumira",
+   "name": "Lumira leggings",
+   "techniques": [
+    "stretch",
+    "curved-seam",
+    "elastic"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "lumira.shape",
+     "type": "reference"
+    },
+    {
+     "key": "lumira.gusset",
+     "type": "default"
+    },
+    {
+     "key": "lumira.leg",
+     "type": "default"
+    },
+    {
+     "key": "lumira.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "lunetius",
+   "name": "Lunetius lacerna",
+   "techniques": [
+    "hem"
+   ],
+   "tags": [
+    "tops",
+    "coats",
+    "historical"
+   ],
+   "design": "Rika Tamaike",
+   "code": "Rika Tamaike",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "lunetius.lacerna",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "noble",
+   "name": "Noble body block",
+   "techniques": [
+    "block",
+    "curved-seam",
+    "precision",
+    "princess-seam"
+   ],
+   "tags": [
+    "blocks",
+    "tops"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "noble.backPoints",
+     "type": "dependency"
+    },
+    {
+     "key": "bella.back",
+     "type": "dependency"
+    },
+    {
+     "key": "noble.backInside",
+     "type": "default"
+    },
+    {
+     "key": "noble.backOutside",
+     "type": "default"
+    },
+    {
+     "key": "noble.frontPoints",
+     "type": "dependency"
+    },
+    {
+     "key": "bella.frontSideDart",
+     "type": "dependency"
+    },
+    {
+     "key": "noble.frontInside",
+     "type": "default"
+    },
+    {
+     "key": "noble.frontOutside",
+     "type": "default"
+    },
+    {
+     "key": "noble.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    }
+   ]
+  },
+  {
+   "id": "octoplushy",
+   "name": "Octoplushy the octopus",
+   "techniques": [
+    "curved-seam",
+    "precision"
+   ],
+   "tags": [
+    "accessories",
+    "toys"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "octoplushy.headSection1",
+     "type": "default"
+    },
+    {
+     "key": "octoplushy.headSection2",
+     "type": "optional",
+     "variant": {
+      "expand": false,
+      "options": {
+       "type": "squid"
+      }
+     }
+    },
+    {
+     "key": "octoplushy.armSection1",
+     "type": "default"
+    },
+    {
+     "key": "octoplushy.armSection2",
+     "type": "optional",
+     "variant": {
+      "expand": false,
+      "options": {
+       "type": "squid"
+      }
+     }
+    },
+    {
+     "key": "octoplushy.eye1",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "type": "octopus"
+      }
+     }
+    },
+    {
+     "key": "octoplushy.eye2",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "type": "octopus"
+      }
+     }
+    },
+    {
+     "key": "octoplushy.eye3",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "type": "octopus"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "onyx",
+   "name": "Onyx one-piece",
+   "techniques": [
+    "hem",
+    "curved-seam",
+    "stretch",
+    "lining",
+    "zipper",
+    "ribbing"
+   ],
+   "tags": [
+    "swimwear",
+    "pajamas",
+    "onePiece"
+   ],
+   "design": "Thrunic",
+   "code": "Thrunic",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "onyx.front",
+     "type": "default"
+    },
+    {
+     "key": "onyx.base",
+     "type": "dependency"
+    },
+    {
+     "key": "onyx.back",
+     "type": "default"
+    },
+    {
+     "key": "onyx.raglanSleeve",
+     "type": "default"
+    },
+    {
+     "key": "onyx.neckband",
+     "type": "default"
+    },
+    {
+     "key": "onyx.zipperGuard",
+     "type": "default"
+    },
+    {
+     "key": "onyx.crotchGusset",
+     "type": "default"
+    },
+    {
+     "key": "onyx.hood",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "neckStyle": "hood"
+      }
+     }
+    },
+    {
+     "key": "onyx.hoodFront",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "neckStyle": "hood"
+      }
+     }
+    },
+    {
+     "key": "onyx.skirt",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "skirt": true
+      }
+     }
+    },
+    {
+     "key": "onyx.sleeveRibbing",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "sleeveRibbing": true
+      }
+     }
+    },
+    {
+     "key": "onyx.legRibbing",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "legRibbing": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "opal",
+   "name": "Opal overalls",
+   "techniques": [
+    "flat-felled-seam",
+    "hem",
+    "curved-seam",
+    "button",
+    "pocket"
+   ],
+   "tags": [
+    "overalls",
+    "onePiece"
+   ],
+   "design": "Thrunic",
+   "code": "Thrunic",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "opal.front",
+     "type": "default"
+    },
+    {
+     "key": "opal.back",
+     "type": "default"
+    },
+    {
+     "key": "opal.bib",
+     "type": "default"
+    },
+    {
+     "key": "opal.waistband",
+     "type": "default"
+    },
+    {
+     "key": "opal.bibPlacket",
+     "type": "default"
+    },
+    {
+     "key": "opal.pocketSlash",
+     "type": "default"
+    },
+    {
+     "key": "opal.pocketSlashShield",
+     "type": "default"
+    },
+    {
+     "key": "opal.pocketBib",
+     "type": "default"
+    },
+    {
+     "key": "opal.pocketBack",
+     "type": "default"
+    },
+    {
+     "key": "opal.pocketCarpenter",
+     "type": "default"
+    },
+    {
+     "key": "opal.pocketCarpenterExtra",
+     "type": "default"
+    },
+    {
+     "key": "opal.hammerLoop",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "otis",
+   "name": "Otis romper",
+   "techniques": [],
+   "tags": [],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleDoll60",
+   "parts": [
+    {
+     "key": "otis.back",
+     "type": "default"
+    },
+    {
+     "key": "otis.front",
+     "type": "default"
+    },
+    {
+     "key": "otis.shortsleeve",
+     "type": "default"
+    },
+    {
+     "key": "otis.longsleeve",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "sleeveType": "long"
+      }
+     }
+    },
+    {
+     "key": "otis.bindingNeckBack",
+     "type": "default"
+    },
+    {
+     "key": "otis.bindingLeg",
+     "type": "default"
+    },
+    {
+     "key": "otis.bindingNeckFront",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "paco",
+   "name": "Paco pants",
+   "techniques": [
+    "elastic",
+    "curved-seam",
+    "pocket",
+    "welt-pocket",
+    "hem"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "paco.back",
+     "type": "default"
+    },
+    {
+     "key": "titan.back",
+     "type": "dependency"
+    },
+    {
+     "key": "paco.front",
+     "type": "default"
+    },
+    {
+     "key": "titan.front",
+     "type": "dependency"
+    },
+    {
+     "key": "paco.cuff",
+     "type": "default"
+    },
+    {
+     "key": "paco.frontPocketBag",
+     "type": "default"
+    },
+    {
+     "key": "paco.backPocketBag",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "backPockets": true
+      }
+     }
+    },
+    {
+     "key": "paco.backPocketWelt",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "backPockets": true
+      }
+     }
+    },
+    {
+     "key": "paco.backPocketWeltInterfacing",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "backPockets": true
+      }
+     }
+    },
+    {
+     "key": "paco.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "penelope",
+   "name": "Penelope pencil skirt",
+   "techniques": [
+    "hem",
+    "curved-seam",
+    "precision",
+    "zipper"
+   ],
+   "tags": [
+    "bottoms",
+    "skirts"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "penelope.back",
+     "type": "default"
+    },
+    {
+     "key": "penelope.front",
+     "type": "default"
+    },
+    {
+     "key": "penelope.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "percy",
+   "name": "Percy Puffy Pants",
+   "techniques": [
+    "button",
+    "hem",
+    "interfacing",
+    "pocket",
+    "curved-seam"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers"
+   ],
+   "design": "Gawain (Candle)",
+   "code": "Gawain (Candle)",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "percy.front",
+     "type": "default"
+    },
+    {
+     "key": "titan.front",
+     "type": "dependency"
+    },
+    {
+     "key": "titan.back",
+     "type": "dependency"
+    },
+    {
+     "key": "percy.back",
+     "type": "default"
+    },
+    {
+     "key": "percy.cuff",
+     "type": "default"
+    },
+    {
+     "key": "percy.waist_front",
+     "type": "default"
+    },
+    {
+     "key": "percy.waist_side",
+     "type": "default"
+    },
+    {
+     "key": "percy.waist_back",
+     "type": "default"
+    },
+    {
+     "key": "percy.pocket",
+     "type": "default"
+    },
+    {
+     "key": "percy.pocket_facing",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "polly",
+   "name": "Polly Plush",
+   "techniques": [
+    "curved-seam",
+    "dart",
+    "precision"
+   ],
+   "tags": [
+    "accessories",
+    "toys"
+   ],
+   "design": "Gawain CCBR",
+   "code": "Gawain CCBR",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "polly.head_back",
+     "type": "default"
+    },
+    {
+     "key": "polly.body_back",
+     "type": "default"
+    },
+    {
+     "key": "polly.body_front",
+     "type": "default"
+    },
+    {
+     "key": "polly.arm_top",
+     "type": "default"
+    },
+    {
+     "key": "polly.face",
+     "type": "default"
+    },
+    {
+     "key": "polly.arm_bottom",
+     "type": "default"
+    },
+    {
+     "key": "polly.leg",
+     "type": "default"
+    },
+    {
+     "key": "polly.foot",
+     "type": "default"
+    },
+    {
+     "key": "polly.snout_forehead",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "snout",
+       "legType": "anthro"
+      }
+     }
+    },
+    {
+     "key": "polly.snout_nose_top",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "snout",
+       "legType": "anthro"
+      }
+     }
+    },
+    {
+     "key": "polly.snout_head_side",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "snout",
+       "legType": "anthro"
+      }
+     }
+    },
+    {
+     "key": "polly.anthro_leg_inner",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "snout",
+       "legType": "anthro"
+      }
+     }
+    },
+    {
+     "key": "polly.anthro_leg_outer",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "snout",
+       "legType": "anthro"
+      }
+     }
+    },
+    {
+     "key": "polly.anthro_foot_upper",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "snout",
+       "legType": "anthro"
+      }
+     }
+    },
+    {
+     "key": "polly.anthro_foot_sole",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "snout",
+       "legType": "anthro"
+      }
+     }
+    },
+    {
+     "key": "polly.faceForelock",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "hairline"
+      }
+     }
+    },
+    {
+     "key": "polly.neckBack",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "hairline"
+      }
+     }
+    },
+    {
+     "key": "polly.hairBack",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "hairline"
+      }
+     }
+    },
+    {
+     "key": "polly.hairForelockTriangle",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "faceType": "hairline"
+      }
+     }
+    },
+    {
+     "key": "polly.preview",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "proportionPreview": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "sabrina",
+   "name": "Sabrina sports top",
+   "techniques": [
+    "stretch",
+    "curved-seam",
+    "elastic"
+   ],
+   "tags": [
+    "tops",
+    "underwear"
+   ],
+   "design": "Jonathan Haas",
+   "code": "Jonathan Haas",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "sabrina.base",
+     "type": "dependency"
+    },
+    {
+     "key": "sabrina.front",
+     "type": "default"
+    },
+    {
+     "key": "sabrina.side",
+     "type": "default"
+    },
+    {
+     "key": "sabrina.back",
+     "type": "default"
+    },
+    {
+     "key": "sabrina.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "sandy",
+   "name": "Sandy circle skirt",
+   "techniques": [
+    "curved-seam",
+    "button",
+    "hem"
+   ],
+   "tags": [
+    "bottoms",
+    "skirts"
+   ],
+   "design": "Erica Alcusa Sáez",
+   "code": [
+    "Erica Alcusa Sáez",
+    "Joost De Cock"
+   ],
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "sandy.skirt",
+     "type": "default"
+    },
+    {
+     "key": "sandy.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "sarah",
+   "name": "Sarah skirt block",
+   "techniques": [
+    "hem",
+    "curved-seam",
+    "block",
+    "dart"
+   ],
+   "tags": [
+    "skirts",
+    "bottoms",
+    "blocks"
+   ],
+   "design": "Timur Duehr",
+   "code": "Timur Duehr",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "sarah.front",
+     "type": "default"
+    },
+    {
+     "key": "sarah.base",
+     "type": "dependency"
+    },
+    {
+     "key": "sarah.back",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "sasha",
+   "name": "Sasha skater dress",
+   "techniques": [
+    "curved-seam",
+    "princess-seam",
+    "hem",
+    "bias-tape"
+   ],
+   "tags": [
+    "dresses"
+   ],
+   "design": "Anna Puk",
+   "code": "Anna Puk",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "sasha.frontInside",
+     "type": "default"
+    },
+    {
+     "key": "noble.frontInside",
+     "type": "dependency"
+    },
+    {
+     "key": "noble.frontPoints",
+     "type": "dependency"
+    },
+    {
+     "key": "bella.frontSideDart",
+     "type": "dependency"
+    },
+    {
+     "key": "bella.back",
+     "type": "dependency"
+    },
+    {
+     "key": "sasha.frontOutside",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "withPocket": false
+      }
+     }
+    },
+    {
+     "key": "noble.frontOutside",
+     "type": "dependency"
+    },
+    {
+     "key": "frontArmholeCalculation",
+     "type": "reference"
+    },
+    {
+     "key": "sasha.pocket",
+     "type": "default"
+    },
+    {
+     "key": "sasha.frontOutsideAbove",
+     "type": "default"
+    },
+    {
+     "key": "sasha.frontOutsideBelow",
+     "type": "default"
+    },
+    {
+     "key": "sasha.backInside",
+     "type": "default"
+    },
+    {
+     "key": "noble.backPoints",
+     "type": "dependency"
+    },
+    {
+     "key": "sasha.backOutside",
+     "type": "default"
+    },
+    {
+     "key": "backArmholeCalculation",
+     "type": "reference"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "shale",
+   "name": "Shale Shorts",
+   "techniques": [
+    "elastic",
+    "pocket",
+    "hem"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers",
+    "pajamas",
+    "underwear"
+   ],
+   "design": "Jonathan Haas",
+   "code": "Jonathan Haas",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "shale.front",
+     "type": "default"
+    },
+    {
+     "key": "shale.back",
+     "type": "default"
+    },
+    {
+     "key": "shale.waistband-back",
+     "type": "default"
+    },
+    {
+     "key": "shale.waistband-front",
+     "type": "default"
+    },
+    {
+     "key": "shale.pocket",
+     "type": "default"
+    },
+    {
+     "key": "shale.pocket-facing",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "pocket": "inset",
+       "elasticOnlyOnBack": true,
+       "splitParts": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "shelly",
+   "name": "Shelly swim shirt",
+   "techniques": [
+    "hem",
+    "stretch",
+    "curved-seam",
+    "raglan-sleeve"
+   ],
+   "tags": [
+    "tops",
+    "swimwear"
+   ],
+   "design": "Thrunic",
+   "code": "Thrunic",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "shelly.front",
+     "type": "default"
+    },
+    {
+     "key": "shelly.base",
+     "type": "dependency"
+    },
+    {
+     "key": "shelly.back",
+     "type": "default"
+    },
+    {
+     "key": "shelly.raglanSleeve",
+     "type": "default"
+    },
+    {
+     "key": "shelly.neckband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "shin",
+   "name": "Shin swim trunks",
+   "techniques": [
+    "hem",
+    "stretch",
+    "curved-seam",
+    "elastic"
+   ],
+   "tags": [
+    "bottoms",
+    "swimwear"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisMaleAdult38",
+   "parts": [
+    {
+     "key": "shin.back",
+     "type": "default"
+    },
+    {
+     "key": "shin.front",
+     "type": "default"
+    },
+    {
+     "key": "shin.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "simon",
+   "name": "Simon button-down shirt",
+   "techniques": [
+    "hem",
+    "button",
+    "interfacing",
+    "curved-seam",
+    "flat-felled-seam",
+    "flat-sleeve"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisMaleAdult38",
+   "parts": [
+    {
+     "key": "simon.back",
+     "type": "default"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "simon.buttonholePlacket",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "separateButtonholePlacket": true,
+       "separateButtonPlacket": true
+      }
+     }
+    },
+    {
+     "key": "simon.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "simon.buttonPlacket",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "separateButtonholePlacket": true,
+       "separateButtonPlacket": true
+      }
+     }
+    },
+    {
+     "key": "simon.collar",
+     "type": "default"
+    },
+    {
+     "key": "simon.collarStand",
+     "type": "default"
+    },
+    {
+     "key": "simon.cuff",
+     "type": "default"
+    },
+    {
+     "key": "simon.frontRight",
+     "type": "default"
+    },
+    {
+     "key": "simon.frontLeft",
+     "type": "default"
+    },
+    {
+     "key": "simon.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "simon.sleevePlacketOverlap",
+     "type": "default"
+    },
+    {
+     "key": "simon.sleevePlacketUnderlap",
+     "type": "default"
+    },
+    {
+     "key": "simon.yoke",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "simone",
+   "name": "Simone button-down shirt",
+   "techniques": [
+    "hem",
+    "button",
+    "interfacing",
+    "curved-seam",
+    "flat-felled-seam",
+    "flat-sleeve"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "simone.fbaFront",
+     "type": "dependency"
+    },
+    {
+     "key": "simon.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "simon.back",
+     "type": "default"
+    },
+    {
+     "key": "simon.collar",
+     "type": "default"
+    },
+    {
+     "key": "simon.collarStand",
+     "type": "default"
+    },
+    {
+     "key": "simon.cuff",
+     "type": "default"
+    },
+    {
+     "key": "simon.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "simon.sleevePlacketOverlap",
+     "type": "default"
+    },
+    {
+     "key": "simon.sleevePlacketUnderlap",
+     "type": "default"
+    },
+    {
+     "key": "simon.yoke",
+     "type": "default"
+    },
+    {
+     "key": "simon.buttonholePlacket",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "separateButtonholePlacket": true,
+       "separateButtonPlacket": true
+      }
+     }
+    },
+    {
+     "key": "simon.buttonPlacket",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "separateButtonholePlacket": true,
+       "separateButtonPlacket": true
+      }
+     }
+    },
+    {
+     "key": "simon.frontRight",
+     "type": "default"
+    },
+    {
+     "key": "simon.frontLeft",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "skully",
+   "name": "Skully the FreeSewing mascot",
+   "techniques": [
+    "curved-seam",
+    "precision"
+   ],
+   "tags": [
+    "accessories",
+    "toys"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "skully.cheek",
+     "type": "default"
+    },
+    {
+     "key": "skully.cheekbone",
+     "type": "default"
+    },
+    {
+     "key": "skully.eye",
+     "type": "default"
+    },
+    {
+     "key": "skully.forehead",
+     "type": "default"
+    },
+    {
+     "key": "skully.head1",
+     "type": "default"
+    },
+    {
+     "key": "skully.head2",
+     "type": "default"
+    },
+    {
+     "key": "skully.head3",
+     "type": "default"
+    },
+    {
+     "key": "skully.jawfloor",
+     "type": "default"
+    },
+    {
+     "key": "skully.lowerjaw",
+     "type": "default"
+    },
+    {
+     "key": "skully.uppermouth",
+     "type": "default"
+    },
+    {
+     "key": "skully.lowermouth",
+     "type": "default"
+    },
+    {
+     "key": "skully.nose",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "sophie",
+   "name": "Sophie Slip Dress",
+   "techniques": [],
+   "tags": [],
+   "design": "JenBarb_",
+   "code": "JenBarb_",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "sophie.cup",
+     "type": "default"
+    },
+    {
+     "key": "sophie.base",
+     "type": "reference"
+    },
+    {
+     "key": "sophie.backStrap",
+     "type": "default"
+    },
+    {
+     "key": "sophie.frontPanel",
+     "type": "default"
+    },
+    {
+     "key": "sophie.backPanel",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "sunny",
+   "name": "Sunny Split-side Skirt",
+   "techniques": [
+    "hem",
+    "pleat"
+   ],
+   "tags": [
+    "skirts",
+    "bottoms"
+   ],
+   "design": "halbmoki",
+   "code": "Timur Duehr",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "sunny.panel",
+     "type": "default"
+    },
+    {
+     "key": "sunny.base",
+     "type": "reference"
+    },
+    {
+     "key": "sunny.binding",
+     "type": "default"
+    },
+    {
+     "key": "sunny.waistband",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "fabricWaistband": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "sven",
+   "name": "Sven sweatshirt",
+   "techniques": [
+    "curved-seam",
+    "flat-sleeve",
+    "ribbing"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "sven.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "sven.back",
+     "type": "default"
+    },
+    {
+     "key": "sven.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "sven.cuff",
+     "type": "default"
+    },
+    {
+     "key": "sven.waistband",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "tamiko",
+   "name": "Tamiko zero-waste top",
+   "techniques": [
+    "curved-seam"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "tamiko.top",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "teagan",
+   "name": "Teagan T-shirt",
+   "techniques": [
+    "curved-seam",
+    "hem",
+    "flat-sleeve",
+    "knit-band"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "teagan.back",
+     "type": "default"
+    },
+    {
+     "key": "teagan.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "teagan.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    }
+   ]
+  },
+  {
+   "id": "tiberius",
+   "name": "Tiberius tunica",
+   "techniques": [],
+   "tags": [
+    "tops",
+    "historical"
+   ],
+   "design": "Rika Tamaike",
+   "code": "Rika Tamaike",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "tiberius.tunica",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "tina",
+   "name": "Tina Top",
+   "techniques": [
+    "curved-seam",
+    "ribbing",
+    "hem",
+    "flat-sleeve",
+    "knit-band"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Jonathan Haas",
+   "code": "Jonathan Haas",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "tina.back",
+     "type": "default"
+    },
+    {
+     "key": "toni.back",
+     "type": "dependency"
+    },
+    {
+     "key": "toni.base",
+     "type": "dependency"
+    },
+    {
+     "key": "tina.front",
+     "type": "default"
+    },
+    {
+     "key": "toni.front",
+     "type": "dependency"
+    },
+    {
+     "key": "tina.frontBottom",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "frontCoverage": 1,
+       "splitFrontPart": true
+      }
+     }
+    },
+    {
+     "key": "toni.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "toni.waistband",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "ribbingHeight": 0.1,
+       "construction": "set-in"
+      }
+     }
+    },
+    {
+     "key": "toni.cuff",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "ribbingHeight": 0.1,
+       "construction": "set-in"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "titan",
+   "name": "Titan trouser block",
+   "techniques": [],
+   "tags": [
+    "blocks",
+    "bottoms"
+   ],
+   "design": [
+    "Debra Bean",
+    "Joost De Cock"
+   ],
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "titan.back",
+     "type": "default"
+    },
+    {
+     "key": "titan.front",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "toni",
+   "name": "Toni Top",
+   "techniques": [
+    "curved-seam",
+    "hem",
+    "flat-sleeve",
+    "raglan-sleeve",
+    "knit-band"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Jonathan Haas",
+   "code": "Jonathan Haas",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "toni.front",
+     "type": "default"
+    },
+    {
+     "key": "toni.base",
+     "type": "dependency"
+    },
+    {
+     "key": "toni.back",
+     "type": "default"
+    },
+    {
+     "key": "toni.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "toni.cuff",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "ribbingHeight": 0.1,
+       "construction": "set-in"
+      }
+     }
+    },
+    {
+     "key": "toni.waistband",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "ribbingHeight": 0.1,
+       "construction": "set-in"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "trayvon",
+   "name": "Trayvon tie",
+   "techniques": [
+    "precision",
+    "lining"
+   ],
+   "tags": [
+    "accessories"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "trayvon.interfacingTail",
+     "type": "default"
+    },
+    {
+     "key": "trayvon.interfacingTip",
+     "type": "default"
+    },
+    {
+     "key": "trayvon.liningTail",
+     "type": "default"
+    },
+    {
+     "key": "trayvon.liningTip",
+     "type": "default"
+    },
+    {
+     "key": "trayvon.fabricTail",
+     "type": "default"
+    },
+    {
+     "key": "trayvon.fabricTip",
+     "type": "default"
+    },
+    {
+     "key": "trayvon.fabricLoop",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "tristan",
+   "name": "Tristan top",
+   "techniques": [
+    "curved-seam",
+    "precision"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Natalia Sayang",
+   "code": "Wouter van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "tristan.frontPoints",
+     "type": "dependency"
+    },
+    {
+     "key": "noble.frontPoints",
+     "type": "dependency"
+    },
+    {
+     "key": "bella.frontSideDart",
+     "type": "dependency"
+    },
+    {
+     "key": "bella.back",
+     "type": "dependency"
+    },
+    {
+     "key": "tristan.frontInside",
+     "type": "default"
+    },
+    {
+     "key": "tristan.frontOutside",
+     "type": "default"
+    },
+    {
+     "key": "tristan.backPoints",
+     "type": "dependency"
+    },
+    {
+     "key": "noble.backPoints",
+     "type": "dependency"
+    },
+    {
+     "key": "tristan.backInside",
+     "type": "default"
+    },
+    {
+     "key": "tristan.backOutside",
+     "type": "default"
+    },
+    {
+     "key": "tristan.peplumFront",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "peplum": true
+      }
+     }
+    },
+    {
+     "key": "tristan.peplumBack",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "peplum": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "uma",
+   "name": "Uma undies",
+   "techniques": [
+    "elastic",
+    "curved-seam"
+   ],
+   "tags": [
+    "bottoms",
+    "underwear"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "uma.base",
+     "type": "dependency"
+    },
+    {
+     "key": "uma.back",
+     "type": "default"
+    },
+    {
+     "key": "uma.front",
+     "type": "default"
+    },
+    {
+     "key": "uma.gusset",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "umbra",
+   "name": "Umbra undies",
+   "techniques": [
+    "elastic",
+    "curved-seam"
+   ],
+   "tags": [
+    "bottoms",
+    "underwear"
+   ],
+   "design": [
+    "Joost De Cock",
+    "Jonathan Haas"
+   ],
+   "code": [
+    "Joost De Cock",
+    "Jonathan Haas"
+   ],
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "umbra.base",
+     "type": "dependency"
+    },
+    {
+     "key": "umbra.back",
+     "type": "default"
+    },
+    {
+     "key": "umbra.front",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "wahid",
+   "name": "Wahid waistcoat",
+   "techniques": [
+    "curved-seam",
+    "hem",
+    "interfacing",
+    "lining",
+    "welt-pocket",
+    "button"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Joost De Cock",
+   "code": "Joost De Cock",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "wahid.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "wahid.back",
+     "type": "default"
+    },
+    {
+     "key": "wahid.frontFacing",
+     "type": "default"
+    },
+    {
+     "key": "wahid.frontLining",
+     "type": "default"
+    },
+    {
+     "key": "wahid.pocketWelt",
+     "type": "default"
+    },
+    {
+     "key": "wahid.pocketBag",
+     "type": "default"
+    },
+    {
+     "key": "wahid.pocketFacing",
+     "type": "default"
+    },
+    {
+     "key": "wahid.pocketInterfacing",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "walburga",
+   "name": "Walburga wappenrock",
+   "techniques": [
+    "hem"
+   ],
+   "tags": [
+    "bottoms",
+    "historical"
+   ],
+   "design": "Rika Tamaike",
+   "code": "Rika Tamaike",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "walburga.back",
+     "type": "default"
+    },
+    {
+     "key": "walburga.base",
+     "type": "dependency"
+    },
+    {
+     "key": "walburga.front",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "waralee",
+   "name": "Waralee wrap pants",
+   "techniques": [
+    "curved-seam",
+    "hem",
+    "welt-pocket"
+   ],
+   "tags": [
+    "bottoms",
+    "trousers"
+   ],
+   "design": "Wouter Van Wageningen",
+   "code": "Wouter Van Wageningen",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "waralee.pants",
+     "type": "default"
+    },
+    {
+     "key": "waralee.pantsProto",
+     "type": "dependency"
+    },
+    {
+     "key": "waralee.cutout",
+     "type": "optional",
+     "variant": {
+      "expand": false
+     }
+    },
+    {
+     "key": "waralee.pocket",
+     "type": "default"
+    },
+    {
+     "key": "waralee.backPocket",
+     "type": "default"
+    },
+    {
+     "key": "waralee.facingFront",
+     "type": "default"
+    },
+    {
+     "key": "waralee.facingBack",
+     "type": "default"
+    },
+    {
+     "key": "waralee.mini",
+     "type": "optional",
+     "variant": {
+      "expand": false
+     }
+    },
+    {
+     "key": "waralee.waistbandFront",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "frontPocketStyle": "waistband"
+      }
+     }
+    },
+    {
+     "key": "waralee.waistbandBack",
+     "type": "optional",
+     "variant": {
+      "options": {
+       "frontPocketStyle": "waistband"
+      }
+     }
+    },
+    {
+     "key": "waralee.strapFront",
+     "type": "default"
+    },
+    {
+     "key": "waralee.strapBack",
+     "type": "default"
+    }
+   ]
+  },
+  {
+   "id": "yuri",
+   "name": "Yuri sweater",
+   "techniques": [
+    "curved-seam",
+    "flat-sleeve",
+    "hem",
+    "button"
+   ],
+   "tags": [
+    "tops"
+   ],
+   "design": "Biou",
+   "code": "Hellgy",
+   "model": "cisFemaleAdult38",
+   "parts": [
+    {
+     "key": "yuri.back",
+     "type": "default"
+    },
+    {
+     "key": "brian.back",
+     "type": "dependency"
+    },
+    {
+     "key": "brian.base",
+     "type": "dependency"
+    },
+    {
+     "key": "yuri.front",
+     "type": "default"
+    },
+    {
+     "key": "brian.front",
+     "type": "dependency"
+    },
+    {
+     "key": "yuri.sleeve",
+     "type": "default"
+    },
+    {
+     "key": "library.sleeve",
+     "type": "dependency"
+    },
+    {
+     "key": "yuri.gusset",
+     "type": "default"
+    },
+    {
+     "key": "library.hoodSide",
+     "type": "default"
+    },
+    {
+     "key": "library.threePartHood",
+     "type": "dependency"
+    },
+    {
+     "key": "library.hoodCenter",
+     "type": "default"
+    }
+   ]
+  }
+ ]
+}

@@ -100,8 +100,9 @@ class TestCheckGarment(unittest.TestCase):
             size = bake_standalone_html(out_html, structure="elastic-cuff", precision="gpu-5mm")
             self.assertGreater(size, 25000)
             html = out_html.read_text(encoding="utf-8")
-            self.assertNotIn("http://", html)
-            self.assertNotIn("https://", html)
+            # License notices and SVG namespaces are URLs, not network dependencies.
+            self.assertNotRegex(html, r'(?i)<(?:link|script|img)\b[^>]*(?:href|src)=["\']https?://')
+            self.assertIn("connect-src blob: data:", html)
             self.assertIn("wasm-unsafe-eval", html)
             self.assertIn("__CHECK_GARMENT_WASM_B64__", html)
             self.assertIn("AGFzbQ", html)  # Valid \0asm base64 WASM header!

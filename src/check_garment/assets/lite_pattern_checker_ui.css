@@ -695,3 +695,12 @@
   .lpc-tiles span {font-size:12px;bottom:5px;}
   .lpc-tiles canvas {height:calc(100% - 19px);}
 }
+
+.lpc-btn[hidden] { display:none; }
+.lpc-guide { width:min(360px,90vw); border:0; border-radius:18px; padding:20px; color:var(--lpc-ink); background:var(--lpc-surface-solid); box-shadow:0 20px 70px #0002; }
+.lpc-guide::backdrop { background:#19212c4d; }
+.lpc-guide header,.lpc-guide label { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.lpc-guide label { margin:14px 0; font-size:13px; }
+.lpc-guide input,.lpc-guide select { width:52%; min-width:0; font:inherit; padding:9px; border:1px solid var(--lpc-line-strong); border-radius:8px; color:inherit; background:transparent; }
+.lpc-guide output { display:block; margin:18px 0 8px; font-weight:600; font-variant-numeric:tabular-nums; }
+.lpc-guide small { color:var(--lpc-muted); }

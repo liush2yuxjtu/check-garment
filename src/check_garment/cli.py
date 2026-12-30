@@ -29,6 +29,7 @@ from . import __version__, wardrobe
 from .baker import bake_standalone_html, inject_into_lite_viewer
 from .catalog import ALL_ALIASES, STRETCH_PROFILES, STRUCTURES, resolve_slug, run_sweep
 from .geometry import build_local_mesh
+from .guidance import armhole_guidance, opening_guidance
 from .importers import load_pattern_pieces, select_piece
 from .physics_5mm import benchmark_batch_metal, detect_available_backends, simulate_mesh_5mm
 from .renderer import render_custom_piece_png, render_custom_sweep_png, render_single_png, render_sweep_png
@@ -123,13 +124,20 @@ def _print_list(as_json: bool, group=None, garments_only=False) -> int:
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="check-garment",
-        description="Compare 68 garment blocks and 19 local details. 5mm physics applies to a local region only.",
+        description="Browse patterns, FreeSewing designs, parts and crafts with --atlas. Compare 68 blocks and 19 local details. 5mm physics applies to a local region only.",
     )
+    from . import atlas
+    atlas.add_arguments(ap)
     ap.add_argument("--name", "-n", help="Garment or local detail, e.g. trench-coat, 阔腿裤, flare-sleeve")
     ap.add_argument("--input", "-i", type=Path, default=None, help="Custom pattern file (.dxf, ET .prj, CLO .zprj/.zpac, .svg, .json, .csv)")
     ap.add_argument("--piece", "-p", default=None, help="Piece name or index inside --input file (omit for first piece; use --list-pieces to inspect)")
     ap.add_argument("--op", default="auto", choices=["auto", "tube", "drape", "pleat", "elastic"], help="3D transform to apply on --input custom piece")
     ap.add_argument("--list-pieces", action="store_true", help="List all pattern pieces extracted from --input file")
+    ap.add_argument("--guide-mm", type=float, help="Local net-pattern guidance for a finished opening or armhole depth in mm")
+    ap.add_argument("--band-piece", help="Separate cuff band in the same file, with free edge at bottom")
+    ap.add_argument("--arm-mm", type=float, help="Local arm girth in mm at a contact opening, excluding ease")
+    ap.add_argument("--armhole-points-mm", type=float, nargs=4, metavar=("HX", "HY", "AX", "AY"),
+                    help="HPS and underarm coordinates from lower left of a half front, y up")
     ap.add_argument("--args", "-a", default="", help="One value, up to four comma-separated values, or sweep for the preset series")
     ap.add_argument("--mode", "-m", default="quick", help="Precision mode: 'quick' (silhouette or local geometry) or 'gpu-5mm' (local XPBD patch up to 5mm)")
     ap.add_argument("--backend", "-b", default="auto", choices=["auto", "metal", "native", "wasm", "cpu"], help="5mm solver backend when --mode gpu-5mm")
@@ -141,10 +149,10 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--garments", action="store_true", help="List whole garment blocks only")
     ap.add_argument("--group", help="List one group, e.g. pants, dresses, tops, outerwear, local")
     ap.add_argument("--target-cm", type=float, help="Compare against a finished garment measurement. Positive delta = add.")
-    ap.add_argument("--pattern-out", type=Path, help="Write one illustrative net block as re-importable .json (cm)")
+    ap.add_argument("--pattern-out", type=Path, help="Export block or FreeSewing contours (.json, cm), original FreeSewing .svg or textbook .svg/.dxf")
     ap.add_argument("--bench", action="store_true", help="Run real local speed benchmark across CPU Quick, Native C11, Rust WASM, and Apple Metal GPU")
     ap.add_argument("--bake", type=Path, default=None, help="Bake offline interactive HTML playground (with embedded WASM + WebGPU)")
-    ap.add_argument("--view", default=None, choices=["single", "sweep", "gallery"], help="Initial view when baking standalone HTML")
+    ap.add_argument("--view", default=None, choices=["single", "sweep", "gallery", "atlas"], help="Initial view when baking standalone HTML")
     ap.add_argument("--precision", default="quick", choices=["quick", "gpu-5mm"], help="Initial precision mode when baking standalone HTML")
     ap.add_argument("--base-lite-viewer", type=Path, default=None, help="Existing Atelier Lite Viewer HTML to inject plugin into")
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -166,6 +174,17 @@ def _run(argv: Sequence[str] | None = None) -> int:
 
     ap = build_parser()
     ns = ap.parse_args(raw_argv)
+    if ns.atlas or any(x is not None for x in (ns.kind, ns.axis, ns.item, ns.search, ns.fs, ns.measure, ns.settings)):
+        from . import atlas
+        return atlas.run(ns)
+    if ns.guide_mm is None and any(x is not None for x in (ns.band_piece, ns.arm_mm, ns.armhole_points_mm)):
+        raise ValueError("The local measurement options require --guide-mm")
+    if ns.guide_mm is not None:
+        if (not ns.input or not ns.piece or ns.name or ns.args or ns.bake or ns.bench or
+                ns.list_pieces or ns.list or ns.group or ns.garments or ns.has_elastic or ns.op != "auto"):
+            raise ValueError("Use --guide-mm with --input and --piece only, without preview transforms")
+        if ns.armhole_points_mm and (ns.band_piece is not None or ns.arm_mm is not None):
+            raise ValueError("Sleeve and front armhole are separate measurements")
 
     if ns.list or ns.group or ns.garments:
         return _print_list(ns.json, ns.group, ns.garments)
@@ -248,6 +267,30 @@ def _run(argv: Sequence[str] | None = None) -> int:
             return 0
 
         piece = select_piece(pieces, ns.piece)
+        if ns.guide_mm is not None:
+            options = dict(stretch=ns.stretch, backend=ns.backend)
+            if ns.armhole_points_mm:
+                guide = armhole_guidance(piece, ns.guide_mm, ns.armhole_points_mm, **options)
+            else:
+                band = select_piece(pieces, ns.band_piece) if ns.band_piece is not None else None
+                guide = opening_guidance(piece, ns.guide_mm, band=band, arm_mm=ns.arm_mm, **options)
+            payload = dict(contract="check_garment.guidance.v1", input=str(ns.input.resolve()),
+                           piece=piece["name"], stretch=ns.stretch, guidance=guide)
+            if ns.out:
+                from .importers import _normalize_piece
+                patch = _normalize_piece(guide.get("piece", piece["name"]), guide["probe_polygon_cm"],
+                                         piece["source_format"], str(ns.input))
+                img, _ = render_custom_piece_png(patch, 1., ns.out, op="drape" if ns.armhole_points_mm else "tube",
+                                                 precision_mode="gpu-5mm", **options)
+                payload["image_path"] = str(img.resolve())
+            if ns.json:
+                print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
+            else:
+                print(f"{guide['action']} {guide['delta_mm']:+.2f} mm ({guide['reason']})")
+                print(f"Local estimate {guide['observed_mm']:.2f} mm, target {guide['target_mm']:.2f} mm")
+                if ns.out:
+                    print(payload["image_path"])
+            return 0
         mode = _normalize_mode(ns.mode)
         raw_vals = [float(t.strip()) for t in ns.args.split(",") if t.strip()] if ns.args.strip() else [1.6 if (ns.op in ("auto", "tube", "drape") and piece["default_op"] != "pleat") else 2.0]
         safe_nm = "".join(c if c.isalnum() or c in "-_" else "_" for c in piece["name"])[:24] or "piece"

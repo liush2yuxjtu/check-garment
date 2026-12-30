@@ -349,6 +349,7 @@
         activeBackend: 'wasm-5mm',
         particleDistanceMm: +met[0].toFixed(2),
         maxStrainPct: +met[1].toFixed(1),
+        converged: met[3] > .5,
         vertexCount: count,
         solveMs: +solveMs.toFixed(1),
       },
@@ -1059,6 +1060,10 @@
     if (CUSTOM_PIECES[id]) {
       const cp = CUSTOM_PIECES[id];
       nu = hi ? 84 : 42; nv = hi ? 56 : 22;
+      if (cp.guidance) {
+        nu = Math.max(48, Math.min(92, Math.ceil(cp.wCm/.45)));
+        nv = Math.max(36, Math.min(64, Math.ceil(cp.hCm/.48)));
+      }
       const scaleN = 30.0 / Math.max(cp.wCm, cp.hCm);
       const hS = cp.hCm * scaleN * (1 + st.dropPct / 100);
       if (cp.op === 'tube' || cp.op === 'elastic') {
@@ -1745,6 +1750,81 @@
     return `<svg class="lpc-pip-svg" viewBox="0 0 160 104" aria-hidden="true"><path d="M 42 16 Q 80 8 118 16 L 124 88 Q 80 96 36 88 Z" fill="rgba(26,86,219,0.08)" stroke="#1a56db" stroke-width="1.6"/><line x1="80" y1="12" x2="80" y2="90" stroke="rgba(23,22,20,0.35)" stroke-dasharray="3 3" stroke-width="1"/><line x1="44" y1="52" x2="116" y2="52" stroke="rgba(26,86,219,0.4)" stroke-dasharray="2 2" stroke-width="1"/></svg>`;
   }
 
+  // Match the net edge, clipping length, mesh density and contact model of guidance.py.
+  // This uses a separate unscaled WASM probe, independent of the preview flare slider.
+  function measureOpening(sleeve, band, stretch, target, arm) {
+    function hem(pc) {
+      const p = pc.ptsCm;
+      const spans = [];
+      for (let i = 0; i < p.length; i++) {
+        const [x,y] = p[i], [u,v] = p[(i+1)%p.length];
+        if (y === 0 && v === 0 && x !== u) spans.push([Math.min(x,u), Math.max(x,u)]);
+      }
+      spans.sort((a,b) => a[0]-b[0]);
+      if (!spans.length || spans.some((s,i) => i && spans[i-1][1] !== s[0]))
+        throw new Error('请把单段袖口直边放在裁片底部');
+      return 10 * (spans.at(-1)[1] - spans[0][0]);
+    }
+    const pc = band || sleeve;
+    const flat = hem(pc), join = hem(sleeve);
+    const pts = pc.ptsCm;
+    const h = Math.min(13, Math.max(...pts.map(p=>p[1]))*(band ? 1 : .45));
+    let hits = 0;
+    const cut = [];
+    pts.forEach(([x,y],i)=>{
+      const [a,b] = pts[(i+pts.length-1)%pts.length];
+      if ((y<=h)!==(b<=h)) {
+        hits++;
+        cut.push([a+(x-a)*(h-b)/(y-b),h]);
+      }
+      if (y<=h) cut.push([x,y]);
+    });
+    const lo = Math.min(...cut.map(p=>p[0]));
+    const w = Math.max(...cut.map(p=>p[0]))-lo;
+    if (hits>2 || Math.min(w,h)<2 || (band && Math.abs(flat-10*w)>.1))
+      throw new Error('请核对净样方向和袖克夫形状');
+    const patch = {op:'tube', guidance:true, wCm:+w.toFixed(2), hCm:+h.toFixed(2),
+      ptsCm:cut.map(([x,y])=>[+(x-lo).toFixed(3),+y.toFixed(3)])};
+    const id = 'custom:opening-probe';
+    let raw, solved;
+    try {
+      CUSTOM_PIECES[id] = patch;
+      raw = buildLocalMesh(id,1,stretch,'gpu-5mm');
+      solved = simulateMeshWithWasm(raw,id,1);
+    } finally {
+      delete CUSTOM_PIECES[id];
+      runtime.wasmMeshSynced = false;
+    }
+    if (!solved || !solved.telemetry.converged) throw new Error('局部模拟未收敛');
+    const arc = m => {
+      let length = 0;
+      for (let j=m.vertices.length-m.nu; j<m.vertices.length; j++) {
+        const [x,y,z] = m.vertices[j], [a,b,c] = m.vertices[j-1];
+        length += Math.hypot(x-a,y-b,z-c);
+      }
+      return length*Math.max(patch.wCm,patch.hCm)/3;
+    };
+    const rest=arc(raw), rim=flat*arc(solved.mesh)/rest;
+    if (!Number.isFinite(rim) || Math.abs(rest-flat)>Math.max(3,.03*flat))
+      throw new Error('网格与净样边长不符');
+    const [l,r]=scanlineBounds2D(patch.ptsCm,Math.min(1.2,h*.5),w);
+    const flare=Math.max(0,flat-10*(r-l));
+    const share={non_stretch:1/6,low_stretch:1/3,mid_stretch:2/3,high_stretch:2/3}[stretch];
+    const free=Math.max(flare>5 ? flat : 0,rim+Math.max(0,join-flat)*share);
+    const tol=flare>5 ? Math.max(5,flare,Math.abs(flat-rim)) : 5;
+    const contact=arm===null ? null : arm+8*Math.PI;
+    const pred=contact===null ? free : .5*(free+contact+Math.hypot(free-contact,2*tol));
+    let desired=target;
+    if (contact!==null) desired=target>contact+tol ? target-tol**2/(target-contact) : contact;
+    const reason=contact!==null && free<=contact+tol && target<=contact+3*tol ? 'contact_limited'
+      : Math.abs(pred-target)<=tol ? (flare>5 ? 'flare_uncertain':'within_tolerance') : 'outside_tolerance';
+    const change=reason==='outside_tolerance';
+    return {zone:'sleeve',piece:pc.name,edge:band?'cuff_outer':'cuff_hem',flat_mm:+flat.toFixed(3),
+      arm_mm:arm,target_mm:target,observed_mm:+pred.toFixed(2),action:change?'adjust':'keep',reason,
+      delta_mm:change ? +((desired-free)*flat/free).toFixed(2) : 0,backend:'wasm-5mm'};
+  }
+
+
   function downloadReceipt(receipt) {
     const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1785,6 +1865,8 @@
       value: ev.value,
       stretch_tier: state.stretch,
       verdict: ev.verdict,
+      ...(state.guidance?.key === state.structure && state.guidance.stretch === state.stretch ?
+        {guidance: state.guidance.result} : {}),
       metrics: {
         silhouette_width_ratio: ev.widthRatio,
         wave_count: ev.waveCount,
@@ -1838,6 +1920,7 @@
             <button type="button" class="lpc-seg-btn is-active" data-mode="single">单件</button>
             <button type="button" class="lpc-seg-btn" data-mode="sweep">对比</button>
           </div>
+          <button type="button" class="lpc-btn" data-role="guide-btn" hidden>袖口</button>
           <button type="button" class="lpc-btn" data-role="import-btn">导入</button>
           <input type="file" data-role="file-input" accept=".dxf,.prj,.zprj,.zpac,.svg,.json,.csv,.txt" style="display:none" />
           <button type="button" class="lpc-btn is-primary" data-role="export-btn">导出</button>
@@ -2076,6 +2159,50 @@
 
     /* Universal offline pattern file importer (DXF / ET .prj / CLO .zprj / .svg / .json / .csv) */
     const fileInput = shell.querySelector('[data-role="file-input"]');
+    const guideButton = shell.querySelector('[data-role=guide-btn]');
+    const guideDialog = document.createElement('dialog');
+    guideDialog.className = 'lpc-guide';
+    guideDialog.innerHTML = '<header><strong>袖口净样</strong><button class="lpc-btn" type="button" aria-label="关闭袖口建议">×</button></header>'+
+      '<label>目标围长 · 毫米<input type="number" inputmode="decimal" min="0.1" step="any" name="finish" required></label>'+
+      '<label>臂围 · 毫米<input type="number" inputmode="decimal" min="0.1" step="any" name="girth" placeholder="仅贴臂处填写"></label>'+
+      '<label>袖克夫<select name="band"></select></label>'+
+      '<output aria-live="polite"></output><small>沿底边测量。局部估算需试穿复核。</small>';
+    shell.append(guideDialog);
+    const finish = guideDialog.querySelector('[name=finish]');
+    const girth = guideDialog.querySelector('[name=girth]');
+    const bands = guideDialog.querySelector('select');
+    const note = guideDialog.querySelector('output');
+    const advice = {contact_limited:'受臂围限制',flare_uncertain:'喇叭口变化大',within_tolerance:'在容差内'};
+    function updateGuide() {
+      state.guidance = null;
+      note.textContent = '';
+      if (!finish.checkValidity() || !girth.checkValidity()) return;
+      try {
+        const result = measureOpening(CUSTOM_PIECES[state.structure],CUSTOM_PIECES[bands.value],
+          state.stretch,finish.valueAsNumber,girth.value===''?null:girth.valueAsNumber);
+        state.guidance = {key:state.structure,stretch:state.stretch,result};
+        const action = result.action==='keep' ? '保留初版 · '+advice[result.reason] :
+          (result.delta_mm>0?'放大 ':'收小 ')+Math.abs(result.delta_mm).toFixed(1)+' 毫米';
+        note.textContent = '预计 '+result.observed_mm.toFixed(1)+' 毫米　'+action;
+      } catch (e) { note.textContent = e.message; }
+    }
+    guideDialog.querySelector('button').onclick = () => guideDialog.close();
+    guideDialog.addEventListener('input',updateGuide);
+    guideButton.addEventListener('click',async () => {
+      if (!runtime.wasmReady) await initWasmEngine();
+      const pc = CUSTOM_PIECES[state.structure];
+      if (!pc || !runtime.wasmReady) { showToast('局部精检不可用'); return; }
+      if (guideDialog.dataset.piece !== state.structure) {
+        finish.value = ''; girth.value = '';
+        bands.replaceChildren(new Option('无',''));
+        Object.entries(CUSTOM_PIECES).filter(([,item])=>item!==pc && item.batch===pc.batch)
+          .forEach(([k,item])=>bands.add(new Option(item.name,k)));
+        guideDialog.dataset.piece = state.structure;
+      }
+      updateGuide();
+      guideDialog.showModal();
+    });
+
     let customGroup = null;
     async function ingestFiles(fileList) {
       if (!fileList || !fileList.length) return;
@@ -2087,7 +2214,9 @@
           groupSeg.add(customGroup);
         }
         let firstKey = null;
+        const batch = Symbol();
         imported.forEach((pc, idx) => {
+          pc.batch = batch;
           const key = `custom:${pc.name}_${Date.now()}_${idx}`;
           CUSTOM_PIECES[key] = pc;
           STRUCTURES[key] = {
@@ -2109,6 +2238,7 @@
         showToast('裁片读取失败');
       }
     }
+    window.mountPatternAtlas?.(shell, {selectStructure, ingestFiles, initial:cfg.initialView === 'atlas'});
     shell.querySelector('[data-role="import-btn"]').addEventListener('click', () => fileInput.click());
     fileInput.addEventListener('change', () => { ingestFiles(fileInput.files); fileInput.value = ''; });
     shell.addEventListener('dragover', (e) => { e.preventDefault(); });
@@ -2297,6 +2427,7 @@
       const showEscalate = s.escalate && state.precisionMode === 'quick';
 
       const showGallery = state.viewMode === 'gallery';
+      guideButton.hidden = !CUSTOM_PIECES[state.structure] || state.viewMode!=='single';
       shell.classList.toggle('is-gallery', showGallery);
       allOption.hidden = !showGallery;
       allOption.disabled = !showGallery;

@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
         ap = argparse.ArgumentParser()
         ap.add_argument("--out", type=Path, required=True)
         ap.add_argument("--structure", default=None)
-        ap.add_argument("--view", choices=["gallery", "single", "sweep"])
+        ap.add_argument("--view", choices=["gallery", "single", "sweep", "atlas"])
         ap.add_argument("--base-lite-viewer", type=Path, default=None)
         ns = ap.parse_args(raw[1:])
         if ns.base_lite_viewer is not None:

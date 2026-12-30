@@ -1,0 +1,12 @@
+{
+  "name":"check-garment-freesewing-build", "private":true, "type":"module",
+  "scripts":{"build":"node build.mjs"},
+  "dependencies":{
+    "@freesewing/collection":"4.11.0",
+    "@freesewing/config":"4.11.0",
+    "@freesewing/i18n":"4.11.0",
+    "@freesewing/models":"4.11.0",
+    "@freesewing/plugin-transform":"4.11.0",
+    "esbuild":"0.25.12"
+  }
+}
