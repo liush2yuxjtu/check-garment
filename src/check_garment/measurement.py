@@ -185,16 +185,21 @@ def measure_cli(argv):
     "input_sha256": string,
     "piece": string,
     "stretch": string,
+    "fit_verified": false,
     "measurement": {
       "piece": string,
-      "edge": "opening" | "cuff_outer" | "front_armhole",
+      "edge": "cuff_hem" | "cuff_outer" | "front_armhole",
+      "source_layer": string,
       "flat_mm": number,
       "observed_mm": number,
-      "physics": { "converged": boolean, "backend": string, "particle_mm": number },
+      "physics": { "converged": boolean, "backend": string, "particle_distance_mm": number },
       "limitations": string[]
     },
     "image_path": string | null
   }
+
+Note:
+  Local XPBD runs at fixed <=5 mm particle spacing automatically (no --particle-distance flag needed).
 
 Exit codes:
   0  One JSON object written to stdout.

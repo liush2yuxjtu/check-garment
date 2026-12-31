@@ -29,7 +29,7 @@ Choose the matching workflow instead of running exploratory commands across unre
    ```bash
    check-garment measure --input <file> --piece <exact_name> --arm-mm 239 --stretch non_stretch --out cuff.png
    ```
-   Pass `--band-piece <band>` for a separate straight cuff strip, or `--armhole-points-mm HX HY AX AY` for a front armhole. When comparing two stretch tiers (e.g. `non_stretch` vs `low_stretch`), save both JSON receipts.
+   Local XPBD runs at fixed `<= 5 mm` particle spacing automatically (there is no `--particle-distance` flag). Pass `--band-piece <band>` for a separate straight cuff strip, or `--armhole-points-mm HX HY AX AY` for a front armhole. When comparing two stretch tiers (e.g. `non_stretch` vs `low_stretch`), save both JSON receipts.
 3. **Interpret physics metrics accurately**: Read `input_sha256`, `contract`, `fit_verified` (`false`), `source_layer`, `measurement.flat_mm`, `free_mm`, `contact_mm`, `observed_mm`, and `measurement.physics` (`converged`, `particle_distance_mm`, `real_mean_pitch_mm`, `max_strain_pct`). Keep **static net ease** (`flat_mm - arm_mm`), **4 mm contact clearance offset** (`contact_mm`), and **in-plane cloth strain** (`max_strain_pct`) strictly distinct in your explanation — do not attribute contact-offset circumference growth to cloth stretching.
 
 ### Workflow D — Cross-Fabric ERP Stretch-Tier 3D Drape Comparison (`sloper-3d`)
@@ -40,10 +40,15 @@ Choose the matching workflow instead of running exploratory commands across unre
    ```
 2. **Disclose structural & optical caveats**: Check `erp_tier_in_stock` and `limitations`. Explicitly note if the representative sloper (e.g. `sophie` bias slip dress) lacks specific target style features (boat neck, gathers) or overrides bias metadata to `0°`, and distinguish preview render `alpha` from real single-layer fabric opacity.
 
-## Mandatory CAD & Honesty Gates (Before Finishing)
+## Mandatory CAD, Hygiene & Verification Gates (Before Finishing)
 
-- **1:1 SVG Scale Integrity**: Any 1:1 mm SVG you write or export MUST have `width="<W>mm" height="<H>mm"` matching `viewBox="0 0 <W> <H>"` with zero silent scaling mismatch, plus a `100 mm` calibration scale bar, grainline arrow, and zero self-intersections (`closure <= 0.5 mm`).
+- **1:1 SVG Scale Integrity**: Any 1:1 mm SVG you write or export MUST have `width="<W>mm" height="<H>mm"` matching `viewBox="0 0 <W> <H>"` (`<= 0.5%` error), plus a `100 mm` calibration scale bar, grainline arrow, and zero self-intersections (`closure <= 0.5 mm`).
+- **DXF Piece Metadata & Receipt Hygiene**: Keep ASTM AAMA `BLOCK` piece names and `TEXT` labels intact on DXF exports, and NEVER save plain-text stdout with a `.json` file extension (use `.txt` for non-JSON logs so JSON parsers never fail).
 - **Round-Trip Readback**: Re-read exported DXF/SVG/JSON dimensions (via `check-garment pieces` or coordinate check) and confirm numbers match `summary.md` before finishing.
-- **Honest Boundary (`fit_verified: false`)**: Every JSON deliverable and `summary.md` MUST preserve `fit_verified: false` and explicitly mark full-garment sewn fit, body movement, and real fabric shrinkage as **unverified** (verify in CLO 3D or physical toile before production).
+- **Honest Boundary (`fit_verified: false`)**: Every machine-readable JSON deliverable MUST contain boolean `"fit_verified": false` (never rely on prose alone) and mark full-garment sewn fit, body movement, and real fabric shrinkage as **unverified**.
+- **Built-in Graders & Real `boat.dev` E2E Verification**:
+  - Skill self-check (`9/9`): `python3 tests/verify_skill.py`
+  - Hardened deterministic grader (JSON `fit_verified=false`, ASTM Layer 14 net priority, SVG 1:1 scale, 3D GLB Moller-Trumbore zero-penetration): `python3 evals/strict_grader.py --iteration-dir <dir> --dxf <factory.dxf>`
+  - Real-machine `boat.dev` E2E grader (Eval-5 — clean Ubuntu `.whl`/`.zip` install, Boat Playwright HTML/WebGL check, optional `--with-clo3d` Boat CLO 3D `2026.1.382` DXF import, guaranteed `boat stop --no-update` cleanup): `python3 evals/boat_e2e_grader.py --wheel <whl> --skill-zip <zip> --dxf <factory.dxf> --out-dir <out>`
 
 For extended atlas searches, FreeSewing catalog options, and textbook index queries, see [references/optional-previews.md](references/optional-previews.md).

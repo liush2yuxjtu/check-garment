@@ -1,8 +1,8 @@
-# check-garment 0.10.0
+# check-garment 0.10.1
 
 Lightweight 3D pattern & garment-impact verification across three aligned surfaces: **App**, **CLI**, and **User Skill**. Zero Python dependencies. Works 100% offline.
 
-> This README documents **latest (`0.10.0`) only**. For release history and earlier version notes, see [CHANGELOG.md](CHANGELOG.md) (User) · [CHANGELOG.DX.md](CHANGELOG.DX.md) (Developer) · [CHANGELOG.AX.md](CHANGELOG.AX.md) (Agent).
+> This README documents **latest (`0.10.1`) only**. For release history and earlier version notes, see [CHANGELOG.md](CHANGELOG.md) (User) · [CHANGELOG.DX.md](CHANGELOG.DX.md) (Developer) · [CHANGELOG.AX.md](CHANGELOG.AX.md) (Agent).
 
 ---
 
@@ -17,7 +17,7 @@ Both HTML apps in `dist/` are zero-CDN, single-file baked bundles—double-click
 
 ---
 
-## 2. CLI (`check-garment 0.10.0`)
+## 2. CLI (`check-garment 0.10.1`)
 
 Install (Python 3.9+, zero Python dependencies; Node.js 22+ optional for WASM/atlas drafting):
 
@@ -81,6 +81,17 @@ node tests/atlas-components.cjs
 
 # Standalone user skill 9-gate check
 python3 skill/lite-3d-pattern-checker/tests/verify_skill.py
+
+# Hardened deterministic grader (JSON fit_verified=false, ASTM Layer 14 net, SVG 1:1, GLB Moller-Trumbore)
+python3 skill/lite-3d-pattern-checker/evals/strict_grader.py --selfcheck
+
+# Real-machine boat.dev E2E grader (Eval-5: clean Ubuntu CLI + Boat Playwright HTML + optional Boat CLO 3D)
+python3 skill/lite-3d-pattern-checker/evals/boat_e2e_grader.py \
+  --wheel dist/check_garment-0.10.1-py3-none-any.whl \
+  --skill-zip dist/lite-3d-pattern-checker-0.10.1.zip \
+  --dxf path/to/factory_blouse.dxf \
+  --html dist/check-garment-real80-impact.html \
+  --with-clo3d --out-dir /tmp/boat-e2e-out
 ```
 
 Rebuild native accelerators from source if needed:

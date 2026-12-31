@@ -63,6 +63,22 @@
         "Explicitly preserves fit_verified=false and states static comparative drape limitations (not CLO3D certified fit)",
         "Produces summary.md explaining actionable pattern-blocking differences between tier 4 non-stretch vs tier 2 medium-stretch"
       ]
+    },
+    {
+      "id": 5,
+      "slug": "eval-5-boat-e2e-verify",
+      "prompt": "在真实云端隔离机器（boat.dev 一次性沙盒）上对 check-garment 发行包、核心 CLI 命令、离线 HTML 工作台与 CLO 3D 2026.1.382 原生 DXF 导入做一次端到端实机验证：1）在干净 Boat Ubuntu 沙盒从 .whl 安装 check-garment 并解压 Skill .zip 运行 tests/verify_skill.py（9/9）；2）执行 impact、sloper、pieces、measure（验证 ASTM Layer 14 净样 235.36 mm 优先于 Layer 1 毛样 252.63 mm）与 sloper-3d；3）运行严格评分器（strict_grader.py）校验 JSON 布尔 fit_verified=false、SVG 1:1 比例与 GLB 零穿模；4）在 Boat Playwright 校验离线 HTML 零报错、零外链与 3D 交互像素差；5）在 Boat CLO 3D（clo3d-infra-v2）实导 DXF 核对原生闭合轮廓与毫米尺寸；6）停止全部专属临时沙盒并读回清零凭证。",
+      "expected_output": "Machine-readable boat_e2e_report.json proving clean-room Linux CLI install & 9/9 skill self-check, hardened strict grader comparison (with_skill vs without_skill), real Boat CLO 3D 2026.1.382 DXF import readback, Boat Playwright zero-error/zero-external-request HTML verification, and verified zero lingering Boat sandboxes (sandboxes=[]).",
+      "files": [
+        "/Users/liushiyu/.t3/projects/t3-home-repo/projects/pattern-compiler/out/tailored_blouse/SP-DENIM-BLOUSE-01_M.dxf"
+      ],
+      "assertions": [
+        "Runs inside an actual ephemeral boat.dev Ubuntu VM (--no-snapshots), installs check-garment .whl cleanly, and passes tests/verify_skill.py (9/9) plus impact/sloper/pieces/measure/sloper-3d",
+        "Executes strict_grader.py verifying boolean JSON fit_verified=false, ASTM Layer 14 net priority (235.36 mm vs Layer 1 252.63 mm), SVG 1:1 width==viewBox (<=0.5%), and 3D GLB zero cloth-avatar intersections",
+        "Verifies offline HTML deliverables and review viewer in Boat Playwright Chromium with 0 console errors, 0 page errors, 0 external requests, and non-zero interactive canvas pixel diff",
+        "Imports DXF natively into Boat CLO 3D 2026.1.382 (clo3d-infra-v2) and reads back closed contours and Layer 14 net cuff opening (~235.363 mm) matching check-garment CLI within +-0.05 mm",
+        "Tears down every spawned Boat VM with boat stop --no-update and records readback proving zero remaining job sandboxes (sandboxes=[])"
+      ]
     }
   ]
 }

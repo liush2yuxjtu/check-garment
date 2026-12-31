@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "check-garment"
-version = "0.10.0"
+version = "0.10.1"
 description = "Measure net-pattern pieces for agents. JSON in millimetres with optional local 3D previews."
 readme = "README.md"
 license = {text = "MIT"}
