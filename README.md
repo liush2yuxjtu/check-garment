@@ -1,6 +1,10 @@
-# check-garment 0.9.0
+# check-garment 0.10.0
 
-Install with `python3 -m pip install .`. [Download the offline pattern atlas](https://raw.githubusercontent.com/liush2yuxjtu/check-garment/main/dist/check-garment-atlas.html) from the public distribution.
+Install with `python3 -m pip install .`. Open the [live 80-piece garment-impact workbench](https://liush2yuxjtu.github.io/check-garment/), [download the offline 80-piece workbench](https://raw.githubusercontent.com/liush2yuxjtu/check-garment/main/dist/check-garment-real80-impact.html), or [download the offline pattern atlas](https://raw.githubusercontent.com/liush2yuxjtu/check-garment/main/dist/check-garment-atlas.html).
+
+## 80-piece garment-impact workbench (0.10)
+
+Open [https://liush2yuxjtu.github.io/check-garment/](https://liush2yuxjtu.github.io/check-garment/) or [dist/check-garment-real80-impact.html](dist/check-garment-real80-impact.html) offline. Select any of the 80 factory ETCAD pattern pieces to pair the real garment photo and highlighted garment zone beside the original DXF sheet and live 3D piece. Scrub the slider or click the three consequence buttons to compare the low extreme, reference value and high extreme across 12 physically driven parameter operators (hem/leg flare, sleeve fullness, ruffle ratio, rib tension ratio, collar roll width, facing understitch, contrast panel width, placket width, pocket gusset depth, lining jumping pleat, chest gather ratio and strap length). Drag and drop your own `.dxf` or ETCAD `.prj` files to inspect custom pieces locally. Run `node tools/real80/test_real80_counterfactual.cjs` to verify zero external URLs and 80/80 counterfactual mesh sensitivity. Full-garment wear pressure and CLO 3D cloth simulation remain separate steps.
 
 ## Agent measurements
 
