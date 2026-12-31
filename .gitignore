@@ -1,5 +1,6 @@
-# Offline builds and local demonstrations
-/dist/
+# Offline HTML apps in dist/*.html are intentionally tracked; ignore packaging outputs
+/dist/*
+!/dist/*.html
 /examples/
 /build/
 *.egg-info/

@@ -38,6 +38,7 @@ class CliSchemaTests(unittest.TestCase):
 
     def test_subcommand_help_declares_output_schemas(self):
         for cmd, contract in (
+            ("impact", "check_garment.impact.v1"),
             ("sloper", "check_garment.sloper.v1"),
             ("pieces", "check_garment.pieces.v1"),
             ("measure", "check_garment.measure.v1"),
@@ -46,6 +47,26 @@ class CliSchemaTests(unittest.TestCase):
             self.assertEqual(code, 0, stderr)
             self.assertIn("Output Schema (stdout JSON)", stdout)
             self.assertIn(contract, stdout)
+
+    def test_impact_list_and_piece_evaluation(self):
+        code, stdout, stderr = _run_cli(["impact", "--list"])
+        self.assertEqual(code, 0, stderr)
+        listing = json.loads(stdout)
+        self.assertEqual(listing["contract"], "check_garment.impact.list.v1")
+        self.assertEqual(listing["count"], 80)
+        self.assertEqual(len(listing["operators"]), 12)
+
+        for arg_val, exp_state in ((0.0, "lo"), (0.6, "ok"), (1.0, "hi")):
+            code, stdout, stderr = _run_cli(["impact", "--piece", "#36", "--arg", str(arg_val)])
+            self.assertEqual(code, 0, stderr)
+            res = json.loads(stdout)
+            self.assertEqual(res["contract"], "check_garment.impact.v1")
+            self.assertEqual(res["name"], "袖口")
+            self.assertEqual(res["operator"], "trim_ruffle")
+            self.assertEqual(res["state"], exp_state)
+            self.assertFalse(res["fit_verified"])
+            for forbidden in ("action", "decision", "target_mm", "delta_mm", "ranking", "verdict"):
+                self.assertNotIn(f'"{forbidden}"', stdout)
 
     def test_sloper_list_and_roundtrip_into_pieces(self):
         code, stdout, stderr = _run_cli(["sloper", "--list", "--group", "pants"])

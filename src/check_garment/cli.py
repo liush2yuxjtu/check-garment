@@ -24,7 +24,7 @@ Exit codes:
   2  Invalid input or unreadable pattern (error on stderr)."""
 
 
-def _top_help(has_sloper: bool, has_sloper_3d: bool = False) -> str:
+def _top_help(has_sloper: bool, has_sloper_3d: bool = False, has_impact: bool = False) -> str:
     lines = [
         "check-garment — atomic garment & piece estimation CLI for agents.",
         "",
@@ -37,6 +37,8 @@ def _top_help(has_sloper: bool, has_sloper_3d: bool = False) -> str:
         "",
         "Commands:",
     ]
+    if has_impact:
+        lines.append("  impact   Inspect 80 real factory ETCAD pieces, 12 parameter operators & garment consequences.")
     if has_sloper:
         lines.append("  sloper   List or evaluate similar garment slopers (rough size / outline / export).")
     if has_sloper_3d:
@@ -47,6 +49,12 @@ def _top_help(has_sloper: bool, has_sloper_3d: bool = False) -> str:
         "",
         "Output Schema (stdout JSON):",
     ])
+    if has_impact:
+        lines.extend([
+            '  impact -> { "contract": "check_garment.impact.v1", "operator": string, "state": "lo"|"ok"|"hi", "consequence": string, "fit_verified": false, ... }',
+            '  impact --list -> { "contract": "check_garment.impact.list.v1", "count": 80, "operators": string[], "items": [...] }',
+            "",
+        ])
     if has_sloper:
         lines.extend([
             "  sloper  -> {",
@@ -129,8 +137,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     has_sloper = Path(__file__).with_name("sloper.py").is_file() and Path(__file__).with_name("wardrobe.py").is_file()
     has_sloper_3d = Path(__file__).with_name("sloper_3d.py").is_file()
+    has_impact = Path(__file__).with_name("impact.py").is_file()
     if not args or args in (["--help"], ["-h"]):
-        print(_top_help(has_sloper, has_sloper_3d))
+        print(_top_help(has_sloper, has_sloper_3d, has_impact))
         if Path(__file__).with_name("atlas.py").is_file():
             print("  check-garment --atlas --json  (garments, pieces, samples, crafts and books)\n"
                   "  check-garment --kind sample --search NAME --json\n"
@@ -142,6 +151,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if any(x.split("=", 1)[0] == "--guide-mm" for x in args):
             raise ValueError("Use check-garment measure --input FILE --piece NAME. Apply targets in the calling agent.")
+        if args[0] == "impact":
+            if not has_impact:
+                raise ValueError("Impact craft specs are available in the full distribution.")
+            from .impact import impact_cli
+            return impact_cli(args[1:])
         if args[0] == "sloper":
             if not has_sloper:
                 raise ValueError("Sloper catalog is not bundled in this minimal agent package.")
