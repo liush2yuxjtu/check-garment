@@ -148,6 +148,22 @@ class TestCheckGarment(unittest.TestCase):
         self.assertAlmostEqual(pcs_dxf[0]["width_cm"], 30.0, places=1)
         self.assertAlmostEqual(pcs_dxf[0]["height_cm"], 50.0, places=1)
 
+        # 1b. ASTM dual-layer DXF: Layer 14 net sew line MUST take priority over Layer 1 cut line
+        dual_dxf = (
+            "0\nSECTION\n2\nBLOCKS\n"
+            "0\nBLOCK\n2\nsleeve_M\n"
+            "0\nLWPOLYLINE\n8\n1\n10\n0\n20\n0\n10\n394.5\n20\n0\n10\n394.5\n20\n646.5\n10\n0\n20\n646.5\n"
+            "0\nLWPOLYLINE\n8\n14\n10\n10\n20\n10\n10\n377.8\n20\n10\n10\n377.8\n20\n621.4\n10\n10\n20\n621.4\n"
+            "0\nENDBLK\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n"
+        ).encode("utf-8")
+        pcs_dual = parse_dxf_bytes(dual_dxf, "dual_layer.dxf")
+        self.assertEqual(len(pcs_dual), 1)
+        self.assertEqual(pcs_dual[0]["source_layer"], "14")
+        self.assertAlmostEqual(pcs_dual[0]["width_cm"], 36.78, places=1)
+        self.assertAlmostEqual(pcs_dual[0]["height_cm"], 61.14, places=1)
+        self.assertAlmostEqual(pcs_dual[0]["cut_width_cm"], 39.45, places=1)
+        self.assertAlmostEqual(pcs_dual[0]["cut_height_cm"], 64.65, places=1)
+
         # 2. SVG polygon + JSON custom piece
         svg = b'<svg><polygon id="my_skirt" points="0,0 40,0 55,70 -15,70"/></svg>'
         pcs_svg = parse_svg_bytes(svg, "skirt.svg")

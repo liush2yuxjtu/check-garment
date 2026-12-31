@@ -234,8 +234,10 @@ Exit codes:
         band = _unique_piece(pieces, args.band_piece) if args.band_piece is not None else None
         result = measure_opening(piece, band=band, arm_mm=args.arm_mm, **options)
     polygon = result.pop("probe_polygon_cm")
+    if piece.get("source_layer"):
+        result["source_layer"] = piece["source_layer"]
     payload = dict(contract="check_garment.measure.v1", unit="mm", input_sha256=digest,
-                   piece=piece["name"], stretch=args.stretch, measurement=result)
+                   piece=piece["name"], stretch=args.stretch, fit_verified=False, measurement=result)
     if args.out:
         from .renderer import render_custom_piece_png
         patch = _normalize_piece(result["piece"], polygon, piece["source_format"], str(args.input))

@@ -265,17 +265,42 @@ def parse_dxf_bytes(raw: bytes, filename: str = "pattern.dxf") -> list[dict[str,
         grouped.setdefault(key, []).append((pts, layer, _poly_area(pts)))
 
     chosen: list[tuple[str, list[Point]]] = []
+    meta_by_key: dict[str, dict[str, Any]] = {}
     for key, cands in grouped.items():
-        # Prefer ASTM Layer 1 (net cut boundary) if present, else largest area polygon
-        layer1 = [c for c in cands if c[1] in ("1", "0", "CUT", "BOUNDARY")]
-        best = max(layer1 or cands, key=lambda c: c[2])
+        # ASTM D6673 / AAMA DXF: Layer 14 = net sew line (zero seam allowance),
+        # Layer 1 = outer cut line (includes seam allowance when paired with Layer 14).
+        # Prefer Layer 14 when present so net measurements are never inflated by seam allowance.
+        layer14 = [c for c in cands if c[1].upper() in ("14", "SEW", "SEWLINE", "NET")]
+        layer1 = [c for c in cands if c[1].upper() in ("1", "0", "CUT", "BOUNDARY")]
+        if layer14:
+            best = max(layer14, key=lambda c: c[2])
+            cut_best = max(layer1, key=lambda c: c[2]) if layer1 else None
+        else:
+            best = max(layer1 or cands, key=lambda c: c[2])
+            cut_best = None
         chosen.append((key, best[0]))
+        meta_by_key[key] = {
+            "source_layer": best[1],
+            "cut_pts_raw": cut_best[0] if cut_best is not None else None,
+        }
 
+    # Preserve exact scale factor computed by _auto_scale_to_cm so cut_pts_raw uses identical scaling
     scaled = _auto_scale_to_cm(chosen, hint_unit=unit_hint)
     pieces: list[dict[str, Any]] = []
-    for nm, pts in scaled:
+    for (orig_nm, orig_pts), (nm, pts) in zip(chosen, scaled):
         pc = _normalize_piece(nm, pts, "dxf", filename)
         if pc is not None:
+            m = meta_by_key.get(orig_nm, {})
+            pc["source_layer"] = m.get("source_layer", "1")
+            cut_raw = m.get("cut_pts_raw")
+            if cut_raw:
+                ow = max(p[0] for p in orig_pts) - min(p[0] for p in orig_pts)
+                sw = max(p[0] for p in pts) - min(p[0] for p in pts)
+                sf = (sw / ow) if ow > 1e-9 else 1.0
+                cw = (max(p[0] for p in cut_raw) - min(p[0] for p in cut_raw)) * sf
+                ch = (max(p[1] for p in cut_raw) - min(p[1] for p in cut_raw)) * sf
+                pc["cut_width_cm"] = round(cw, 4)
+                pc["cut_height_cm"] = round(ch, 4)
             pieces.append(pc)
     return pieces
 

@@ -1,67 +1,49 @@
 ---
 name: lite-3d-pattern-checker
-description: Measure an imported net sleeve opening, cuff band or front armhole for an agent. Return local estimates in mm and an optional PNG. Accept DXF, ET PRJ, CLO project, SVG, JSON and CSV inputs. The full version also searches garments and FreeSewing patterns, resizes component samples and checks craft inspection records.
+description: Rapid garment pattern blocking (快速起版 / 打版起步), factory craft parameter lookup, 1:1 net pattern export, 5 mm local 3D physics checks, and cross-fabric ERP drape previews via the check-garment CLI — without heavy CLO 3D. Use whenever a user wants to: (1) quickly draft a closed 2D starter block from a design photo, sketch, or size spec; (2) lock craft parameters (lantern sleeve puff 灯笼袖放量, velvet ruffle wave ratio 荷叶边波浪倍比, off-shoulder rib tension 罗纹拉牵缩率, collar/placket widths) with lo/ok/hi consequences from 80 factory ETCAD pieces; (3) inspect DXF/ET .prj/CLO/SVG/JSON net sizes (separating ASTM Layer 14 sew line vs Layer 1 cut line) and run 5 mm cuff/sleeve/armhole physics; (4) export 1:1 mm component samples, FreeSewing pieces (collarStand), or craft check records; or (5) compare ERP stretch-tier 3D fabric drape (PNG/GLB/HTML/JSON). Do NOT use for CLO3D V-Ray lookbooks, .rul grading, CMT costing, PSD layers, Style3D signup, or full-garment CLO Fit Map repair.
 ---
 
-# Lite 3D Pattern Checker
+# Lite 3D Pattern Checker — Rapid Pattern Blocking & Local 3D QA
 
-Use the bundled script in this folder when the CLI is unavailable. Replace `check-garment` in the commands below with `python3 scripts/lite_pattern_checker.py`.
+Use the bundled script in this folder when `check-garment` is unavailable (replace `check-garment` with `python3 scripts/lite_pattern_checker.py`). Run `check-garment -h` or `check-garment <cmd> -h` when you need exact CLI schemas.
 
-Run `check-garment -h` (or `check-garment <command> -h`) to inspect the exact stdout JSON output schemas and exit codes before composing commands.
+## Fast Scenario Router (Target 3–6 CLI Calls)
 
-## Three atomic workflows (compose in the agent)
+Choose the matching workflow instead of running exploratory commands across unrelated subcommands. Put final patternmaker-ready deliverables at the top of the output directory and place raw CLI stdout receipts in a `receipts/` subfolder to keep the handoff clean.
 
-1. **Garment-impact parameter lookup (`impact`, v0.10.0)**: Query any of the 80 real factory ETCAD pieces across 12 physical parameter operators to read `lo` / `ok` / `hi` garment consequences (paired with the live workbench at `https://liush2yuxjtu.github.io/check-garment/` and offline `dist/check-garment-real80-impact.html`).
-2. **Designer rough estimation (`sloper`)**: Pick a similar garment sloper to estimate overall finished dimensions and export net pieces before real production patterns exist.
-3. **Patternmaker single-piece estimation (`pieces` + `measure`)**: Inspect one imported net piece (`.dxf`, ET `.prj`, CLO `.zprj`/`.zpac`, `.svg`, `.json`, `.csv`) and estimate local 5 mm behavior in mm.
+### Workflow A — Zero-to-Starter Rapid Block (看图 / 规格快速起版)
+1. **Lock factory craft parameters**: `check-garment impact --piece <SPU_OR_#ID>` with `--arg 0.0`, default (reference), and `--arg 1.0` to get calibrated `lo` / `ok` / `hi` wearing consequences.
+2. **Draft starter block**: `check-garment sloper --list` then `check-garment sloper --name <slug> --value-mm <mm> --pattern-out base.json`. If the brief specifies exact garment dimensions (chest, hem, shoulder, sleeve length, bicep, cuff), derive the closed 1:1 mm net starter block (`.dxf`, `.svg`, `.json`) to match those targets — including paired neck facings, front/back sleeve cap alignment notches, shoulder-point notch, and cuff elastic vs cloth edge separation.
+3. **Verify round-trip & local 5 mm physics**: Run `check-garment pieces --input <starter.dxf>` to confirm every piece reloads cleanly, and optionally `check-garment measure --input <starter.dxf> --piece sleeve ... --out cuff.png`.
 
-```bash
-# 1. Garment-impact parameter consequences across 80 real ETCAD pieces
-check-garment impact --list --mode trim_ruffle
-check-garment impact --piece "#36" --arg 0.0
-check-garment impact --piece "#36" --arg 1.0
+### Workflow B — Local Craft Parameter Lock & 1:1 Net Component Export (局部工艺反向定参)
+1. **Lookup empirical ratio**: `check-garment impact --list --mode <operator>` and `check-garment impact --piece <SPU_OR_#ID>` (`--arg 0.0`, default, `--arg 1.0`) to ground `trim_ruffle`, `rib_tension`, `sleeve_puff`, `collar_roll`, `placket_width`, `facing_understitch`, etc.
+2. **Export 1:1 net pattern & verify exact ratio**: Use `check-garment --kind sample --search <term> --json`, `--item <ID> --settings '{"measurements":{"width":W,"height":H}}' --pattern-out <file>`, or `--fs <design> --piece <part> --pattern-out <file>`.
+   - **Arc-ratio check (critical)**: Generic curved samples (e.g. semicircular `sample:P06-17`) have a fixed outer/inner arc ratio that can differ from a straight gathered strip's recommended ratio (such as `1.92×`). Always measure exported inner/outer arcs back from the DXF/SVG; if the generic template drifts from the recommended ratio, either draft the exact-ratio 1:1 net piece (marking nap/grain direction for velvet) or explicitly state the geometric difference — never claim exact alignment when off by >5%.
+   - **Fold & girth disambiguation**: For double-layer rib bands exported as half-pieces (`onFold`), mark the fold edge, center fold line, and cross-grain stretch axis clearly. When a spec gives a single opening number (e.g. `86 cm`), explicitly state whether it is treated as seam-line perimeter or relaxed finished girth, and note the alternate calculation.
+3. **Check craft rules**: Optional `check-garment --item <CRAFT_ID> --measure '<JSON>' --json` (report any missing physical test readings as unverified).
 
-# 2. Designer rough estimation from a similar sloper
-check-garment sloper --list --group pants
-check-garment sloper --name wide-leg-pants --value-mm 800 --pattern-out pants.json
+### Workflow C — Existing Factory DXF / ET `.prj` Net Inspection & `<= 5 mm` Physics (既有文件核验)
+1. **Inspect pieces & ASTM layers**: `check-garment pieces --input <file>` returns `width_mm`, `height_mm`, `input_sha256`, `source_layer`, and (when an ASTM/AAMA DXF contains both Layer 14 sew line and Layer 1 cut line) `cut_width_mm` / `cut_height_mm`. Always prioritize **Layer 14 net sew line** for net sizing and local physics, and report Layer 1 cut dimensions separately for seam-allowance traceability.
+2. **Run `<= 5 mm` local measurement**:
+   ```bash
+   check-garment measure --input <file> --piece <exact_name> --arm-mm 239 --stretch non_stretch --out cuff.png
+   ```
+   Pass `--band-piece <band>` for a separate straight cuff strip, or `--armhole-points-mm HX HY AX AY` for a front armhole. When comparing two stretch tiers (e.g. `non_stretch` vs `low_stretch`), save both JSON receipts.
+3. **Interpret physics metrics accurately**: Read `input_sha256`, `contract`, `fit_verified` (`false`), `source_layer`, `measurement.flat_mm`, `free_mm`, `contact_mm`, `observed_mm`, and `measurement.physics` (`converged`, `particle_distance_mm`, `real_mean_pitch_mm`, `max_strain_pct`). Keep **static net ease** (`flat_mm - arm_mm`), **4 mm contact clearance offset** (`contact_mm`), and **in-plane cloth strain** (`max_strain_pct`) strictly distinct in your explanation — do not attribute contact-offset circumference growth to cloth stretching.
 
-# 3. Patternmaker single-piece inspection & local 5 mm measurement
-check-garment pieces --input top.dxf
-check-garment measure --input top.dxf --piece sleeve_M
-check-garment measure --input top.dxf --piece sleeve_M --arm-mm 239 --stretch mid_stretch --backend wasm
-check-garment measure --input blouse.dxf --piece sleeve_M --band-piece cuff_band_M --out cuff.png
-```
+### Workflow D — Cross-Fabric ERP Stretch-Tier 3D Drape Comparison (`sloper-3d`)
+1. **Run controlled pair**: Call `check-garment sloper-3d --list` once, then run two paired commands locking the **exact same `--sloper`, same mannequin, and same `--grain-deg`** while varying only `--fabric` and `--erp-tier` (`4=none`, `3=slight`, `2=medium`, `1=high`):
+   ```bash
+   check-garment sloper-3d --sloper '船领抽褶长裙' --fabric 01_chiffon_sheer \
+     --erp-tier 4 --grain-deg 0 --out a.png --glb-out a.glb --mesh-out a-mesh.json --html-out a.html > receipts/a-metrics.json
+   ```
+2. **Disclose structural & optical caveats**: Check `erp_tier_in_stock` and `limitations`. Explicitly note if the representative sloper (e.g. `sophie` bias slip dress) lacks specific target style features (boat neck, gathers) or overrides bias metadata to `0°`, and distinguish preview render `alpha` from real single-layer fabric opacity.
 
-The caller supplies one net pattern. Use the exact piece name from `pieces`. The free edge must be a continuous horizontal segment at the bottom. Pass a separate cuff strip with `--band-piece`. Provide `--arm-mm` only where the opening rests on the arm. For a front armhole use `--armhole-points-mm HX HY AX AY` with the shoulder-neck point and underarm vertex in mm from the lower left of the front half, Y up.
+## Mandatory CAD & Honesty Gates (Before Finishing)
 
-Read one JSON object on stdout. Check the exit code, `input_sha256`, `contract` and `measurement.physics.converged` before using a result. The contract `check_garment.measure.v1` returns lengths in mm. `flat_mm` measures the net pattern. `observed_mm` estimates local drape. Read `limitations` along with the estimate. Contact uses a 4 mm offset on a convex arm section. Band transfer depends on the chosen stretch profile. An unsupported front panel cannot predict shoulder placement.
+- **1:1 SVG Scale Integrity**: Any 1:1 mm SVG you write or export MUST have `width="<W>mm" height="<H>mm"` matching `viewBox="0 0 <W> <H>"` with zero silent scaling mismatch, plus a `100 mm` calibration scale bar, grainline arrow, and zero self-intersections (`closure <= 0.5 mm`).
+- **Round-Trip Readback**: Re-read exported DXF/SVG/JSON dimensions (via `check-garment pieces` or coordinate check) and confirm numbers match `summary.md` before finishing.
+- **Honest Boundary (`fit_verified: false`)**: Every JSON deliverable and `summary.md` MUST preserve `fit_verified: false` and explicitly mark full-garment sewn fit, body movement, and real fabric shrinkage as **unverified** (verify in CLO 3D or physical toile before production).
 
-The calling agent sets the target, drafts alternatives and decides which pattern to use. Keep those decisions outside the tool. Full-garment fitting and validation are separate steps. No gallery, network, CLO project or benchmark is required. Python 3.9+ supports CPU operation. WASM uses Node.js. Only `--out` writes a PNG.
-
-Version 0.8 replaces `--guide-mm` with `measure`. Remove the target argument and read `measurement`. The command supplies no edit amount or ranking. The optional HTML viewer shows the net opening and estimated circumference under **袖口**.
-
-## Optional previews
-
-Use `check-garment --kind sample --json` to find 80 adjustable component studies. Set width and height in mm with `--item P05-03 --settings '{"measurements":{"width":145,"height":180}}' --pattern-out pocket.json`. The studies include local details and trims. Preserve their notes and zero seam allowance. Use `--kind inspection` to see the 47 record forms. For all 184 crafts read `--item ID --json` first. Supply the listed units with `--measure`. Report missing readings as unverified. A record check cannot certify fit or product safety.
-
-For named garment examples, FreeSewing drawings, textbook indexes and offline HTML, see [optional previews](references/optional-previews.md) in the full distribution.
-
-## Whole-garment drape comparison
-
-Use `sloper-3d` in the full distribution to compare ten bundled FreeSewing 4.11.0 designs on the standing 165 cm mannequin. Drafting uses Node.js with the bundled FreeSewing engine. `--list` and the exported viewer work without Node.js.
-
-```bash
-check-garment sloper-3d --list
-check-garment sloper-3d --list --erp-tier 2
-check-garment sloper-3d --sloper '船领抽褶长裙' --fabric 01_chiffon_sheer \
-  --erp-tier 4 --grain-deg 0 --out dress.png --glb-out dress.glb \
-  --mesh-out dress-mesh.json --html-out dress.html > dress-metrics.json
-```
-
-The command matches a Chinese or English garment title to a representative design. Stock filtering uses `4` (none), `3` (slight), `2` (medium), and `1` (high). Each of the 15 presets defaults to its most common stock tier. Explicit tier overrides simulate that setting. Read `erp_tier_in_stock` to check the pairing against the stock catalog.
-
-Open the PNG to inspect the front, 45° side, back, and drafted net pieces. The GLB contains the mannequin and garment with material opacity. The mesh JSON contains triangles, normals, strain estimates, and piece assignments in a Y-up coordinate system. The stdout contract `check_garment.sloper3d.v1` reports hem width and vertical drop in cm. Drape ratio measures how much narrower the projected hem is than the flat-laid hem. Compare the same sloper, view, and tier when isolating fabric or grain.
-
-Open the HTML file directly. Drag to orbit or use the arrow keys. Choose a sloper, an ERP tier, one of 15 fabrics, and 0° or 45° grain. Use **Catalog only** to narrow the fabric choices to documented stock for the selected tier. Use **Wind** and **Poke** to perturb the settled drape. The viewer requires no network.
-
-Read `limitations` with the metrics. The representative welded shell uses a static comparative drape model. Its `fit_verified` value is always `false`.
+For extended atlas searches, FreeSewing catalog options, and textbook index queries, see [references/optional-previews.md](references/optional-previews.md).

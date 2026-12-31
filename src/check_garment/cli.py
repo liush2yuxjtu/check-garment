@@ -126,8 +126,16 @@ def _pieces(argv):
     pieces = load_pattern_pieces(path)
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise ValueError("Input changed during inspection")
-    rows = [dict(name=p["name"], width_mm=round(p["width_cm"] * 10, 3),
-                 height_mm=round(p["height_cm"] * 10, 3)) for p in pieces]
+    rows = []
+    for p in pieces:
+        row = dict(name=p["name"], width_mm=round(p["width_cm"] * 10, 3),
+                   height_mm=round(p["height_cm"] * 10, 3))
+        if p.get("source_layer"):
+            row["source_layer"] = p["source_layer"]
+        if p.get("cut_width_cm") is not None and p.get("cut_height_cm") is not None:
+            row["cut_width_mm"] = round(p["cut_width_cm"] * 10, 3)
+            row["cut_height_mm"] = round(p["cut_height_cm"] * 10, 3)
+        rows.append(row)
     print(json.dumps(dict(contract="check_garment.pieces.v1", unit="mm", input_sha256=digest,
                           pieces=rows), ensure_ascii=False, allow_nan=False))
     return 0

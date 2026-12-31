@@ -1,0 +1,68 @@
+{
+  "skill_name": "lite-3d-pattern-checker",
+  "evals": [
+    {
+      "id": 1,
+      "slug": "eval-1-zero-block",
+      "prompt": "我们接到一个新款快速起版需求：款号 ZMZ0735H1ZJY（圆领长袖灯笼袖上衣，30%亚麻/70%天丝麻），实拍参考图在 /Users/liushiyu/.t3/projects/boat-cloandstyle3d/artifacts/qsn-dataset-raw/covers/ZMZ0735H1ZJY.jpg 。M 码成衣尺寸要求：前衣长 64 cm、胸围 113 cm、下摆围 123 cm、肩宽 59 cm、袖长 54 cm、袖肥 43.5 cm、袖口围 20 cm（一片式长灯笼袖，袖口 1cm 松紧，衣身微A字）。请快速起出可交给打版师起步的闭合 2D 初始纸样（导出 JSON 和/或 DXF/SVG 裁片文件），确定灯笼袖的关键放量参数及偏小/参考/偏大三档穿着影响，并写一份 concise 起版说明（summary.md，必须诚实交代该快速起版结果的验证边界，不能宣称整衣已通过合体验证）。",
+      "expected_output": "Closed 2D starter pattern JSON/DXF/SVG with zero self-intersection and <=0.5mm closure, lantern sleeve puff parameter range (lo/ok/hi consequences anchored to ZMZ0735H1ZJY), piece bounding dimensions in mm, and honest unverified fit boundary (fit_verified=false).",
+      "files": [
+        "/Users/liushiyu/.t3/projects/boat-cloandstyle3d/artifacts/qsn-dataset-raw/covers/ZMZ0735H1ZJY.jpg"
+      ],
+      "assertions": [
+        "Exports at least one closed 2D pattern file (JSON, DXF, or SVG) with closure error <= 0.5 mm, zero self-intersections, and zero NaN coordinates",
+        "Targets M-size chest ~1130 mm (or explicitly records drafted sloper dimensions in mm alongside target 1130 mm chest / 540 mm sleeve)",
+        "Quantifies lantern sleeve puff parameter range (lo / reference / hi in cm) with concrete garment consequences for ZMZ0735H1ZJY",
+        "Includes structured machine-readable JSON output with honest fit_verified=false boundary (no false claim of full-garment fit certification)",
+        "Produces concise summary.md actionable for a patternmaker with piece sizes and next steps"
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "eval-2-craft-param",
+      "prompt": "版房在起两个局部工艺结构前需要快速定参并拿到实尺净样：1）MYA1896K7MLZ 丝绒荷叶袖口（实拍 /Users/liushiyu/.t3/projects/boat-cloandstyle3d/artifacts/qsn-dataset-raw/covers/MYA1896K7MLZ.jpg ，M 码袖口拼接骨位 48.5 cm，亮丝丝绒荷叶边）；2）OLZ1451A5AR 一字肩罗纹（实拍 /Users/liushiyu/.t3/projects/boat-cloandstyle3d/artifacts/qsn-dataset-raw/covers/OLZ1451A5AR.jpg ，94%粘胶/6%氨纶，领口橡筋平量 86 cm，双层罗纹净宽 3 cm）。请分别给出这两处结构的推荐参数（荷叶波浪倍比、一字肩罗纹拉牵缩率比）以及偏小/原版参考/偏大三档后果，导出 1:1 毫米实尺部件净样（DXF 或 SVG + JSON），并整理成 summary.md 和结构化参数 JSON。",
+      "expected_output": "Quantitative parameter lock for MYA1896K7MLZ ruffle ratio (~1.92x, range 1.0-2.6x) and OLZ1451A5AR rib tension ratio (~0.86x, range 0.72-1.04x), lo/ok/hi consequences, full-scale closed component net patterns (DXF/SVG/JSON), and honest fit_verified=false disclosure.",
+      "files": [
+        "/Users/liushiyu/.t3/projects/boat-cloandstyle3d/artifacts/qsn-dataset-raw/covers/MYA1896K7MLZ.jpg",
+        "/Users/liushiyu/.t3/projects/boat-cloandstyle3d/artifacts/qsn-dataset-raw/covers/OLZ1451A5AR.jpg"
+      ],
+      "assertions": [
+        "Locks MYA1896K7MLZ velvet ruffle wave ratio near reference (~1.8x-2.0x within 1.0-2.6x) and states lo/ok/hi wearing risks",
+        "Locks OLZ1451A5AR off-shoulder rib tension ratio near reference (~0.84x-0.88x within 0.72-1.04x) and states lo/ok/hi wearing risks",
+        "Exports at least one full-scale closed net component pattern (DXF/SVG/JSON) with <=0.5 mm closure, zero self-intersections, and zero NaN",
+        "Outputs structured JSON recording both craft parameters and explicit fit_verified=false / unverified full-garment fit limitation",
+        "Produces clear summary.md comparing both local structures with actionable patternmaking numbers in mm"
+      ]
+    },
+    {
+      "id": 3,
+      "slug": "eval-3-factory-dxf-5mm",
+      "prompt": "我们有一份现成的梭织衬衫 M 码净样 DXF：/Users/liushiyu/.t3/projects/t3-home-repo/projects/pattern-compiler/out/tailored_blouse/SP-DENIM-BLOUSE-01_M.dxf 。在投入车版前，请先读出里面全部裁片的净尺寸（宽、高，单位 mm），然后针对其中的袖片袖口（sleeve_M）做一次不超过 5 mm 粒子间距的局部物理验证（假设前臂围约 239 mm、微弹或无弹梭织），输出袖口平铺净宽与局部形变观测值 JSON、一张可视化的局部 3D 形变图（PNG），以及包含文件校验哈希与局限性说明的 summary.md。",
+      "expected_output": "Exact net bounding sizes for bodice_front_M, bodice_back_M, and sleeve_M in mm with input SHA-256, <=5 mm local physics verification JSON for sleeve_M (converged=true, flat_mm, observed_mm), non-empty visual PNG render, and honest limitations disclosure.",
+      "files": [
+        "/Users/liushiyu/.t3/projects/t3-home-repo/projects/pattern-compiler/out/tailored_blouse/SP-DENIM-BLOUSE-01_M.dxf"
+      ],
+      "assertions": [
+        "Accurately reports all 3 piece names (bodice_front_M, bodice_back_M, sleeve_M) and net mm bounding boxes within +-2 mm of ground truth",
+        "Performs <=5 mm local physics check on sleeve_M and outputs JSON with flat_mm, observed_mm, particle distance <=5 mm, and converged status",
+        "Generates a valid, non-empty PNG visualization of the local sleeve cuff drape/measurement",
+        "Records exact input file SHA-256 (7ac076cbc7afd4c5...) for traceability",
+        "Explicitly documents local-check limitations and fit_verified=false in summary.md / JSON"
+      ]
+    },
+    {
+      "id": 4,
+      "slug": "eval-4-fabric-drape",
+      "prompt": "设计师想在起版前快速预判一款船领/长裙类原型在两种不同弹力档位面料下的垂坠差异：A 方案是 ERP 4 档无弹真丝雪纺（0° 直丝），B 方案是 ERP 2 档中弹针织面料（0° 直丝）。请基于成熟开源女装原型快速起出两套可对照的 3D 垂坠与净样产物（包含可打开预览的对比图 PNG、3D 模型 GLB 或离线交互 HTML、以及记录下摆宽/垂落量/悬垂比的指标 JSON），并写出 summary.md 说明两档面料的起版差异与诚实边界。",
+      "expected_output": "Two comparable FreeSewing-based drape simulations (ERP tier 4 non-stretch chiffon vs ERP tier 2 medium-stretch knit) with PNG previews, GLB/HTML 3D outputs, comparative metrics JSON (hem width, vertical drop, drape ratio, erp_tier_in_stock), and honest fit_verified=false disclosure.",
+      "files": [],
+      "assertions": [
+        "Generates comparable outputs for both ERP tier 4 (non-stretch chiffon) and ERP tier 2 (medium-stretch knit) using the same base sloper",
+        "Exports non-empty visual PNG render(s) AND 3D/interactive deliverable (GLB and/or offline HTML) for both fabric conditions",
+        "Outputs comparative metrics JSON reporting quantitative drape metrics (e.g. hem width, drop, drape ratio, stock/tier pairing) for both runs",
+        "Explicitly preserves fit_verified=false and states static comparative drape limitations (not CLO3D certified fit)",
+        "Produces summary.md explaining actionable pattern-blocking differences between tier 4 non-stretch vs tier 2 medium-stretch"
+      ]
+    }
+  ]
+}
